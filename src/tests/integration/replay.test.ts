@@ -144,6 +144,10 @@ vi.mock('../../simulation/f11-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f11-world/world')>();
   return { ...m, dispatchF11: wrap(m.dispatchF11) };
 });
+vi.mock('../../simulation/f13-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f13-world/world')>();
+  return { ...m, dispatchF13: wrap(m.dispatchF13) };
+});
 vi.mock('../../simulation/f12-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f12-world/world')>();
   return { ...m, dispatchF12: wrap(m.dispatchF12) };
@@ -1179,6 +1183,25 @@ describe('repetición determinista — Física F12', () => {
         return out.w;
       }, sanitizeOnResumeF12);
       const { graded } = await verify('f12', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F13', () => {
+  for (const seed of [20261119, 113]) {
+    it(`F13 semilla ${seed}: resorte con pestillo y protección, detector en cero y calibrado, tres masas, oscilaciones, péndulo con fotopuerta y reanudación`, async () => {
+      const hf = await import('../helpersF13');
+      const { sanitizeOnResumeF13 } = await import('../../practices/practice-f13/resume');
+      const { newPracticeF13World } = await import('../../practices/practice-f13');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f13', opts, () => newPracticeF13World(opts), (w, resume) => {
+        const out = hf.idealRouteF13(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF13(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF13);
+      const { graded } = await verify('f13', r, nb);
       expect(graded.evaluation.total).toBeGreaterThan(0.85);
     }, 300000);
   }
