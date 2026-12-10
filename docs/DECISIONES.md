@@ -542,6 +542,15 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F13-5.** La velocidad de suelta sale de los últimos 120 ms del puntero, así soltar quieto da 0 y un soltar con impulso se registra como tal; salirse del círculo del hilo al apartar el balín agrega desvío lateral (péndulo cónico) en vez de ignorarse.
 - **F13-6.** Los escenarios se aplican al crear el mundo (`createF13World`): S01, S02, S03 y S12 cambian parámetros (sin pérdidas, masa propia de 30 g, amortiguamiento, escala 1,06), y S04–S11 cambian el estado inicial (masas colgadas, péndulo en marcha a 5° o 60°, gato alto, discos descentrados, hilo desalineado, soporte corrido). La ruta ideal (`practice-f13/route.ts`) es la misma para las pruebas, la repetición y la demostración.
 
+## F14 · Energía de oscilaciones, disipación y resonancia
+
+- **F14-1.** El identificador es `f14` (la especificación lo llama F204), como en F04–F13. Montaje original sobre la mesada: base pesada con guía de colchón de aire, carro, resorte horizontal con el anclaje sobre la excéntrica del motor y el sensor de fuerza, émbolo viscoso al otro lado, topes, cubierta con interbloqueo, cámara de posición detrás de la guía con su tarjeta de calibración y registrador a la derecha.
+- **F14-2.** Las piezas 3D se ajustan a las cajas de colisión del dominio (`solidsF14`), como en F13: la prueba de contactos cubre el dominio y la escena.
+- **F14-3.** La cresta de la suelta no cuenta como cresta 1: el registro empieza con el carro sostenido en la cresta, y contarla mezclaba medio periodo de mano con la oscilación libre (periodo de 10 ciclos 2 % corto).
+- **F14-4.** La respuesta estacionaria se lee con un ajuste de mínimos cuadrados x ≈ m + C cos φ + S sin φ contra la fase del motor (no con un detector de fase simple, que daba transitorios falsos con pocos ciclos). La bandera `TRANSIENT` compara la amplitud de los dos últimos ciclos (3 %).
+- **F14-5.** Para cambiar la frecuencia se desembraga primero: girar la perilla con el engranaje embragado es el error E16. La ruta espera 6 s más la rampa del embrague antes de registrar, para que el transitorio con b ≈ 0,4 kg/s (τ = 2m/b = 1 s) se apague.
+- **F14-6.** El dial del émbolo llega a 6 kg/s: la especificación proponía 0–2 kg/s, que con k = 20 N/m y m = 0,20 kg no alcanza el crítico (b_c = 4 kg/s) y dejaría la etapa de regímenes sin el caso crítico ni el sobreamortiguado. Los diales de la ruta son 1 (sub), 4 (crítico) y 6 kg/s (sobre).
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:

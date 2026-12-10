@@ -532,6 +532,16 @@
           "Las predicciones se contrastan con TUS masas pesadas y tus ensayos, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas registradas y diagramas de cuerpo libre coherentes."
         ]
+      },
+      "f14": {
+        "title": "Energía de oscilaciones, disipación y resonancia",
+        "subtitle": "Arma un oscilador de carro y resorte sobre una guía, mide k con posición y fuerza, sigue la energía en una oscilación casi sin pérdidas, acopla un émbolo viscoso para medir b y ver los regímenes subamortiguado, crítico y sobreamortiguado, y fuerza el sistema con una excéntrica para construir su curva de resonancia.",
+        "duration": "75–110 min",
+        "points": [
+          "El movimiento es real: una articulación invertida, una suelta más grande que los topes, un cambio de frecuencia embragado o una cámara sin calibrar cambian lo que mides.",
+          "b, la frecuencia del pico y la potencia se contrastan con TUS crestas, TUS asentamientos y TUS respuestas estacionarias, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: lecturas con el carro quieto o en régimen estacionario, la cámara con escala y cero, los topes montados y la cubierta cerrada."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",

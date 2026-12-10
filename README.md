@@ -284,6 +284,10 @@ Duodécima práctica de Física: circuito de agua con depósito, bomba de veloci
 
 Decimotercera práctica de Física: resorte colgado de un soporte con pestillo, portamasas con discos y aleta de amortiguamiento, detector de movimiento sobre un gato elevador con anillo de protección, placa de referencia y registrador; balanza; péndulo de hilo con transportador, regla y fotopuerta. k estático y dinámico, periodo con crestas de la traza, g con el péndulo y el efecto no lineal a gran ángulo con datos propios. 40 errores `F13-Exx`, 12 escenarios y demostración automática (`#f13`). Detalle en [docs/F13.md](docs/F13.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F14 — Energía de oscilaciones, disipación y resonancia
+
+Decimocuarta práctica de Física: carro sobre guía de colchón de aire con resorte horizontal, émbolo viscoso con dial, motor con excéntrica, embrague y cubierta con interbloqueo, topes, cámara de posición con tarjeta de calibración, sensor de fuerza, acelerómetro y registrador. Energía conservada sin émbolo, b desde el decaimiento, regímenes sub, crítico y sobreamortiguado, y curva de resonancia con desfase y potencia media con datos propios. 40 errores `F14-Exx`, 12 escenarios y demostración automática (`#f14`). Detalle en [docs/F14.md](docs/F14.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).
