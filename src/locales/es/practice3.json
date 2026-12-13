@@ -542,6 +542,16 @@
           "b, la frecuencia del pico y la potencia se contrastan con TUS crestas, TUS asentamientos y TUS respuestas estacionarias, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas con el carro quieto o en régimen estacionario, la cámara con escala y cero, los topes montados y la cubierta cerrada."
         ]
+      },
+      "f15": {
+        "title": "Ondas mecánicas, rapidez del sonido y pulsaciones",
+        "subtitle": "Tensa una cuerda de 2 m con un dinamómetro y mide su masa por metro, sigue un pulso con dos sensores ópticos y su reflejo en el extremo, forma ondas estacionarias con un vibrador, mide la rapidez del sonido con el retardo de un clic en un tubo a dos temperaturas y escucha las pulsaciones de dos diapasones.",
+        "duration": "75–110 min",
+        "points": [
+          "Las ondas son reales: la cuerda se resuelve punto a punto, así que una cuerda floja, un sensor sin calibrar, un micrófono saturado o un muestreo bajo Nyquist cambian lo que mides.",
+          "v, c y la frecuencia de las pulsaciones se contrastan con TUS llegadas, TUS modos y TUS máximos de la envolvente, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: lecturas con disparo, sensores calibrados con el bloque patrón, el aire estable y el puesto cerrado con todo en reposo."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",

@@ -152,6 +152,10 @@ vi.mock('../../simulation/f14-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f14-world/world')>();
   return { ...m, dispatchF14: wrap(m.dispatchF14) };
 });
+vi.mock('../../simulation/f15-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f15-world/world')>();
+  return { ...m, dispatchF15: wrap(m.dispatchF15) };
+});
 vi.mock('../../simulation/f12-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f12-world/world')>();
   return { ...m, dispatchF12: wrap(m.dispatchF12) };
@@ -1225,6 +1229,25 @@ describe('repetición determinista — Física F14', () => {
         return out.w;
       }, sanitizeOnResumeF14);
       const { graded } = await verify('f14', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F15', () => {
+  for (const seed of [20261121, 115]) {
+    it(`F15 semilla ${seed}: cuerda calibrada, pulso con reflejo, tres modos, retardo del clic a dos temperaturas, pulsaciones y reanudación`, async () => {
+      const hf = await import('../helpersF15');
+      const { sanitizeOnResumeF15 } = await import('../../practices/practice-f15/resume');
+      const { newPracticeF15World } = await import('../../practices/practice-f15');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f15', opts, () => newPracticeF15World(opts), (w, resume) => {
+        const out = hf.idealRouteF15(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF15(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF15);
+      const { graded } = await verify('f15', r, nb);
       expect(graded.evaluation.total).toBeGreaterThan(0.85);
     }, 300000);
   }

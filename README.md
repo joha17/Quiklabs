@@ -288,6 +288,10 @@ Decimotercera práctica de Física: resorte colgado de un soporte con pestillo, 
 
 Decimocuarta práctica de Física: carro sobre guía de colchón de aire con resorte horizontal, émbolo viscoso con dial, motor con excéntrica, embrague y cubierta con interbloqueo, topes, cámara de posición con tarjeta de calibración, sensor de fuerza, acelerómetro y registrador. Energía conservada sin émbolo, b desde el decaimiento, regímenes sub, crítico y sobreamortiguado, y curva de resonancia con desfase y potencia media con datos propios. 40 errores `F14-Exx`, 12 escenarios y demostración automática (`#f14`). Detalle en [docs/F14.md](docs/F14.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F15 — Ondas mecánicas, rapidez del sonido y pulsaciones
+
+Decimoquinta práctica de Física: cuerda tensa entre un excitador con palanca y vibrador y un tensor con dinamómetro, regla y riel con dos sensores ópticos calibrados con un bloque patrón, balanza con una muestra de la cuerda, generador de funciones, tubo con altavoz de clic, micrófono en una varilla, tapa, manga calefactora y termómetro, dos diapasones (uno con jinete) y registrador de hasta 16 kHz. Rapidez de un pulso y su reflejo, ondas estacionarias, rapidez del sonido según la temperatura y pulsaciones con datos propios. 40 errores `F15-Exx`, 12 escenarios y demostración automática (`#f15`). Detalle en [docs/F15.md](docs/F15.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).

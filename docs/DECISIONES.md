@@ -551,6 +551,17 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F14-5.** Para cambiar la frecuencia se desembraga primero: girar la perilla con el engranaje embragado es el error E16. La ruta espera 6 s más la rampa del embrague antes de registrar, para que el transitorio con b ≈ 0,4 kg/s (τ = 2m/b = 1 s) se apague.
 - **F14-6.** El dial del émbolo llega a 6 kg/s: la especificación proponía 0–2 kg/s, que con k = 20 N/m y m = 0,20 kg no alcanza el crítico (b_c = 4 kg/s) y dejaría la etapa de regímenes sin el caso crítico ni el sobreamortiguado. Los diales de la ruta son 1 (sub), 4 (crítico) y 6 kg/s (sobre).
 
+## F15 · Ondas mecánicas, rapidez del sonido y pulsaciones
+
+- **F15-1.** El identificador es `f15` (la especificación lo llama F205), como en F04–F14. Montaje original sobre la mesada: la cuerda adelante con la regla y el riel de los sensores, generador, registrador, balanza y carrete detrás, y a la derecha el tubo con su altavoz y los diapasones delante.
+- **F15-2.** Las piezas 3D se ajustan a las cajas de colisión del dominio (`solidsF15`), como en F13 y F14; la cuerda tiene una caja por segmento, así la prueba de contactos también vigila que no atraviese los cabezales.
+- **F15-3.** El bloque patrón tiene dos asientos (12 y 188 cm de la cuerda): los carros no se cruzan en el riel, y con un solo asiento el sensor 2 no podía calibrarse.
+- **F15-4.** El punteo admite hasta 30 mm para que la cuerda pueda golpear un cabezal (E39); con el gesto, la cuerda se separa un cuarto de lo que se mueve la mano, para que los punteos pequeños no queden por debajo del umbral de arrastre.
+- **F15-5.** El registrador ofrece 800 Hz para que el aliasing de los diapasones (E12) sea un error alcanzable; la ruta usa 4 kHz.
+- **F15-6.** En el modo curricular la cuerda conserva un amortiguamiento mínimo (γ = 1,2 s⁻¹) para que los modos lleguen al estacionario en los 6 s de espera de la ruta; sin pérdidas el transitorio no se apaga.
+- **F15-7.** El calefactor trabaja entre 10 y 40 °C; la ruta calienta 8 °C sobre la sala y espera 6 constantes de tiempo antes de la segunda fila.
+- **F15-8.** El tubo va en y = 46 cm: más atrás, la manga calefactora atravesaba el lateral de la campana de la sala. El generador y el registrador son altos (26 y 28 cm) para que sus pantallas y botones se vean por encima del riel de los sensores. La manga es opaca, como una real: el micrófono se ve fuera de ella.
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:
