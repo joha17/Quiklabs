@@ -27,8 +27,8 @@ const G = GEOF28;
 
 export const F28_STATIONS: F28Station[] = [
   { id: 'A', target: [150, 32, 10], dist: 270, elevation: 0.55 },
-  { id: 'B', target: [100, 30, 12], dist: 115, elevation: 0.75 },
-  { id: 'C', target: [196, 38, 14], dist: 120, elevation: 0.45, azimuth: -0.25 },
+  { id: 'B', target: [62, 36, 12], dist: 125, elevation: 0.6 },
+  { id: 'C', target: [190, 28, 10], dist: 165, elevation: 0.55, azimuth: -0.2 },
   { id: 'D', target: [330, 30, 10], dist: 175, elevation: 0.5 },
   { id: 'E', target: [292, 24, 14], dist: 80, elevation: 0.4 },
   { id: 'F', target: [250, 32, 10], dist: 400, elevation: 0.5 },
