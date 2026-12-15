@@ -172,6 +172,10 @@ vi.mock('../../simulation/f19-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f19-world/world')>();
   return { ...m, dispatchF19: wrap(m.dispatchF19) };
 });
+vi.mock('../../simulation/f20-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f20-world/world')>();
+  return { ...m, dispatchF20: wrap(m.dispatchF20) };
+});
 vi.mock('../../simulation/f12-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f12-world/world')>();
   return { ...m, dispatchF12: wrap(m.dispatchF12) };
@@ -1340,6 +1344,25 @@ describe('repetición determinista — Física F19', () => {
         return out.w;
       }, sanitizeOnResumeF19);
       const { graded } = await verify('f19', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F20', () => {
+  for (const seed of [20261126, 120]) {
+    it(`F20 semilla ${seed}: mapa de la placa, serie y paralelo con sensores calibrados, red mixta a 10 V, rama abierta y reanudación`, async () => {
+      const hf = await import('../helpersF20');
+      const { sanitizeOnResumeF20 } = await import('../../practices/practice-f20/resume');
+      const { newPracticeF20World } = await import('../../practices/practice-f20');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f20', opts, () => newPracticeF20World(opts), (w, resume) => {
+        const out = hf.idealRouteF20(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF20(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF20);
+      const { graded } = await verify('f20', r, nb);
       expect(graded.evaluation.total).toBeGreaterThan(0.85);
     }, 300000);
   }
