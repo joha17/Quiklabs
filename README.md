@@ -332,6 +332,10 @@ Física III, sesión 4 (spec F304): rotor con bobina de 0,002 m² en cartuchos d
 
 Quinta práctica de Física III (especificación F305): fuente de continua con límite de corriente, tablero con conmutador de carga y descarga y zócalos para la sonda de corriente, el resistor en serie, la bobina y el diodo de supresión, resistores de potencia, bobinas de 0,30 H, 0,15 H y de núcleo saturable, multímetro y osciloscopio de dos canales con sonda diferencial y sonda de corriente. Ascenso y extinción de la corriente, τ = L/R_tot con la resistencia del bobinado, inductancia y energía ½LI², y la chispa al abrir el lazo sin ruta de descarga, con datos propios. 40 errores `F25-Exx`, 12 escenarios y demostración automática (`#f25`). Detalle en [docs/F25.md](docs/F25.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F26 — Oscilaciones eléctricas en un circuito LC
+
+Vigésima sexta práctica de Física (spec F306): fuente con protección de sobretensión, tablero LC con las palancas S1 (carga a través de 220 Ω) y S2 (lazo capacitor–bobina), barrera de descarga de 100 Ω, zócalos para el capacitor (con presillas), un capacitor auxiliar en paralelo y la bobina (con tornillos), bandeja con dos capacitores bipolares, un electrolítico y tres bobinas, multímetro LCR, osciloscopio con punta, pinza de masa y pinza de corriente con cero y sentido. Frecuencia natural con tres pares L·C, desfase de 90° entre i y v_C, decaimiento de los picos y energía en la bobina a un cuarto de período, con datos propios. El lazo se resuelve con la solución exacta de la matriz 2 × 2. 40 errores `F26-Exx`, 12 escenarios y demostración automática (`#f26`). Detalle en [docs/F26.md](docs/F26.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).

@@ -652,6 +652,16 @@
           "τ, L e I∞ se contrastan con TUS cruces y TUS cursores, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: componentes medidos, ascensos con disparo, extinciones con dos resistores y el puesto cerrado con la corriente en cero."
         ]
+      },
+      "f26": {
+        "title": "Oscilaciones eléctricas en un circuito LC",
+        "subtitle": "Mide C, L y la resistencia de la bobina con un multímetro LCR, carga un capacitor y ciérralo sobre una bobina: registra la tensión con el osciloscopio y la corriente con una pinza, mide el período con tres pares L·C, sigue cómo decaen los picos y comprueba que a un cuarto de período la energía está en la bobina.",
+        "duration": "75–110 min",
+        "points": [
+          "El circuito es real: la fuente aplicada al lazo, un capacitor de más en paralelo, la pinza sin cero o al revés, una base de tiempo lenta o abrir el lazo con corriente cambian lo que mides.",
+          "f₀, la energía inicial, la energía en la bobina y la resistencia efectiva se contrastan con TUS lecturas de C y L, TUS períodos y TUS picos, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: componentes medidos, registros con disparo sobre el capacitor, dos configuraciones L·C y el puesto cerrado sin energía almacenada."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",
