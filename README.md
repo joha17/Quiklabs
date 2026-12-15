@@ -296,6 +296,10 @@ Decimoquinta práctica de Física: cuerda tensa entre un excitador con palanca y
 
 Decimosexta práctica de Física: plancha con baño y termómetro de referencia, baño de hielo, dos sondas con medidor, calorímetro de doble pared con vaso, tapa y agitador, balanza, probeta, bloques de aluminio y cobre con su pinza, dos barras en soportes con traba, fuente de calor, tres termopares, regla y registrador. Capacidad del calorímetro, calor específico por mezclas, balance de energía con pérdidas y retardo de la conducción en dos metales con datos propios. 40 errores `F16-Exx`, 12 escenarios y demostración automática (`#f16`). Detalle en [docs/F16.md](docs/F16.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F17 — Cargas, ley de Coulomb y campo eléctrico
+
+Decimoséptima práctica de Física: generador de carga con varilla de carga y de tierra, riel de Coulomb con la esfera A sobre un sensor de fuerza en voladizo (traba, pesa patrón y pantalla a tierra) y la esfera B en un carro con regla, tablero con tres cuentas fuente, carga de prueba en una sonda de campo y electrómetro, y papel conductor con dos electrodos, fuente y multímetro. Ley de Coulomb (ke y el exponente de r), superposición por componentes y equipotenciales con datos propios. 40 errores `F17-Exx`, 12 escenarios y demostración automática (`#f17`). Detalle en [docs/F17.md](docs/F17.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).
