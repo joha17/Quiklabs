@@ -19,6 +19,40 @@ import { QUALITY, pickQuality, type QualityLevel, type QualitySetting } from '..
 import { demoPointerTexture, nameTagTexture } from '../renderers/textures';
 import { objRoom } from './layout';
 
+/**
+ * Luces de la sala: al apagarlas la sala se oscurece (luces de la escena, reflejos del entorno, fondo y niebla al
+ * 18 %) con una transición de ~0,4 s. Las pantallas (tarjeta con el patrón, fotómetro) no dependen de la luz y
+ * siguen igual de brillantes, como un patrón láser en un cuarto a oscuras.
+ */
+const ROOM_BG = new THREE.Color(0xdfe5e8);
+const DARK_K = 0.18;
+function RoomLightsF30() {
+  const lab = useF30Lab();
+  const { scene } = useThree();
+  const k = useRef(1);
+  const base = useRef(new Map<THREE.Light, number>());
+  const env = useRef<number | null>(null);
+  const bg = useMemo(() => new THREE.Color(), []);
+  useFrame((_, dt) => {
+    const target = lab.runtime.world.lights.on ? 1 : DARK_K;
+    k.current += (target - k.current) * Math.min(1, dt * 8);
+    if (Math.abs(target - k.current) < 1e-3) k.current = target;
+    const kk = k.current;
+    scene.traverse((o) => {
+      if (!(o as THREE.Light).isLight) return;
+      const l = o as THREE.Light;
+      if (!base.current.has(l)) base.current.set(l, l.intensity);
+      l.intensity = base.current.get(l)! * kk;
+    });
+    if (env.current === null) env.current = scene.environmentIntensity;
+    scene.environmentIntensity = env.current * kk;
+    bg.copy(ROOM_BG).multiplyScalar(kk);
+    if (scene.background instanceof THREE.Color) scene.background.copy(bg);
+    if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(bg);
+  });
+  return null;
+}
+
 function Driver() {
   const lab = useF30Lab();
   useFrame((_, dtRaw) => {
@@ -358,6 +392,7 @@ export function F30Scene({ lab, setting }: { lab: F30Lab3D; setting: QualitySett
         <Driver />
         <Environment />
         <Lights q={q} />
+        <RoomLightsF30 />
         <Physics gravity={[0, GRAVITY, 0]} timeStep={1 / 60} colliders={false}>
           <Room q={q} variant="f30" />
         </Physics>

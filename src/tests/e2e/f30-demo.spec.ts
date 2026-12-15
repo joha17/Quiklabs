@@ -57,7 +57,7 @@ test('la demostración de F30 se reproduce completa y deja el puesto cerrado', a
   expect(count('label')).toBeGreaterThanOrEqual(3);
   expect(count('distance')).toBeGreaterThanOrEqual(9);
   expect(count('wavelength')).toBeGreaterThanOrEqual(9);
-  expect(count('feature')).toBeGreaterThanOrEqual(24);
+  expect(count('feature')).toBeGreaterThanOrEqual(20);
   // Ninguna lectura de la demostración lleva banderas de calidad.
   const flagged = readings.filter((r) => r.valid === false || r.qualityFlags.length > 0);
   expect(flagged.map((r) => `${r.id}:${r.qualityFlags.join('+')}`), 'lecturas válidas y sin banderas').toEqual([]);

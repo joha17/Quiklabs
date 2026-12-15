@@ -396,6 +396,25 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
       for (const [part, x, z] of btn.slice(1)) button(part === 'scan' ? green : mats.blackPlastic, x, M.y0, z, 1.3);
       for (const [part, x, z] of btn) extraHit(part, () => [x - 2, x + 2, M.y0 - 1.2, M.y0, z - 2, z + 2]);
       extraHit('display', () => [M.x0 + 2, M.x1 - 2, M.y0 - 0.4, M.y0, 6, M.h - 1]);
+      // Rótulos impresos sobre cada botón, en la franja entre los botones y la pantalla.
+      const LABELS: Record<string, string> = { power: 'ENC', gainDown: 'GAN −', gainUp: 'GAN +', zero: 'CERO', step: 'PASO', range: 'RANGO', slow: 'LENTO', scan: 'BARRER' };
+      const lx0 = M.x0 + 1;
+      const lx1 = M.x1 - 1;
+      const LW = 2048;
+      const LH = Math.round((LW * 1.3) / (lx1 - lx0));
+      const lab = canvasTex(LW, LH, (g) => {
+        g.fillStyle = '#3a4046';
+        g.fillRect(0, 0, LW, LH);
+        g.fillStyle = '#f2f4f5';
+        g.font = `bold ${Math.round(LH * 0.62)}px sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        for (const [part, x] of btn) g.fillText(LABELS[part] ?? part, ((x - lx0) / (lx1 - lx0)) * LW, LH * 0.54);
+      });
+      own(lab.tex);
+      const labPlate = new THREE.Mesh(own(new THREE.PlaneGeometry(lx1 - lx0, 1.3)), own(new THREE.MeshStandardMaterial({ map: lab.tex, roughness: 0.7 })));
+      labPlate.position.copy(S3((lx0 + lx1) / 2, M.y0 - 0.04, 5.05));
+      body.add(labPlate);
       // Toma del fotodiodo sobre la tapa, atrás: el cable corre por detrás del fotómetro y no tapa su pantalla.
       const plug = button(brass, M.x1 - 5, M.y1 - 4, M.h + 0.6, 1.2, 1.2);
       plug.rotation.x = 0;

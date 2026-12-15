@@ -576,6 +576,7 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F30-10.** El carro no pasa de 20 cm del plano de las rendijas (tope del portamuestras, E30) ni de 300 cm; la rapidez del arrastre se mide desde que se aprieta el botón, así el umbral de 6 px del clic no cuenta como un tirón (E17).
 - **F30-11.** Los máximos de la doble rendija se leen en ±3 (no ±1) para que el error de posición pese menos; los mínimos de la simple en ±1 y ±2 con 0,10 mm y ±1 con 0,05 mm (con 0,05 mm el segundo mínimo cae a 52 mm, fuera de la platina).
 - **F30-12.** La prueba de repetición de F30 se declara antes del bloque del agente al azar en `replay.test.ts`: la cinta de partida del agente sale de esa prueba, y declarada después el agente no tenía nada que mezclar.
+- **F30-13.** Apagar las luces oscurece la sala en la escena: las luces, los reflejos del entorno, el fondo y la niebla bajan al 18 %. Se deja una penumbra y no oscuridad total para que el puesto se pueda seguir manejando; la tarjeta y la pantalla del fotómetro usan materiales sin iluminación y se ven igual. Los botones del fotómetro llevan rótulos impresos (ENC, GAN −, GAN +, CERO, PASO, RANGO, LENTO, BARRER) en la franja entre los botones y la pantalla.
 
 ## Agente al azar en todas las prácticas
 
