@@ -25,7 +25,7 @@ const G = GEOF25;
 
 export const F25_STATIONS: F25Station[] = [
   { id: 'A', target: [36, 40, 10], dist: 85, elevation: 0.45, azimuth: 0.2 },
-  { id: 'B', target: [130, 16, 3], dist: 95, elevation: 0.85 },
+  { id: 'B', target: [124, 14, 3], dist: 125, elevation: 0.9 },
   { id: 'C', target: [52, 14, 4], dist: 50, elevation: 0.8, azimuth: 0.15 },
   { id: 'D', target: [250, 28, 4], dist: 120, elevation: 0.7 },
   { id: 'E', target: [93, 36, 14], dist: 75, elevation: 0.3 },

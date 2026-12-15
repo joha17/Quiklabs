@@ -605,8 +605,11 @@ function drawBoard(g: CanvasRenderingContext2D, W: number, H: number) {
   g.fillText('R SERIE', X(G.slots.rs[0]), Y(6.4));
   g.fillText('BOBINA L', X(G.slots.l[0]), Y(6.4));
   g.fillText('DIODO (cátodo ←)', X(G.slots.d[0]), Y(6.4));
-  g.fillText('CARGA', X(41), Y(22.5));
-  g.fillText('DESCARGA', X(54), Y(22.5));
+  // Delante del conmutador: detrás, la palanca abierta tapa «CARGA» desde la estación C.
+  g.font = 'bold 18px sans-serif';
+  g.fillText('CARGA', X(41), Y(5.4));
+  g.fillText('DESCARGA', X(54), Y(5.4));
+  g.font = 'bold 22px sans-serif';
   g.fillText('PUENTE A', X(64), Y(15.5));
 }
 
