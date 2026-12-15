@@ -16,7 +16,7 @@ export const DEFAULT_F28_PARAMS: F28Params = {
   scientificMode: 'REALISTIC',
   linesPerMm: 600,
   pitchSpread: 0.006,
-  orderEff: [0.2, 0.3, 0.1, 0.03],
+  orderEff: [0.1, 0.3, 0.1, 0.03],
   focalM: 0.178,
   detSlitUm: 100,
   slitMinUm: 20,
