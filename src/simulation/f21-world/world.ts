@@ -86,7 +86,10 @@ export function createF21World(spec: F21WorldSpec, seed: number, params: F21Para
     p.tesla.tauS = 0.05;
   }
   if (has(SF21.OFFSET)) p.tesla.offset *= 8;
-  if (has(SF21.RANGE)) p.tesla.ranges = [p.tesla.ranges[0]];
+  if (has(SF21.RANGE)) {
+    p.tesla.ranges = [100];
+    p.tesla.res = [0.1];
+  }
   if (has(SF21.DELAY)) p.tesla.tauS = 2;
   if (has(SF21.STRONG)) p.magnet.m = 2;
   if (has(SF21.HOT)) p.heat.hPerM *= 0.5;
@@ -1002,7 +1005,6 @@ function closeStation(w: F21World): F21DispatchResult {
   if (w.magnet.onGrid) return { ok: false, code: 'MAGNET_OUT' };
   if (w.compass.onGrid) return { ok: false, code: 'COMPASS_OUT' };
   if (w.coil.tempC > w.coil.roomC + 15) return { ok: false, code: 'HOT' };
-  if (w.tesla.on) return { ok: false, code: 'TESLA_ON' };
   rearmErrF21(w, 'E39');
   flagF21(w, 'stationClosed');
   emitF21(w, 'STATION_CLOSED', 'INFO');
