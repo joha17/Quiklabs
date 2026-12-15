@@ -552,6 +552,16 @@
           "v, c y la frecuencia de las pulsaciones se contrastan con TUS llegadas, TUS modos y TUS máximos de la envolvente, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas con disparo, sensores calibrados con el bloque patrón, el aire estable y el puesto cerrado con todo en reposo."
         ]
+      },
+      "f30": {
+        "title": "Difracción e interferencia con rendijas",
+        "subtitle": "Alinea un láser sobre un carril óptico, barre el patrón de una rendija simple de ancho variable y de tres pares de rendijas con un fotodiodo sobre una platina, mide la distancia a la pantalla con la cinta y obtén el ancho a, la separación d y la ley Δy = λD/d con dos longitudes de onda.",
+        "duration": "60–100 min",
+        "points": [
+          "La luz es real: el patrón sale de la integral de difracción con la geometría exacta, así que un láser desalineado, un cero hecho con el haz entrando, las luces encendidas o un paso de barrido grueso cambian lo que mides.",
+          "a, d y la pendiente de Δy contra D se contrastan con TUS mínimos, TUS máximos y TU distancia medida con la cinta, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: el haz alineado a dos distancias, barridos sin banderas y el puesto cerrado con el obturador cerrado, los módulos en el estuche y el láser apagado."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",

@@ -262,6 +262,14 @@ import type { F15Notebook } from './practice-f15/notebook';
 import type { F15World } from '../simulation/f15-world/types';
 import { dispatchF15, stepF15World } from '../simulation/f15-world/world';
 import { conservedTotalsF15 } from '../simulation/f15-world/conservation';
+import { newPracticeF30World, type PracticeF30Options } from './practice-f30';
+import { f30StageEvidence } from './practice-f30/evidence';
+import { evaluateF30 } from './practice-f30/rubric';
+import { sanitizeOnResumeF30 } from './practice-f30/resume';
+import type { F30Notebook } from './practice-f30/notebook';
+import type { F30World } from '../simulation/f30-world/types';
+import { dispatchF30, stepF30World } from '../simulation/f30-world/world';
+import { conservedTotalsF30 } from '../simulation/f30-world/conservation';
 import type { PlantWorld } from '../simulation/plant-world/types';
 import { conservedPlant, dispatchPlant, stepPlantWorld } from '../simulation/plant-world/world';
 import type { PhotoWorld } from '../simulation/photo-world/types';
@@ -724,6 +732,18 @@ export const ADAPTERS: Record<GradedLab, Adapter> = {
     fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F15World).scenarios, initialTotals: (w as F15World).initialTotals }),
     conserved: (w) => conservedTotalsF15(w as F15World),
     mode: (o) => opt<PracticeF15Options>(o).mode,
+  },
+  f30: {
+    create: (o) => newPracticeF30World(opt<PracticeF30Options>(o)),
+    dispatch: (w, c) => void dispatchF30(w as F30World, c as never),
+    step: (w) => stepF30World(w as F30World),
+    sanitize: (w) => sanitizeOnResumeF30(w as F30World),
+    latch: (w, nb) => void f30StageEvidence(w as F30World, nb as F30Notebook),
+    evaluate: (w, s) => evaluateF30(w as F30World, s.notebook as F30Notebook),
+    // Lo inmutable del intento: semilla, parámetros (láser, rendijas, diapositiva, fotómetro) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F30World).scenarios, initialTotals: (w as F30World).initialTotals }),
+    conserved: (w) => conservedTotalsF30(w as F30World),
+    mode: (o) => opt<PracticeF30Options>(o).mode,
   },
 };
 
