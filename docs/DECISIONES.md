@@ -562,6 +562,32 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F15-7.** El calefactor trabaja entre 10 y 40 °C; la ruta calienta 8 °C sobre la sala y espera 6 constantes de tiempo antes de la segunda fila.
 - **F15-8.** El tubo va en y = 46 cm: más atrás, la manga calefactora atravesaba el lateral de la campana de la sala. El generador y el registrador son altos (26 y 28 cm) para que sus pantallas y botones se vean por encima del riel de los sensores. La manga es opaca, como una real: el micrófono se ve fuera de ella.
 
+## F26 · Oscilaciones eléctricas en un circuito LC
+
+- **F26-1.** El identificador es `f26` (la especificación lo llama F306), como en F04–F25. El montaje es original sobre la mesada:
+  - atrás, la fuente y el osciloscopio, con los ganchos de la punta, de la masa y de la pinza;
+  - adelante, el tablero LC con las palancas, la barrera y los zócalos;
+  - a la derecha, la bandeja de módulos y el multímetro LCR con sus puntas.
+- **F26-2.** S1 (carga) y S2 (lazo) son dos palancas independientes, no un conmutador de tres posiciones. Así, cerrar S2 con S1 cerrado y la fuente encendida (E23) es un gesto real que el estudiante puede cometer.
+- **F26-3.** Con Δt = 0,05 s (más que un ciclo), el lazo se resuelve exacto con la exponencial de una matriz 2 × 2. Las muestras del osciloscopio se evalúan sobre esa misma solución cerrada, nunca con Euler ni interpolando el paso.
+- **F26-4.** La carga pasa por 220 Ω en el tablero, con τ = 22 ms para 100 µF. Medio segundo con S1 cerrado deja el capacitor a la tensión de la fuente sin depender del límite de corriente.
+- **F26-5.** La corriente se mide con una pinza de 1 V/A en el CH2, con flecha de sentido, botón de cero (12 mV de offset sin hacerlo) y retardo opcional. Eso hace alcanzables E04, E32 y el escenario S05 sin un resistor shunt que cambie el lazo.
+- **F26-6.** El período de la especificación (19,883 ms) no corresponde a L = 0,10 H y C = 100 µF. El correcto es 2π√(LC) = 19,869 ms, y es el que usan los oráculos.
+- **F26-7.** El tablero tiene un zócalo auxiliar en paralelo con el principal. Allí el estudiante puede dejar un capacitor de más (E30), y el escenario S07 empieza con 47 µF puesto en él.
+- **F26-8.** El electrolítico de 100 µF está en la bandeja para que E21 sea real:
+  - enchufado al revés, el enclavamiento corta la fuente (`REVERSED_CAP`);
+  - en el lazo LC recibe tensión inversa y se daña (`CAP_DAMAGED`), lo que cuenta como accidente.
+- **F26-9.** Soltar una pieza en el aire es un gesto explícito: la tecla X o el comando `dropPart` con la altura actual. Se considera caída a partir de 3 cm (E13) y golpe con daño a partir de 25 cm (E17). Soltar el ratón fuera de un zócalo no decide un error de técnica: la pieza vuelve a la bandeja.
+- **F26-10.** Una punta en un borne sin conexión (AUX vacío) capta 0,4 V de red a 60 Hz (E37). Sin esa señal, el disparo en bajada no llega, y el registro solo se obtiene en disparo libre.
+- **F26-11.** El multímetro LCR inyecta su señal de prueba por 1 kΩ. Si se deja en Ω, C o L sobre el capacitor con el lazo activo, carga el nodo (E27). Sobre la bobina con S2 cerrado mide valores aparentes del circuito (bandera `IN_CIRCUIT`).
+- **F26-12.** La energía se audita con un libro propio: Σ ½Cv² + ½Li² − U₀ − W_fuente + Q_calor = 0. El calor se integra por Gauss–Legendre en cada paso, y abrir S2 con corriente vuelca ½Li² en la protección.
+- **F26-13.** En S03 el CH1 llega solo a 1 V/div, así que la ruta carga a 3 V (`routeScaleF26`): la mayor escala disponible y una tensión que quepa en ±4 divisiones con margen.
+- **F26-14.** La estación E es una vista de análisis (cursor, período, picos y plano de fase v–i) en lugar de un objeto. El balance de energía se hace con dos cursores (v_C e i) a un cuarto de período del primer pico, en el mismo registro.
+- **F26-15.** La incertidumbre de la R efectiva se estima en un 8 % (decremento sobre cuatro picos con 10 bits y la tolerancia de L). La rúbrica acepta ±10 % respecto de lo que dan las propias lecturas del estudiante.
+- **F26-16.** El umbral de la sobretensión inductiva (E29) es 5 mA. Con un paso de 50 ms y un decaimiento de unos 60 ms, un umbral de 20 mA hacía que abrir S2 en plena oscilación casi nunca se detectara.
+  - La ruta espera 1 s antes de abrir S2.
+  - Si la corriente sigue (LC ideal, S09), la ruta mantiene la barrera hasta que se extingue.
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:
