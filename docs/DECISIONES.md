@@ -562,6 +562,31 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F15-7.** El calefactor trabaja entre 10 y 40 °C; la ruta calienta 8 °C sobre la sala y espera 6 constantes de tiempo antes de la segunda fila.
 - **F15-8.** El tubo va en y = 46 cm: más atrás, la manga calefactora atravesaba el lateral de la campana de la sala. El generador y el registrador son altos (26 y 28 cm) para que sus pantallas y botones se vean por encima del riel de los sensores. La manga es opaca, como una real: el micrófono se ve fuera de ella.
 
+## F16 · Calorimetría, equilibrio térmico y conducción
+
+- **F16-1.** El identificador es `f16` (la especificación lo llama F206), como en F04–F15. Montaje original sobre la mesada, de izquierda a derecha: plancha con baño y termómetro, hielo, pinza y soporte de sondas; estante de bloques, calorímetro con medidor, balanza, probeta, jarra y descarte; las dos barras con la fuente en su riel, la regla y el registrador.
+- **F16-2.** El calor se modela con intercambios por pares entre cuerpos de temperatura uniforme (bloque, dos zonas de agua, vaso, baño, aire) y un libro de energía exacto; las barras, con 30 nodos por diferencias finitas. Las conductancias y el contacto de la fuente (3 W/K) son hipotéticos, elegidos para que los retardos en las barras de 30 cm queden en decenas de segundos y la ruta entre en la duración del menú.
+- **F16-3.** El EPP son los mismos cuatro elementos de las demás prácticas (bata, gafas, calzado, cabello). La pinza es la protección contra el metal caliente: tomar con la mano un bloque a más de 45 °C es una quemadura con bloqueo de seguridad (E04).
+- **F16-4.** «Calorímetro ideal» (S01) es adiabático: sin fugas por la camisa, la tapa ni el traslado. El vaso conserva su masa y su C_cal, para que la ruta y la libreta sean las mismas que en el modo realista.
+- **F16-5.** Cambiar el cero, la pendiente o el rango de una sonda solo cuenta como cambio a mitad de ensayo (E32) cuando la mezcla ya tiene una lectura en el calorímetro; calibrar en el baño antes de mezclar no lo dispara. Pedir el mismo rango que ya tiene no es un cambio.
+- **F16-6.** Con el ratón, la pinza baja el bloque hasta el agua o el apoyo (1 cm). Soltarlo desde arriba, que salpica (E39), es una acción explícita del panel; si dependiera de la altura a la que el ratón lleva la pieza, todo traslado salpicaría.
+- **F16-7.** Los termopares se ponen en cero entre sí con la barra a la temperatura de la sala; el corrimiento de S11 (1,5 °C en T2) solo se ve si se omite ese cero.
+- **F16-8.** La dilatación térmica está en los modelos pero no se mide en el banco: la especificación no la pide como medición y la ruta ya ocupa 75–110 min.
+- **F16-9.** El retardo de un termopar es el tiempo desde el acople de la fuente hasta que sube 5 K sobre su valor inicial; si el registro empieza después del acople no hay origen (`NO_ORIGIN`) y la lectura no vale.
+
+## F17 · Cargas, ley de Coulomb y campo eléctrico
+
+- **F17-1.** El identificador es `f17` (la especificación lo llama F207), como en F04–F15. Montaje original sobre la mesada, de izquierda a derecha: generador con las dos varillas, riel de Coulomb con el sensor de fuerza, la regla, la pantalla y el calibre, tablero de superposición con la sonda y el electrómetro detrás, y la tabla del papel conductor con la fuente y el multímetro.
+- **F17-2.** Las esferas miden Ø 2 cm, así que el contacto ocurre a 2 cm entre centros y el riel admite de 2 a 42 cm. En el modo realista la fuerza lleva la corrección de inducción de primer orden entre esferas conductoras (≈ 0,5 % a 10 cm) y el generador entrega con un sesgo de hasta ±1,5 %; con eso ke medido queda dentro del 2 % del valor aceptado en la semilla 117 (9,16·10⁹ ± 0,13·10⁹ N·m²/C²). El modo curricular usa cargas puntuales exactas y reproduce los oráculos (< 0,5 %).
+- **F17-3.** El sensor de fuerza es un voladizo de segundo orden de 3 Hz muestreado a 1, 5 o 20 Hz, y cada lectura es la media de 1 s: así leer con el carro en movimiento (E17), antes de que se calme (E30) o con muestreo bajo (E24) son errores alcanzables con causa física. La ruta espera 5 s tras cada movimiento.
+- **F17-4.** La especificación no fija el rango del sensor: hay dos (0,5 y 5 mN). La ruta elige el menor que cubre la serie con margen; con cargas iguales de 20 nC (S02) pasa al de 5 mN.
+- **F17-5.** La pantalla a tierra no se modela como un blindaje perfecto sino por su imagen: con la pantalla puesta, A siente solo la atracción de su imagen, que es lo que el estudiante mediría (E25).
+- **F17-6.** El papel conductor se resuelve con SOR (malla de 0,5 cm) y bordes aislados en lugar de usar la fórmula de cargas puntuales: así el mapa del papel difiere del campo en el espacio libre, que es justo lo que pregunta E14, y S11 (conductividad no uniforme) corre las equipotenciales de verdad.
+- **F17-7.** La carga de prueba induce un dipolo en cada fuente; con la carga del protocolo (2 nC) la corrección es menor que la resolución de la sonda, y con más de 10 nC o comparable a las fuentes la lectura queda marcada como perturbadora (E12).
+- **F17-8.** E21 agrupa todo cero de referencia omitido: la sonda de campo y el voltímetro sin cero y leer la fuerza con la pesa patrón colgada. El cero del sensor de fuerza sin hacer o hecho con carga es E11.
+- **F17-9.** E20 (mapa con fronteras distintas), E32 (serie con cargas o configuración distintas) y E33 (fila con lecturas de otro ensayo) se detectan en la libreta por la versión de la configuración que guarda cada lectura, no por el gesto.
+- **F17-10.** El riel arranca a 20 cm; S07 lo deja a 5 cm (cerca, bandera informativa `NEAR_FIELD`) y S08 a 40 cm (señal pequeña). La fuga de carga (τ = 2 h) es despreciable en una sesión, pero existe para que el libro de carga cierre con lo que se pierde.
+
 ## F18 · Capacitancia, dieléctricos y circuitos RC
 
 - **F18-1.** El identificador es `f18` (la especificación lo llama F208), como en F04–F15. Montaje original sobre la mesada: la fuente-generador y el osciloscopio al fondo a la izquierda con el protoboard delante, el multímetro al centro, y a la derecha el capacitor de placas sobre su riel, la batería y el electrómetro. Sin migración: el laboratorio entra por el registro.
