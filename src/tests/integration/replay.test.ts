@@ -156,6 +156,10 @@ vi.mock('../../simulation/f15-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f15-world/world')>();
   return { ...m, dispatchF15: wrap(m.dispatchF15) };
 });
+vi.mock('../../simulation/f21-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f21-world/world')>();
+  return { ...m, dispatchF21: wrap(m.dispatchF21) };
+});
 vi.mock('../../simulation/f12-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f12-world/world')>();
   return { ...m, dispatchF12: wrap(m.dispatchF12) };
@@ -1248,6 +1252,25 @@ describe('repetición determinista — Física F15', () => {
         return out.w;
       }, sanitizeOnResumeF15);
       const { graded } = await verify('f15', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F21', () => {
+  for (const seed of [20261127, 121]) {
+    it(`F21 semilla ${seed}: campo terrestre, mapa del imán, superposición, bobina contra I y N, y reanudación`, async () => {
+      const hf = await import('../helpersF21');
+      const { sanitizeOnResumeF21 } = await import('../../practices/practice-f21/resume');
+      const { newPracticeF21World } = await import('../../practices/practice-f21');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f21', opts, () => newPracticeF21World(opts), (w, resume) => {
+        const out = hf.idealRouteF21(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF21(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF21);
+      const { graded } = await verify('f21', r, nb);
       expect(graded.evaluation.total).toBeGreaterThan(0.85);
     }, 300000);
   }

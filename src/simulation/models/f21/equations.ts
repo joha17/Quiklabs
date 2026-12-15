@@ -102,7 +102,7 @@ export const circularCoilCenter = (N: number, I: number, R: number) => (finite(N
 export function squareCoilAxial(N: number, I: number, a: number, z: number): number {
   if (!finite(N, I, a, z) || a <= 0) return NaN;
   const h = a / 2;
-  return (4 * MU0 * N * I * h * h) / (Math.PI * (h * h + z * z) * Math.sqrt(2 * h * h + z * z));
+  return (2 * MU0 * N * I * h * h) / (Math.PI * (h * h + z * z) * Math.sqrt(2 * h * h + z * z));
 }
 
 /** Componente horizontal de un campo que desvía la brújula θ (grados) desde el norte con Bh: B⊥ = Bh·tan θ. */

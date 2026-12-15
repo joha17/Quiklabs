@@ -562,6 +562,21 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F15-7.** El calefactor trabaja entre 10 y 40 °C; la ruta calienta 8 °C sobre la sala y espera 6 constantes de tiempo antes de la segunda fila.
 - **F15-8.** El tubo va en y = 46 cm: más atrás, la manga calefactora atravesaba el lateral de la campana de la sala. El generador y el registrador son altos (26 y 28 cm) para que sus pantallas y botones se vean por encima del riel de los sensores. La manga es opaca, como una real: el micrófono se ve fuera de ella.
 
+## F21 · Cartografía de campos magnéticos (Física III, sesión 01)
+
+- **F21-1.** El identificador es `f21` (la especificación lo llama F301 y propone `f301`), siguiendo la numeración corrida de Física I–II (F04–F20). Montaje original sobre la mesada, de izquierda a derecha: brújula y bandeja del imán, tablero con pórtico y sonda 1, teslámetro, inclinómetro, marco de la bobina con la sonda 2 en su riel, carrete, termómetro, amperímetro, inversor y fuente; el acero, lejos a la derecha.
+- **F21-2.** Los 40 errores tienen numeración propia E01…E40 (20 experimentales y 20 de instrumentación, como en F11–F20); cada uno lleva al lado el código de la especificación (`spec`) que cubre. Varios códigos de la especificación se reparten entre errores del mundo y de la libreta.
+- **F21-3.** El imán guardado en la bandeja lleva su armadura y no produce campo exterior; así el campo terrestre y la bobina se miden sin restar el imán, y guardarlo es parte del cierre seguro.
+- **F21-4.** El cero absoluto de una sonda se hace con la funda de mu-metal puesta (blindaje 0,2 %); sin funda el cero es relativo y se lleva el campo del lugar (E24 si el imán está cerca, E14 si la bobina está energizada). La funda puesta al medir es E28.
+- **F21-5.** El momento del imán es 0,8 A·m² (alnico de 4 cm): da ≈ 160 µT a 10 cm y ≈ 20 µT a 20 cm en el eje, dentro del rango de 200 µT para el mapa; S08 lo lleva a 2 A·m².
+- **F21-6.** La ruta mira la pantalla: si una lectura satura (`CLIPPED`), pasa al rango siguiente y hace su cero con la funda (`fitRange`). En S03 (un solo rango de 100 µT) las corrientes de la bobina se reducen a la mitad y el punto axial cercano se aleja de a 1 cm hasta que entre en escala.
+- **F21-7.** En S07 el acero empieza junto al borde izquierdo del tablero (no encima, donde atravesaba la cuadrícula); la ruta lo aleja antes de medir.
+- **F21-8.** El inversor pasa siempre por el centro (+ → 0 → − → 0 → +) y moverlo con corriente se rechaza (arco, E18), igual que soltar un cable.
+- **F21-9.** Apoyar o retirar la brújula deja la aguja oscilando (60 °/s), así leerla enseguida es E03 sin forzar el gesto.
+- **F21-10.** La demostración planifica la ruta sobre una copia del mundo y la reproduce deteniendo el mundo real en el instante de cada comando (`runtime.stopAt`), como F20: los ids y los tiempos coinciden con la ruta de las pruebas.
+- **F21-11.** Al cerrar, el teslámetro puede quedar encendido (no guarda energía); se exige la fuente apagada, el imán en la bandeja, la brújula en su lugar y el alambre a menos de 15 °C sobre la sala.
+- **F21-12.** La fórmula del eje de la espira cuadrada (`squareCoilAxial`) tenía el factor 4 en lugar de 2; la prueba de ciencia lo detectó comparando z = 0 con el centro.
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:

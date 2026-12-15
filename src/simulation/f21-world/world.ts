@@ -37,6 +37,8 @@ const G = GEOF21;
 
 /** Distancia (cm) a la que la brújula «toca» el imán y la aguja satura (F21-E04). */
 const TOO_CLOSE_CM = 6;
+/** Velocidad angular que recibe la aguja al apoyar la brújula (°/s). */
+const NEEDLE_KICK_DPS = 60;
 /** Distancia (cm) del imán o del hierro bajo la cual un cero relativo de la sonda 1 queda sesgado (F21-E24). */
 const BIAS_CM = 30;
 /** Distancia (cm) del bloque de acero a la sonda bajo la cual perturba el mapa (F21-E06). */
@@ -110,7 +112,7 @@ export function createF21World(spec: F21WorldSpec, seed: number, params: F21Para
     compass: { onGrid: false, gx: 0, gy: 0, needle: { angle: 0, omega: 0 } },
     dip: { betaDeg: 60, needle: { angle: 0, omega: 0 } },
     magnet: resume ? { onGrid: true, gx: 0, gy: 0, deg: 0 } : { onGrid: false, gx: 0, gy: 0, deg: 0 },
-    iron: has(SF21.IRON) ? { x: G.grid.cx - 14, y: G.grid.cy + 14 } : { x: G.iron.homeX, y: G.iron.homeY },
+    iron: has(SF21.IRON) ? { x: G.grid.cx - G.grid.half - G.iron.len / 2 - 1, y: G.grid.cy + 14 } : { x: G.iron.homeX, y: G.iron.homeY },
     carriage: { gx: -18, gy: -18 },
     probe2S: G.probe2.sMin,
     probes: { p1: probe('p1'), p2: probe('p2') },
@@ -675,6 +677,8 @@ function placeCompass(w: F21World, onGrid: boolean, gx: number, gy: number): F21
   if (!onGrid) {
     if (!c.onGrid) return { ok: true };
     c.onGrid = false;
+    // Llevar la brújula de un lugar a otro deja la aguja oscilando (F21-E03 si se lee enseguida).
+    c.needle.omega += NEEDLE_KICK_DPS;
     w.trial++;
     emitF21(w, 'COMPASS_HOME', 'INFO');
     return { ok: true };
@@ -688,6 +692,7 @@ function placeCompass(w: F21World, onGrid: boolean, gx: number, gy: number): F21
   c.onGrid = true;
   c.gx = x;
   c.gy = y;
+  c.needle.omega += NEEDLE_KICK_DPS;
   w.trial++;
   emitF21(w, 'COMPASS_PLACED', 'INFO', { x, y });
   return { ok: true };

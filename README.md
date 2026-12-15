@@ -292,6 +292,10 @@ Decimocuarta práctica de Física: carro sobre guía de colchón de aire con res
 
 Decimoquinta práctica de Física: cuerda tensa entre un excitador con palanca y vibrador y un tensor con dinamómetro, regla y riel con dos sensores ópticos calibrados con un bloque patrón, balanza con una muestra de la cuerda, generador de funciones, tubo con altavoz de clic, micrófono en una varilla, tapa, manga calefactora y termómetro, dos diapasones (uno con jinete) y registrador de hasta 16 kHz. Rapidez de un pulso y su reflejo, ondas estacionarias, rapidez del sonido según la temperatura y pulsaciones con datos propios. 40 errores `F15-Exx`, 12 escenarios y demostración automática (`#f15`). Detalle en [docs/F15.md](docs/F15.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F21 — Cartografía de campos magnéticos
+
+Primera práctica de Física III: brújula, inclinómetro con selector de sitio, imán de barra con su bandeja y armadura, tablero cuadriculado con pórtico y sonda Hall, bloque de acero, teslámetro de dos canales con funda de mu-metal, y una bobina cuadrada que el estudiante enrolla lado por lado con fuente CC/CV, inversor, amperímetro y termómetro en el alambre. Campo terrestre por tres componentes, mapa y eje del imán, superposición con la brújula y B contra I y N en el centro de la bobina, con datos propios. 40 errores `F21-Exx`, 12 escenarios y demostración automática (`#f21`). Detalle en [docs/F21.md](docs/F21.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).

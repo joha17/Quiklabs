@@ -72,6 +72,6 @@ export function fillNotebookF21(w: F21World, ids: RouteIdsF21, nb: F21Notebook =
     q4: 'Se podría comprobar con la brújula en el centro de la bobina (tan θ = B_bobina/Bh) o con un marco de otro lado.',
     q5: 'Cada fila cita lecturas con su instante, instrumento y montaje (posición de la sonda, eje, vueltas y polaridad) en la cinta del intento.',
   };
-  nb.closure = 'Fuente apagada y en cero antes de tocar los cables, alambre frío, imán guardado con su armadura, brújula en su lugar y teslámetro apagado; sin incidentes.';
+  nb.closure = 'Fuente apagada y en cero antes de tocar los cables, alambre frío, imán guardado con su armadura y brújula en su lugar; sin incidentes.';
   return nb;
 }

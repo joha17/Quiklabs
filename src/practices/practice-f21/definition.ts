@@ -25,7 +25,7 @@ export interface F21Station {
 const G = GEOF21;
 
 export const F21_STATIONS: F21Station[] = [
-  { id: 'A', target: [58, 32, 4], dist: 130, elevation: 0.6 },
+  { id: 'A', target: [48, 32, 3], dist: 95, elevation: 0.75 },
   { id: 'B', target: [170, 32, 8], dist: 135, elevation: 0.62 },
   { id: 'C', target: [170, 32, 5], dist: 95, elevation: 1.1 },
   { id: 'D', target: [262, 38, 8], dist: 110, elevation: 0.5 },
