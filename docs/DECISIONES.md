@@ -533,6 +533,15 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F12-5.** S01, S02, S03, S05, S07, S08 y S11 son parámetros de `index.ts`; S03, S04, S06, S09, S10 y S12 cambian el estado inicial (tramo rugoso montado, válvula, sensor, Venturi invertido, cota de la toma 3, junta J1 gastada). La ruta ideal (`practice-f12/route.ts`) es la misma para las pruebas, la repetición y la demostración; inicia la serie nueva antes de cambiar al tramo rugoso para no caer en E10/E32.
 - **F12-6.** El oráculo de la especificación, Δp = 4774,65 Pa para Q = 1 L/s, no cierra con sus propias velocidades (½·1000·(3,1831² − 0,7958²) = 4749,4 Pa; la diferencia es un error de suma). La prueba unitaria usa 4749,4 Pa ± 10 Pa y comprueba que 4774,65 queda fuera de tolerancia.
 
+## F13 · Movimiento armónico simple: masa-resorte y péndulo
+
+- **F13-1.** El identificador es `f13` (la especificación lo llama F203), como en F04–F12. Montaje original sobre la mesada de 340 cm: soporte del resorte con el detector sobre un gato debajo y la placa de referencia al lado a la izquierda, registrador, soporte de masas y balanza al centro, soporte del péndulo con transportador, regla y fotopuerta a la derecha.
+- **F13-2.** Las piezas 3D se ajustan a las cajas de colisión del dominio (`solidsF13`) en vez de modelarse por separado, y las zonas de clic son las mismas cajas. Así una sola prueba de contactos garantiza que nada se atraviesa ni en el dominio ni en la escena, y los gestos de arrastre empujan con `solidPush` contra esas mismas cajas.
+- **F13-3.** El modo realista incluye la masa propia del resorte (12 g, m_ef = m + m_s/3), que alarga el periodo con 100 g a ≈ 0,320 s, fuera de los ±0,003 s del oráculo. La prueba del oráculo usa el modo curricular (resorte sin masa); la diferencia es justamente lo que la libreta pide notar al comparar k estático con k dinámico.
+- **F13-4.** Con k = 40 N/m y 100–200 g la masa queda ≈ 0,70 m sobre el detector plegado: fuera del rango de 0,6 m (satura) y dentro del de 1,2 m. Elegir el rango es parte de la técnica (S08 sube el gato hasta casi la distancia mínima de 0,15 m).
+- **F13-5.** La velocidad de suelta sale de los últimos 120 ms del puntero, así soltar quieto da 0 y un soltar con impulso se registra como tal; salirse del círculo del hilo al apartar el balín agrega desvío lateral (péndulo cónico) en vez de ignorarse.
+- **F13-6.** Los escenarios se aplican al crear el mundo (`createF13World`): S01, S02, S03 y S12 cambian parámetros (sin pérdidas, masa propia de 30 g, amortiguamiento, escala 1,06), y S04–S11 cambian el estado inicial (masas colgadas, péndulo en marcha a 5° o 60°, gato alto, discos descentrados, hilo desalineado, soporte corrido). La ruta ideal (`practice-f13/route.ts`) es la misma para las pruebas, la repetición y la demostración.
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:

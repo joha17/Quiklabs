@@ -280,6 +280,10 @@ Undécima práctica de Física: tanque transparente con canilla, salmuera bombea
 
 Duodécima práctica de Física: circuito de agua con depósito, bomba de velocidad variable, caudalímetro, tubo Venturi de 4 cm a 2 cm con tres tomas, tramo de ensayo liso o rugoso con purga, juntas con empaquetadura y válvula rotativa; tres sensores de presión con registrador, vaso volumétrico con cronómetro, calibre y regla; continuidad, Bernoulli, ρ por ajuste, coeficiente de pérdida y golpe de ariete con datos propios. 40 errores `F12-Exx`, 12 escenarios y demostración automática (`#f12`). Detalle en [docs/F12.md](docs/F12.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F13 — Movimiento armónico simple: masa-resorte y péndulo
+
+Decimotercera práctica de Física: resorte colgado de un soporte con pestillo, portamasas con discos y aleta de amortiguamiento, detector de movimiento sobre un gato elevador con anillo de protección, placa de referencia y registrador; balanza; péndulo de hilo con transportador, regla y fotopuerta. k estático y dinámico, periodo con crestas de la traza, g con el péndulo y el efecto no lineal a gran ángulo con datos propios. 40 errores `F13-Exx`, 12 escenarios y demostración automática (`#f13`). Detalle en [docs/F13.md](docs/F13.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).
