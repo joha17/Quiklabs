@@ -747,6 +747,19 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F27-11.** La demostración reproduce la ruta ideal en el mismo orden que `route.ts` (preparación, LCR, montaje, barrido, transitorio, permutación, libreta y cierre).
 - **F27-12.** El cable de masa del generador baja a la mesada, corre por detrás del tablero y sube al borne de GND (la tira es un solo conductor), y el de las puntas del multímetro corre por el canto frontal: tendidos rectos cruzaban el tablero y tapaban los botones del LCR.
 
+## F28 · Espectro solar e intensidad luminosa
+
+- **F28-1.** El identificador es `f28` (la especificación lo llama F308), como en F04–F27. Montaje original sobre la mesada: a la izquierda el espectrómetro (lámpara de Hg, rendija, colimador, mesa de la red y brazo) con el lector delante, en el centro el simulador solar con su fibra, y a la derecha el riel fotométrico con la fuente, el luxómetro, la bandeja de ópticas y el interruptor de las luces.
+- **F28-2.** El módulo UV de la especificación (UVA, UVB, índice UV y sombra) queda fuera de esta versión: no hay sensor UV en el banco. Sus fallos E41–E48 se cubren con los del catálogo cuando tienen sentido en este banco (E41 → E36 carcasa; E42 → E04 cabezal inclinado; E43 → E30 fondo; E44 → E05 fuera de rango; E46 → E22 lux por W/m²; E47 → E20 dato no observado) y E45 y E48 (sombra UV, UVI) quedan fuera del alcance.
+- **F28-3.** Eficiencias de la red por orden 0,1 / 0,3 / 0,1 / 0,03 (órdenes 0, 1, 2, 3): con 0,3 en el orden 0 la lámpara de Hg saturaba el detector al centrar el cero con ganancia 1.
+- **F28-4.** El espectro del Sol es sintético (`QL-SOL-SINT v1.0`: cuerpo negro de 5772 K con 13 líneas de Fraunhofer y telúricas y transmisión atmosférica para AM0 y AM1.5) y lleva estado «hipotético» en la etiqueta del simulador y en el visor. El perfil X no tiene etiqueta y medir con él es E38.
+- **F28-5.** La ruta mide el panel a 18 y 40 cm, no a 10: con el escenario de rango reducido (S03, hasta 200 lx) el panel a 10 cm pasaba de rango (E05). A 18 cm sigue en campo cercano (r < 3a = 22,5 cm), que es lo que muestra.
+- **F28-6.** La ruta centra el brazo buscando el máximo (o el mínimo, en las líneas solares) de las cuentas que muestra el lector en pasos de 0,005°, como haría el estudiante mirando la pantalla; no usa el ángulo verdadero.
+- **F28-7.** El interbloqueo ocular (E23) se dispara con el botón «Mirar la salida» del simulador abierto; durante el bloqueo solo se puede cerrar, apagar e inspeccionar, y reconocer exige el obturador cerrado.
+- **F28-8.** Soltar con el ratón deja la pieza en su asiento o en la bandeja; las caídas (E13) y los rayones (E17, desde más de 15 cm) solo los produce el comando `dropItem`, como en F16: la altura de un gesto del ratón no decide un error de técnica.
+- **F28-9.** Los pesos de la rúbrica son los de la especificación §13; los criterios de cada componente se agrupan como montaje (ceros, codificador, rendija y red, perfil, asientos), operación (encendido, estabilidad, detector, cabezal, sala a oscuras, movimientos) y resultados (d, líneas, distancias, pendiente, potencia y K, panel, Malus y filtros, Sol).
+- **F28-10.** La preparación apaga la fuente del riel antes de nada: en el escenario de intento interrumpido (S11) arranca encendida y el fondo se medía con la lámpara prendida.
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:

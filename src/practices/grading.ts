@@ -358,6 +358,14 @@ import type { F27Notebook } from './practice-f27/notebook';
 import type { F27World } from '../simulation/f27-world/types';
 import { dispatchF27, stepF27World } from '../simulation/f27-world/world';
 import { conservedTotalsF27 } from '../simulation/f27-world/conservation';
+import { newPracticeF28World, type PracticeF28Options } from './practice-f28';
+import { f28StageEvidence } from './practice-f28/evidence';
+import { evaluateF28 } from './practice-f28/rubric';
+import { sanitizeOnResumeF28 } from './practice-f28/resume';
+import type { F28Notebook } from './practice-f28/notebook';
+import type { F28World } from '../simulation/f28-world/types';
+import { dispatchF28, stepF28World } from '../simulation/f28-world/world';
+import { conservedTotalsF28 } from '../simulation/f28-world/conservation';
 import type { PlantWorld } from '../simulation/plant-world/types';
 import { conservedPlant, dispatchPlant, stepPlantWorld } from '../simulation/plant-world/world';
 import type { PhotoWorld } from '../simulation/photo-world/types';
@@ -963,6 +971,18 @@ export const ADAPTERS: Record<GradedLab, Adapter> = {
     fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F27World).scenarios, initialTotals: (w as F27World).initialTotals }),
     conserved: (w) => conservedTotalsF27(w as F27World),
     mode: (o) => opt<PracticeF27Options>(o).mode,
+  },
+  f28: {
+    create: (o) => newPracticeF28World(opt<PracticeF28Options>(o)),
+    dispatch: (w, c) => void dispatchF28(w as F28World, c as never),
+    step: (w) => stepF28World(w as F28World),
+    sanitize: (w) => sanitizeOnResumeF28(w as F28World),
+    latch: (w, nb) => void f28StageEvidence(w as F28World, nb as F28Notebook),
+    evaluate: (w, s) => evaluateF28(w as F28World, s.notebook as F28Notebook),
+    // Lo inmutable del intento: semilla, parámetros (red, detector, lámparas, luxómetro, polarizadores) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F28World).scenarios, initialTotals: (w as F28World).initialTotals }),
+    conserved: (w) => conservedTotalsF28(w as F28World),
+    mode: (o) => opt<PracticeF28Options>(o).mode,
   },
 };
 

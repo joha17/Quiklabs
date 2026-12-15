@@ -672,6 +672,16 @@
           "f₀ y Q se contrastan con TUS lecturas del LCR, TU barrido y TUS picos del timbre, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas en régimen estacionario, el capacitor descargado antes de tocarlo y el puesto cerrado con el generador apagado."
         ]
+      },
+      "f28": {
+        "title": "Espectro solar e intensidad luminosa",
+        "subtitle": "Calibra un espectrómetro de red con la línea verde del mercurio, identifica las líneas oscuras de Fraunhofer en un espectro solar sintético etiquetado, comprueba la ley del inverso del cuadrado con una lámpara y un luxómetro, compara con un panel extenso y mide la ley de Malus y la transmisión de filtros.",
+        "duration": "60–100 min",
+        "points": [
+          "La luz es real: el ancho de la rendija, una red girada, un cero hecho con luz, las luces de la sala o un cabezal inclinado cambian lo que mides.",
+          "d, λ, la pendiente log–log y la potencia radiada se contrastan con TUS ángulos, TUS distancias y TU fondo, no con una tabla ideal.",
+          "El espectro solar es un modelo sintético con procedencia declarada (QL-SOL-SINT v1.0): se lee su etiqueta antes de medir y nunca se mira la salida."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",

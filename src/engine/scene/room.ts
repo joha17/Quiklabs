@@ -62,7 +62,7 @@ function instancedBoxes(size: [number, number, number], mat: THREE.Material, pos
 }
 
 /** `variant`: cartelería de la práctica (la sala y la mesada son las mismas). */
-export function createRoom(q: QualityLevel, variant: 'p01' | 'p2' | 'p3' | 'p4' | 'p5' | 'p6' | 'p7' | 'p8' | 'p9' | 'p10' | 'b01' | 'f101' | 'f102' | 'f103' | 'f04' | 'f05' | 'f06' | 'f07' | 'f08' | 'f09' | 'f10' | 'f11' | 'f12' | 'f13' | 'f14' | 'f15' | 'f16' | 'f17' | 'f18' | 'f19' | 'f20' | 'f21' | 'f22' | 'f23' | 'f24' | 'f25' | 'f26' | 'f27' = 'p2'): THREE.Group {
+export function createRoom(q: QualityLevel, variant: 'p01' | 'p2' | 'p3' | 'p4' | 'p5' | 'p6' | 'p7' | 'p8' | 'p9' | 'p10' | 'b01' | 'f101' | 'f102' | 'f103' | 'f04' | 'f05' | 'f06' | 'f07' | 'f08' | 'f09' | 'f10' | 'f11' | 'f12' | 'f13' | 'f14' | 'f15' | 'f16' | 'f17' | 'f18' | 'f19' | 'f20' | 'f21' | 'f22' | 'f23' | 'f24' | 'f25' | 'f26' | 'f27' | 'f28' = 'p2'): THREE.Group {
   const g = new THREE.Group();
   const detail = QUALITY[q].roomDetail;
   const L = BENCH.length;
@@ -296,6 +296,9 @@ export function createRoom(q: QualityLevel, variant: 'p01' | 'p2' | 'p3' | 'p4' 
   } else if (variant === 'f27') {
     poster(posterTexture('CIRCUITO', ['Generador apagado', 'al cambiar módulos'], '#f2a900', 'goggles'), 318, 60);
     poster(posterTexture('CAPACITOR', ['Descargar con la', 'llave antes de tocar'], '#d0021b', 'eye'), 318, 92);
+  } else if (variant === 'f28') {
+    poster(posterTexture('LUZ INTENSA', ['No mirar la salida', 'del simulador solar'], '#d0021b', 'goggles'), 186, 60);
+    poster(posterTexture('LÁMPARAS', ['Calientes: esperar', 'antes de tomarlas'], '#f2a900', 'eye'), 186, 92);
   } else if (variant === 'f14') {
     poster(posterTexture('OSCILADOR', ['Topes montados', 'antes de soltar'], '#d0021b', 'goggles'), 186, 60);
     poster(posterTexture('MOTOR', ['Cubierta cerrada', 'y menos de 4 Hz'], '#1565c0', 'eye'), 186, 92);
