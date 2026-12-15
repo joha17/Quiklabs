@@ -61,7 +61,11 @@ export function f27EventFeedback(e: SimEvent, mode: F27Mode, sink: Sink): void {
       if (tr !== key) params[k] = tr;
     }
   }
-  const dec: Record<string, number> = { v: 3, s: 5, run: 0, n: 0 };
+  // Decimales de cada lectura: los de su instrumento (V con 3, grados con 1, el resto con 4 cifras significativas).
+  const v = params.v;
+  const sigDec = (x: number, n: number) => (x === 0 || !Number.isFinite(x) ? 0 : Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(x)))));
+  const vDec = typeof v !== 'number' ? 3 : params.unit === '°' ? 1 : params.unit === 'V' || params.unit === undefined ? 3 : sigDec(v, params.unit === 'Hz' ? 5 : 4);
+  const dec: Record<string, number> = { v: vDec, s: 5, run: 0, n: 0 };
   if (typeof params.slot === 'string') params.slot = t(`f27.slot.${params.slot}`);
   if (typeof params.id === 'string') {
     const tr = t(`f27.obj.${params.id}`);

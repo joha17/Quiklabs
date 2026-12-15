@@ -26,7 +26,7 @@ const G = GEOF27;
 export const F27_STATIONS: F27Station[] = [
   { id: 'A', target: [60, 26, 6], dist: 140, elevation: 0.6 },
   { id: 'B', target: [90, 15, 2], dist: 85, elevation: 0.85 },
-  { id: 'C', target: [35, 34, 9], dist: 60, elevation: 0.35 },
+  { id: 'C', target: [36, 34, 9], dist: 72, elevation: 0.4 },
   { id: 'D', target: [100, 36, 12], dist: 85, elevation: 0.35 },
   { id: 'E', target: [268, 32, 5], dist: 90, elevation: 0.55 },
   { id: 'F', target: [160, 30, 8], dist: 330, elevation: 0.5 },

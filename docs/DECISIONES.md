@@ -562,6 +562,21 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F15-7.** El calefactor trabaja entre 10 y 40 °C; la ruta calienta 8 °C sobre la sala y espera 6 constantes de tiempo antes de la segunda fila.
 - **F15-8.** El tubo va en y = 46 cm: más atrás, la manga calefactora atravesaba el lateral de la campana de la sala. El generador y el registrador son altos (26 y 28 cm) para que sus pantallas y botones se vean por encima del riel de los sensores. La manga es opaca, como una real: el micrófono se ve fuera de ella.
 
+## F27 · Circuito RLC serie: resonancia y amortiguamiento
+
+- **F27-1.** El identificador es `f27` (la especificación lo llama F307): las sesiones de Física III siguen la numeración F21–F30. Montaje original: protoboard didáctico al frente con módulos enchufables a escala, generador y osciloscopio detrás, y a la derecha la bandeja de módulos, el medidor LCR y el multímetro.
+- **F27-2.** El tablero tiene zócalos fijos (`in`, `s1`, `s2`, `s3` en serie y `p` en paralelo con la entrada) en lugar de agujeros libres: el lazo es siempre una serie bien definida y los errores de montaje (fila equivocada, resistor en paralelo, capacitor o bobina faltante, voltímetro en serie) siguen siendo alcanzables.
+- **F27-3.** El lazo se resuelve en forma cerrada por tramos (subamortiguado, crítico y sobreamortiguado, con fuente senoidal o constante) en lugar de integrarse: con f₀ ≈ 1,6 kHz y Δt = 0,05 s cualquier integrador exigiría miles de subpasos. Las integrales de q, i², s·i y s² también son exactas, así el libro de energía cierra al redondeo.
+- **F27-4.** La salida de 50 Ω del generador forma parte del lazo y del Q teórico (R + R_L + 50 Ω). Con solo el resistor, Q sale casi el doble: es el error E27.
+- **F27-5.** Las puntas y la pinza están referidas a tierra, como en un osciloscopio real: V_R se mide con R en el último zócalo (`s3`, contra GND). La pinza en la fila de la ficha cortocircuita la salida (E24) y en un nodo intermedio lo pone a tierra (E42).
+- **F27-6.** El barrido usa 100 Ω y 4 Vpp con la salida de 50 Ω (I_pico ≈ 11 mA, lejos de la saturación de 60 mA y de la potencia nominal); el transitorio, una cuadrada de 50 Hz (10 ms por semiperíodo ≫ 1/α ≈ 1 ms) con 0,2 ms/div.
+- **F27-7.** El resistor en el zócalo `p` (en paralelo con el generador) se calienta con su parte del calor de la rama paralela, proporcional a su conductancia, sin cambiar el libro de energía. Así E28 es alcanzable con 10 Ω en `p`, baja impedancia y 10 Vpp (≈ 1,25 W sobre 0,125 W).
+- **F27-8.** E06 cubre dos casos con la misma consecuencia (mezcla de condiciones): cambiar la señal, las escalas o el montaje durante un registro, y leer el LCR o el multímetro antes de que se estabilicen.
+- **F27-9.** E45 (base de tiempo que no muestrea la señal) rechaza la medición en lugar de dar un valor con alias: el osciloscopio digital no puede saber cuál es la frecuencia verdadera.
+- **F27-10.** Escenarios: S03 limita el generador a 5 Vpp y las escalas a ≥ 0,2 V/div; S05 alarga a 3 s la estabilización de LCR y multímetro; S07 hereda un montaje R-L-C con el cable en S; S11 deja el capacitor de 100 nF cargado a 3 V fuera del tablero (la preparación arma un lazo con la llave para descargarlo); S12 escala el LCR un 3 %.
+- **F27-11.** La demostración reproduce la ruta ideal en el mismo orden que `route.ts` (preparación, LCR, montaje, barrido, transitorio, permutación, libreta y cierre).
+- **F27-12.** El cable de masa del generador baja a la mesada, corre por detrás del tablero y sube al borne de GND (la tira es un solo conductor), y el de las puntas del multímetro corre por el canto frontal: tendidos rectos cruzaban el tablero y tapaban los botones del LCR.
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:

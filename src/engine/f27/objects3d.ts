@@ -186,6 +186,15 @@ export function createObjVisualF(o: F27Object, _w0: FrameCtxF['world'], q: Quali
     group.add(m);
     return m;
   };
+  /** Cable tendido por varios puntos (apoyado en la mesada en lugar de cruzar el tablero en el aire). */
+  const cablePath = (mat: THREE.Material, n: number) => {
+    const ms = Array.from({ length: n }, () => cable(mat));
+    return (pts: THREE.Vector3[]) =>
+      ms.forEach((m, i) => {
+        m.visible = i < pts.length - 1;
+        if (m.visible) stretch(m, pts[i], pts[i + 1]);
+      });
+  };
 
   switch (o.kind) {
     case 'generator': {
@@ -207,7 +216,11 @@ export function createObjVisualF(o: F27Object, _w0: FrameCtxF['world'], q: Quali
       extraHit('display', () => [Gn.x0 + 2, Gn.x0 + 24, Gn.y0 - 0.4, Gn.y0, 7.5, 14.5]);
       // Cables de salida: el vivo (rojo) va a la ficha clavada en su fila; la malla (negro) al jack de GND.
       const hot = cable(red);
-      const gnd = cable(cableMat);
+      // La malla baja a la mesada, corre por detrás del tablero y sube al borne de GND (la tira es un solo conductor).
+      const gnd = cablePath(cableMat, 4);
+      const gx = G.rows.GND;
+      const backY = (G.board.y1 + Gn.y0) / 2;
+      gnd([S3(Gn.x1 - 5, Gn.y0 - 0.8, 3.5), S3(Gn.x1 - 5, backY, 0.3), S3(gx + 1.6, backY, 0.3), S3(gx + 1.6, G.board.y1 + 0.6, G.board.h + 0.3), S3(gx + 0.7, G.postY[1] - 0.4, G.board.h + 0.6)]);
       let acc = 1;
       ringR = 18;
       update = (ctx) => {
@@ -221,7 +234,6 @@ export function createObjVisualF(o: F27Object, _w0: FrameCtxF['world'], q: Quali
         const lead = w.objects.lead01;
         const lp = lead?.support === 'hand' ? lead.pose : objRoom(w, 'lead01');
         stretch(hot, S3(Gn.x1 - 9, Gn.y0 - 0.8, 3.5), S3(lp.x, lp.y + 1.2, lp.z + 1.2));
-        stretch(gnd, S3(Gn.x1 - 5, Gn.y0 - 0.8, 3.5), S3(G.rows.GND, (G.jackY[0] + G.jackY[1]) / 2 + 1.2, G.board.h + 1.2));
         acc += ctx.dt;
         if (acc < 0.15) return;
         acc = 0;
@@ -400,14 +412,22 @@ export function createObjVisualF(o: F27Object, _w0: FrameCtxF['world'], q: Quali
     }
     case 'leads': {
       fitB('tips', mats.blackPlastic);
-      const c1 = cable(red);
-      const c2 = cable(cableMat);
+      const c1 = cablePath(red, 6);
+      const c2 = cablePath(cableMat, 6);
       ringR = 4;
+      const D = G.dmm;
+      /** Recorrido de una punta: lejos de su lugar, el cable baja a la mesada y va por el canto frontal. */
+      const route = (jx: number, dx: number, dy: number, p: { x: number; y: number; z: number }) => {
+        const jack = S3(jx, D.y0, 2);
+        const tip = S3(p.x + dx, p.y + dy, p.z + 1);
+        if (Math.abs(p.x - jx) < 16) return [jack, tip];
+        const fy = 0.8 + dy * 0.3;
+        return [jack, S3(jx, D.y0 - 1.2, 0.3), S3(jx - 4, fy, 0.3), S3(p.x + dx, fy, 0.3), S3(p.x + dx, G.board.y0 - 0.4, G.board.h + 0.5), S3(p.x + dx, Math.max(G.board.y0, p.y + dy - 2), Math.max(G.board.h + 0.5, p.z - 0.5)), tip];
+      };
       update = (ctx, ob) => {
         const p = ob.support === 'hand' ? ob.pose : objRoom(ctx.world, id);
-        const D = G.dmm;
-        stretch(c1, S3(D.x0 + 6, D.y0, 2), S3(p.x + 0.8, p.y, p.z + 1));
-        stretch(c2, S3(D.x0 + 3, D.y0, 2), S3(p.x - 0.8, p.y, p.z + 1));
+        c1(route(D.x0 + 6, 0.8, 0.5, p));
+        c2(route(D.x0 + 3, -0.8, -0.5, p));
       };
       break;
     }

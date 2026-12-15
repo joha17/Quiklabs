@@ -292,6 +292,10 @@ Decimocuarta práctica de Física: carro sobre guía de colchón de aire con res
 
 Decimoquinta práctica de Física: cuerda tensa entre un excitador con palanca y vibrador y un tensor con dinamómetro, regla y riel con dos sensores ópticos calibrados con un bloque patrón, balanza con una muestra de la cuerda, generador de funciones, tubo con altavoz de clic, micrófono en una varilla, tapa, manga calefactora y termómetro, dos diapasones (uno con jinete) y registrador de hasta 16 kHz. Rapidez de un pulso y su reflejo, ondas estacionarias, rapidez del sonido según la temperatura y pulsaciones con datos propios. 40 errores `F15-Exx`, 12 escenarios y demostración automática (`#f15`). Detalle en [docs/F15.md](docs/F15.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F27 — Circuito RLC serie: resonancia y amortiguamiento
+
+Práctica de Física III (F307): protoboard didáctico con zócalos en serie y en paralelo, módulos enchufables (resistores, bobina de 100 mH, capacitores y un electrolítico), generador de funciones con salida de 50 Ω o baja impedancia, osciloscopio de dos canales con puntas ×1/×10, pinza de masa, disparo y cursores, medidor LCR con compensación en corto, multímetro y llave de descarga. f₀ predicha con el LCR, barrido de V_R y fase, Q del ancho de banda y del timbre tras un escalón, y permutación de L y C con datos propios. 46 errores `F27-Exx`, 12 escenarios y demostración automática (`#f27`). Detalle en [docs/F27.md](docs/F27.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).
