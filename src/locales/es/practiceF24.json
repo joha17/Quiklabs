@@ -491,7 +491,7 @@
       "ROTOR_SETTING": "Rotor declarado: {{n}} vueltas.",
       "CAPTURE_ARMED": "Captura {{run}} en curso a {{hz}} Hz.",
       "CAPTURE_DONE": "Captura {{run}} lista ({{n}} muestras).",
-      "RUN_READ": "{{kind}}: {{v}}.",
+      "RUN_READ": "{{kind}}: {{v}} {{unit}}.",
       "STATION_CLOSED": "Puesto cerrado.",
       "STATION_RESET": "Aviso atendido; el puesto vuelve a estar disponible.",
       "TEACHER_STOP": "El docente detuvo la práctica.",

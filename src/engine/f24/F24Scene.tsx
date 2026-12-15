@@ -70,7 +70,7 @@ function Objects() {
 }
 
 const TAG_Z: Record<string, number> = {
-  base: 2, crank: 26, torque: 22, guard: 30, rotor: 22, magnets: 26, brushes: 26, brake: 32, pin: 4, tacho: 14, terminals: 10, probe: 7, load: 12, voltmeter: 17,
+  base: 2, crank: 26, torque: 22, guard: 30, rotor: 10, magnets: 26, brushes: 26, brake: 32, pin: 4, tacho: 14, terminals: 10, probe: 7, load: 12, voltmeter: 17,
   scope: 35, rack: 10, cartridge: 6,
 };
 /** Corrimiento del nombre (cm en x, y) para que las piezas del cárter no se apilen. */

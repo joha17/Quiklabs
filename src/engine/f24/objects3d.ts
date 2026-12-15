@@ -628,10 +628,10 @@ function drawScope(g: CanvasRenderingContext2D, w: F24World) {
   if (!S.on) return;
   g.textAlign = 'left';
   g.textBaseline = 'top';
-  g.font = 'bold 20px Consolas, ui-monospace, monospace';
+  g.font = 'bold 15px Consolas, ui-monospace, monospace';
   g.fillStyle = '#9fb5a6';
   const vR = w.params.scope.vRanges[S.vRangeIdx];
-  g.fillText(`${S.rateHz} Hz · v ±${vR} V · rotor N=${S.rotorN} · disparo: índice`, 10, 8);
+  g.fillText(`${S.rateHz} Hz · v ±${String(vR).replace('.', ',')} V · rotor N=${S.rotorN} · disparo: índice`, 16, 12);
   const rec = recordingF24(w);
   if (rec) {
     g.fillStyle = '#ff4a3a';

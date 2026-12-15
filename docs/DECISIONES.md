@@ -564,7 +564,7 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 
 ## F24 · Generador eléctrico: inducción en una espira giratoria
 
-- **F24-1.** El identificador es `f24` (la especificación lo llama F304, Física III sesión 4), como en F04–F20. Montaje original sobre la mesada: manivela, freno y torquímetro a la izquierda; cárter con el rotor, los imanes, los anillos y el tacómetro en el centro; bornera, pinza, caja de carga, voltímetro y analizador a la derecha; soporte de cartuchos detrás.
+- **F24-1.** El identificador es `f24` (la especificación lo llama F304, Física III sesión 4), como en F04–F20. Montaje original sobre la mesada: manivela, freno y torquímetro a la izquierda; cárter con el rotor, los imanes, los anillos y el tacómetro en el centro; bornera, pinza, caja de carga, voltímetro y analizador a la derecha; soporte de cartuchos en el extremo izquierdo.
 - **F24-2.** Las piezas 3D se ajustan a las cajas de colisión del dominio (`solidsF24`), como en F13–F15: la prueba de contactos cubre también la escena.
 - **F24-3.** La carga es una caja de resistores (1–47 Ω) con interruptor y prensas. La spec mencionaba una lámpara; con una carga no lineal la tensión en bornes predicha dejaba de ser un divisor simple, así que la caja muestra solo un indicador.
 - **F24-4.** Se desprecia la inductancia de la bobina (L/R ≪ periodo a ≤ 15 Hz): la corriente queda en fase con la fem y el par medio es k²ω/(2R).

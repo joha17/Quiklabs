@@ -47,6 +47,8 @@ const SOUND: Partial<Record<string, F24Sound>> = {
 };
 
 const fmtNum = (v: number, d: number) => v.toFixed(d).replace('.', ',');
+/** Unidad de cada lectura del analizador (para el aviso de la lectura). */
+const RUN_UNIT: Record<string, string> = { peak: 'V', freq: 'Hz', current: 'A', torque: 'N·m', pin: 'W', pout: 'W' };
 
 export function f24EventFeedback(e: SimEvent, mode: F24Mode, sink: Sink): void {
   const err = e.severity === 'INFO' ? undefined : EVENT_ERR[e.code];
@@ -63,7 +65,10 @@ export function f24EventFeedback(e: SimEvent, mode: F24Mode, sink: Sink): void {
       if (tr !== key) params[k] = tr;
     }
   }
-  if (typeof params.kind === 'string') params.kind = t(`f24.kindRead.${params.kind}`);
+  if (typeof params.kind === 'string') {
+    params.unit = RUN_UNIT[params.kind] ?? '';
+    params.kind = t(`f24.kindRead.${params.kind}`);
+  }
   const dec: Record<string, number> = { v: e.code === 'RUN_READ' ? 4 : 3, rpm: 1, w: 1, a: 2, b: 2, r: 2, hz: 0, ohm: 1 };
   for (const [k, d] of Object.entries(dec)) if (typeof params[k] === 'number') params[k] = fmtNum(params[k] as number, d);
   if (e.code === 'RUN_READ' && typeof params.v !== 'string') params.v = '—';

@@ -28,7 +28,7 @@ const mid = (a: number, b: number) => (a + b) / 2;
 
 export const F24_STATIONS: F24Station[] = [
   { id: 'A', target: [mid(G.guard.x0, G.guard.x1), G.axisY, 12], dist: 120, elevation: 0.55 },
-  { id: 'B', target: [mid(G.magnets.x0, G.rings.x1), G.axisY, 16], dist: 60, elevation: 0.75 },
+  { id: 'B', target: [mid(G.magnets.x0, G.rings.x1), G.axisY, 14], dist: 58, elevation: 1.2 },
   { id: 'C', target: [192, G.crank.axisY, 14], dist: 70, elevation: 0.45, azimuth: -0.35 },
   { id: 'D', target: [320, 30, 10], dist: 120, elevation: 0.55 },
   { id: 'E', target: [mid(G.scope.x0, G.scope.x1), G.scope.y0, 20], dist: 95, elevation: 0.3 },
