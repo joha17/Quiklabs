@@ -292,6 +292,22 @@ Decimocuarta práctica de Física: carro sobre guía de colchón de aire con res
 
 Decimoquinta práctica de Física: cuerda tensa entre un excitador con palanca y vibrador y un tensor con dinamómetro, regla y riel con dos sensores ópticos calibrados con un bloque patrón, balanza con una muestra de la cuerda, generador de funciones, tubo con altavoz de clic, micrófono en una varilla, tapa, manga calefactora y termómetro, dos diapasones (uno con jinete) y registrador de hasta 16 kHz. Rapidez de un pulso y su reflejo, ondas estacionarias, rapidez del sonido según la temperatura y pulsaciones con datos propios. 40 errores `F15-Exx`, 12 escenarios y demostración automática (`#f15`). Detalle en [docs/F15.md](docs/F15.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F16 — Calorimetría, equilibrio térmico y conducción
+
+Decimosexta práctica de Física: plancha con baño y termómetro de referencia, baño de hielo, dos sondas con medidor, calorímetro de doble pared con vaso, tapa y agitador, balanza, probeta, bloques de aluminio y cobre con su pinza, dos barras en soportes con traba, fuente de calor, tres termopares, regla y registrador. Capacidad del calorímetro, calor específico por mezclas, balance de energía con pérdidas y retardo de la conducción en dos metales con datos propios. 40 errores `F16-Exx`, 12 escenarios y demostración automática (`#f16`). Detalle en [docs/F16.md](docs/F16.md); se habilita desde el registro de laboratorios, sin migración.
+
+## Física F17 — Cargas, ley de Coulomb y campo eléctrico
+
+Decimoséptima práctica de Física: generador de carga con varilla de carga y de tierra, riel de Coulomb con la esfera A sobre un sensor de fuerza en voladizo (traba, pesa patrón y pantalla a tierra) y la esfera B en un carro con regla, tablero con tres cuentas fuente, carga de prueba en una sonda de campo y electrómetro, y papel conductor con dos electrodos, fuente y multímetro. Ley de Coulomb (ke y el exponente de r), superposición por componentes y equipotenciales con datos propios. 40 errores `F17-Exx`, 12 escenarios y demostración automática (`#f17`). Detalle en [docs/F17.md](docs/F17.md); se habilita desde el registro de laboratorios, sin migración.
+
+## Física F18 — Capacitancia, dieléctricos y circuitos RC
+
+Decimoctava práctica de Física: fuente-generador de continua y onda cuadrada, protoboard con conmutador de carga y descarga, llave de descarga y módulos enchufables (resistores, puente, electrolítico y cerámico), multímetro, osciloscopio de dos canales, capacitor de placas con carro, vernier y lámina dieléctrica, galga, batería y electrómetro con capacitor patrón. Carga y descarga de un RC, constante de tiempo, onda cuadrada y capacitancia de placas paralelas con y sin dieléctrico a V fija y a Q fija, con datos propios. 45 errores `F18-Exx`, 12 escenarios y demostración automática (`#f18`). Detalle en [docs/F18.md](docs/F18.md); se habilita desde el registro de laboratorios, sin migración.
+
+
+## Física F19 — Corriente, resistencia y ley de Ohm
+
+Decimonovena práctica de Física: protoboard con traba, fuente de 0–12 V con límite de corriente y agujas, resistores de 10, 50 y 100 Ω y una lámpara de 6 V en una bandeja con pinzas de prueba, dos multímetros con selector, REL, calibración y fusible, patrón de 1 V, termopar de pinza, cables y puentes. Continuidad y resistencia de cada componente, curvas I–V de dos resistores con su potencia y temperatura, y la curva no óhmica de la lámpara, con datos propios. 40 errores `F19-Exx`, 12 escenarios y demostración automática (`#f19`). Detalle en [docs/F19.md](docs/F19.md); se habilita desde el registro de laboratorios, sin migración.
 ## Física F20 — Circuitos de corriente directa: serie, paralelo y mixtos
 
 Vigésima práctica de Física: protoboard de 840 agujeros con pinza, bandeja de resistores, puentes, interruptor y bombillo, hoja del esquema de una red de ocho resistores, fuente con límite de corriente y agujas analógicas, multímetro con REL y fusible y dos sensores de corriente en línea. Mapa de la placa, serie y paralelo con sensores calibrados, red mixta con R_eq, KCL y KVL, y una rama abierta con datos propios. 46 errores `F20-Exx`, 12 escenarios y demostración automática (`#f20`). Detalle en [docs/F20.md](docs/F20.md); se habilita desde el registro de laboratorios, sin migración.
