@@ -552,6 +552,16 @@
           "v, c y la frecuencia de las pulsaciones se contrastan con TUS llegadas, TUS modos y TUS máximos de la envolvente, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas con disparo, sensores calibrados con el bloque patrón, el aire estable y el puesto cerrado con todo en reposo."
         ]
+      },
+      "f17": {
+        "title": "Cargas, ley de Coulomb y campo eléctrico",
+        "subtitle": "Carga dos esferas con un generador de baja energía y mide su fuerza con un sensor calibrado a distintas separaciones, suma vectorialmente la fuerza de tres cargas sobre una carga de prueba con una sonda de dos ejes y mapea las equipotenciales de un papel conductor con una fuente y un voltímetro.",
+        "duration": "75–110 min",
+        "points": [
+          "Las cargas son reales: un sensor sin cero o sin calibrar, un soporte flojo, esferas que se tocan o un electrodo movido con la fuente encendida cambian lo que mides.",
+          "ke, el exponente de 1/rⁿ y el campo neto se contrastan con TUS fuerzas, TUS componentes y TU mapa, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: el sensor en cero y calibrado, al menos tres separaciones con las mismas cargas, dos y tres fuentes en el mismo punto y nueve puntos del papel."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",
