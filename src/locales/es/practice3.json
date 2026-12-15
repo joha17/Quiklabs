@@ -552,6 +552,16 @@
           "v, c y la frecuencia de las pulsaciones se contrastan con TUS llegadas, TUS modos y TUS máximos de la envolvente, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas con disparo, sensores calibrados con el bloque patrón, el aire estable y el puesto cerrado con todo en reposo."
         ]
+      },
+      "f22": {
+        "title": "Fuerza magnética sobre conductores",
+        "subtitle": "Cuelga placas con conductores de distinta longitud entre los polos de un imán puesto sobre una balanza, mide cómo cambia la lectura con la corriente, la longitud y el número de imanes, calcula B y compáralo con un teslámetro, y mide la fuerza sobre una varilla y el torque sobre una espira en un electroimán a distintos ángulos.",
+        "duration": "60–100 min",
+        "points": [
+          "La fuerza es real: una placa fuera del entrehierro, un cable flojo, una balanza sin tarar o una sonda dada vuelta cambian lo que mides.",
+          "B, F/IL y el momento magnético se contrastan con TUS lecturas de la balanza, del sensor y del teslámetro, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: la balanza tarada y estable, la corriente leída en el amperímetro, la sonda en cero y la fuente apagada al cambiar el montaje."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",
