@@ -344,6 +344,10 @@ Práctica de Física III (F307): protoboard didáctico con zócalos en serie y e
 
 Práctica de Física III: fuente de rayos con rendija y filtros, plataforma con disco transportador y traba, espejo plano y bloque semicircular de vidrio que se centran, alinean y atornillan, fotómetro con cabezal en un brazo y lector con dos rangos, y banco óptico con espejos cóncavo y convexo, diafragma, media pantalla y objeto luminoso. Ley de reflexión, índice por Snell y por el ángulo crítico, pérdida por reflexión (Fresnel) y ecuación de espejos con datos propios. 46 errores `F29-Exx`, 12 escenarios y demostración automática (`#f29`). Detalle en [docs/F29.md](docs/F29.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F30 — Difracción e interferencia con rendijas
+
+Trigésima práctica de Física: banco óptico con carril graduado, fuente con torreta de diodos láser y lámpara blanca, obturador y tornillos de alineación, portamuestras con una rendija simple de ancho variable y una diapositiva con tres pares de rendijas, pantalla en un carro con traba, tarjeta graduada y platina con fotodiodo, fotómetro con ganancia, cero y barrido, cinta métrica y luces de la sala. Alineación del haz, ancho de una rendija por sus mínimos, separación de dos rendijas por sus franjas, interfranja contra la distancia y contra la longitud de onda con datos propios. 40 errores `F30-Exx`, 12 escenarios y demostración automática (`#f30`). Detalle en [docs/F30.md](docs/F30.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).
