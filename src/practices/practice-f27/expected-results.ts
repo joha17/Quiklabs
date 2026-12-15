@@ -5,7 +5,7 @@
  */
 import type { F27Setup, F27World, ReadingF27 } from '../../simulation/f27-world/types';
 import { alphaFromPeaks, qFromDecay, resonanceHz } from '../../simulation/models/f27/equations';
-import { parseNum, type CompRow, type F27Notebook, type SweepRow, type TransientRow } from './notebook';
+import { type CompRow, type F27Notebook, type SweepRow, type TransientRow } from './notebook';
 
 export const readingsOfF27 = (w: F27World): ReadingF27[] => w.readingOrder.map((id) => w.readings[id]);
 const bad = (r: ReadingF27, flags: string[]) => r.qualityFlags.some((f) => flags.includes(f));

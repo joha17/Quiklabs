@@ -552,6 +552,16 @@
           "v, c y la frecuencia de las pulsaciones se contrastan con TUS llegadas, TUS modos y TUS máximos de la envolvente, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas con disparo, sensores calibrados con el bloque patrón, el aire estable y el puesto cerrado con todo en reposo."
         ]
+      },
+      "f27": {
+        "title": "Circuito RLC serie: resonancia y amortiguamiento",
+        "subtitle": "Mide R, L y C con el medidor LCR, predice f₀, monta el lazo en el protoboard, barre la frecuencia del generador midiendo V_R y el desfase con el osciloscopio, obtén Q del ancho de banda y del timbre tras un escalón, y comprueba que intercambiar L y C no cambia la corriente.",
+        "duration": "60–100 min",
+        "points": [
+          "El circuito es real: la corriente se resuelve exacta en cada paso, así que la resistencia de la bobina, los 50 Ω del generador, una punta en ×10 o una masa mal puesta cambian lo que mides.",
+          "f₀ y Q se contrastan con TUS lecturas del LCR, TU barrido y TUS picos del timbre, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: lecturas en régimen estacionario, el capacitor descargado antes de tocarlo y el puesto cerrado con el generador apagado."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",

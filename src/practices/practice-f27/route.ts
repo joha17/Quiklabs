@@ -55,7 +55,7 @@ const toTray = (w: () => F27World, cmd: Cmd, id: string) => {
 };
 
 /** Descarga controlada: con el generador apagado, la llave cierra el lazo por 10 Ω y el capacitor se descarga oscilando. */
-export function dischargeRoute(w: () => F27World, cmd: Cmd, run: Run) {
+export function dischargeRoute(_w: () => F27World, cmd: Cmd, run: Run) {
   cmd({ type: 'genPower', on: false });
   cmd({ type: 'dischargeKey', on: true });
   run(0.3);

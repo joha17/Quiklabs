@@ -716,7 +716,7 @@ function inspect(w: F27World, target: string): F27DispatchResult {
   return { ok: true };
 }
 
-const POSE_SUPPORTS = new Set(['bench', 'hand']);
+const POSE_SUPPORTS = new Set(['bench', 'hand', 'board01']);
 
 function setPose(w: F27World, id: string, pose: Pose, support?: string): F27DispatchResult {
   const o = w.objects[id];
@@ -1202,10 +1202,10 @@ function measure(w: F27World, ch: 'ch1' | 'ch2', qty: 'vpp' | 'freq' | 'phase', 
   const relevant = qf.filter((f) => qty === 'phase' || f !== 'INVERTED');
   raiseFlags(w, relevant, 'scope01');
   const { x } = channelF27(run, ch);
-  let value = NaN;
+  let value: number;
   let unit: ReadingF27['unit'] = 'V';
   let res = run.lsb[ch];
-  let u = 0;
+  let u: number;
   let kind: ReadingF27['kind'] = 'vpp';
   if (qty === 'vpp') {
     value = sig((Math.max(...x) - Math.min(...x)), 5);
@@ -1338,6 +1338,10 @@ export function stepF27World(w: F27World): void {
   const V = rowForms(w, info);
   const mf = meterForm(w, info, V);
   const L = w.energy;
+  // Resistor en el zócalo p (en paralelo con el generador): su parte del calor de la rama paralela, ∝ su conductancia.
+  const pid = w.lead === 'IN' ? w.slots.p : null;
+  const gpR = pid && w.parts[pid].kind === 'R' && info.Gp > 0 ? 1 / resistorOhms(w, w.parts[pid]) : 0;
+  const pShare = Number.isFinite(gpR) && gpR > 0 ? gpR / info.Gp : 0;
   while (t < tEnd - 1e-12 && guard++ < 20000) {
     const tNext = Math.min(tEnd, nextEdge(w, t));
     const h = tNext - t;
@@ -1354,7 +1358,9 @@ export function stepF27World(w: F27World): void {
         const g2 = I.s2 / (info.ratio * info.ratio);
         L.source += kap * g2 + rho * gi;
         L.heat += Rg * (kap * kap * g2 + 2 * kap * rho * gi + rho * rho * I.i2);
-        L.heat += info.Gp * (info.ratio * info.ratio * g2 - 2 * info.ratio * info.Rth * gi + info.Rth * info.Rth * I.i2);
+        const hp = info.Gp * (info.ratio * info.ratio * g2 - 2 * info.ratio * info.Rth * gi + info.Rth * info.Rth * I.i2);
+        L.heat += hp;
+        if (pShare > 0) heatR[pid as string] = (heatR[pid as string] ?? 0) + pShare * hp;
       } else L.heat += info.Rth * I.i2;
       L.heat += info.Rser * I.i2;
       for (const el of info.els) if (el.part && w.parts[el.part].kind === 'R' && el.meter === null) heatR[el.part] = (heatR[el.part] ?? 0) + el.R * I.i2;
@@ -1368,6 +1374,7 @@ export function stepF27World(w: F27World): void {
       const G = info.Gg + info.Gp;
       L.source += (info.Gp * info.Gg / G) * s2;
       L.heat += (info.Gp * info.Gg / G) * s2;
+      if (pShare > 0) heatR[pid as string] = (heatR[pid as string] ?? 0) + pShare * (info.Gp * info.Gg / G) * s2 * (info.Gg / G);
     }
     if (mf) meterAcc += intProduct(formSum(mf, sol), formSum(mf, sol), h);
     t = tNext;
@@ -1437,7 +1444,7 @@ function sampleScope(w: F27World, sol: LoopSolution, V: Form[], t: number, tEnd:
   }
 }
 
-/** Temperatura de los resistores del lazo (modelo de primer orden) y potencia nominal (F27-E28). */
+/** Temperatura de los resistores (del lazo y del zócalo p; modelo de primer orden) y potencia nominal (F27-E28). */
 function thermal(w: F27World, heatR: Record<string, number>, dt: number) {
   const T = w.params.thermal;
   const a = 1 - Math.exp(-dt / T.tauS);
