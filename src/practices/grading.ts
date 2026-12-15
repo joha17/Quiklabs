@@ -366,6 +366,14 @@ import type { F28Notebook } from './practice-f28/notebook';
 import type { F28World } from '../simulation/f28-world/types';
 import { dispatchF28, stepF28World } from '../simulation/f28-world/world';
 import { conservedTotalsF28 } from '../simulation/f28-world/conservation';
+import { newPracticeF29World, type PracticeF29Options } from './practice-f29';
+import { f29StageEvidence } from './practice-f29/evidence';
+import { evaluateF29 } from './practice-f29/rubric';
+import { sanitizeOnResumeF29 } from './practice-f29/resume';
+import type { F29Notebook } from './practice-f29/notebook';
+import type { F29World } from '../simulation/f29-world/types';
+import { dispatchF29, stepF29World } from '../simulation/f29-world/world';
+import { conservedTotalsF29 } from '../simulation/f29-world/conservation';
 import type { PlantWorld } from '../simulation/plant-world/types';
 import { conservedPlant, dispatchPlant, stepPlantWorld } from '../simulation/plant-world/world';
 import type { PhotoWorld } from '../simulation/photo-world/types';
@@ -983,6 +991,18 @@ export const ADAPTERS: Record<GradedLab, Adapter> = {
     fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F28World).scenarios, initialTotals: (w as F28World).initialTotals }),
     conserved: (w) => conservedTotalsF28(w as F28World),
     mode: (o) => opt<PracticeF28Options>(o).mode,
+  },
+  f29: {
+    create: (o) => newPracticeF29World(opt<PracticeF29Options>(o)),
+    dispatch: (w, c) => void dispatchF29(w as F29World, c as never),
+    step: (w) => stepF29World(w as F29World),
+    sanitize: (w) => sanitizeOnResumeF29(w as F29World),
+    latch: (w, nb) => void f29StageEvidence(w as F29World, nb as F29Notebook),
+    evaluate: (w, s) => evaluateF29(w as F29World, s.notebook as F29Notebook),
+    // Lo inmutable del intento: semilla, parámetros (bloque, espejos, fotómetro, banco), verdades del lote y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, truth: (w as F29World).truth, scenarios: (w as F29World).scenarios, initialTotals: (w as F29World).initialTotals }),
+    conserved: (w) => conservedTotalsF29(w as F29World),
+    mode: (o) => opt<PracticeF29Options>(o).mode,
   },
 };
 
