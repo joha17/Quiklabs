@@ -35,7 +35,7 @@ export interface F19Settings {
   volume: number;
   showNames: boolean;
   quality: QualitySetting;
-  /** Opción docente: cuerda casi ideal y c lineal en T (curricular) o pérdidas, tolerancias y sensores reales (realista). */
+  /** Opción docente: valores rotulados e instrumentos ideales (curricular) o tolerancias, α y multímetros reales (realista). */
   scientificMode: 'CURRICULAR' | 'REALISTIC';
   /** Lente de lectura abierta (instrumento cuya escala se amplía). */
   lens: string | null;
@@ -58,7 +58,7 @@ export interface F19DemoUi {
   speed: number;
 }
 
-const F19_DEMO_SEED = 20261121;
+const F19_DEMO_SEED = 20261125;
 
 export type F19Modal = null | { kind: 'ppe' } | { kind: 'submit' } | { kind: 'settings' } | { kind: 'help' } | { kind: 'restored' };
 
@@ -225,7 +225,7 @@ export const useF19 = create<F19State>()((set, get) => ({
 
   resume(saved) {
     const w = saved.world;
-    // Al restaurar: vibrador y calefactor apagados, cuerda quieta, registro cerrado, nada en la mano. El tiempo no avanzó.
+    // Al restaurar: salida de la fuente apagada, componentes a temperatura de sala, pantallas reiniciadas. El tiempo no avanzó.
     sanitizeOnResumeF19(w);
     const rt = new F19Runtime(w, saved.attemptId, saved.actions);
     rt.tape = TapeRecorder.resume('f19', saved.attemptId, w.tick, saved);

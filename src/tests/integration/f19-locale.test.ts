@@ -9,7 +9,7 @@ import { SIMULATED_ERRORS_F19, F19_SCENARIOS } from '../../practices/practice-f1
 import { F19_STAGE_ORDER } from '../../practices/practice-f19/workflow.machine';
 import { f19StageEvidence } from '../../practices/practice-f19/evidence';
 import { evaluateF19 } from '../../practices/practice-f19/rubric';
-import { CALC_FIELDS_F19, INSTRUMENTS_F19, MCQ1_OPTIONS_F19, MCQ2_OPTIONS_F19, QUESTIONS_F19, REFLECTIONS_F19, SETUP_FIELDS_F19, emptyF19Notebook } from '../../practices/practice-f19/notebook';
+import { CALC_FIELDS_F19, INSTRUMENTS_F19, MCQ1_OPTIONS_F19, MCQ2_OPTIONS_F19, QUESTIONS_F19, SETUP_FIELDS_F19, emptyF19Notebook } from '../../practices/practice-f19/notebook';
 import { buildObjectsF19 } from '../../practices/practice-f19/definition';
 import { EVENT_ERR, SHOW_INFO } from '../../app/f19/feedback';
 import { buildDemoScriptF19 } from '../../app/f19/demo/script';
@@ -45,7 +45,7 @@ describe('F19 · textos', () => {
     const flags = new Set([...src.matchAll(/(?:qf|flags|out)\.push\('([A-Z_]+)'\)/g)].map((m) => m[1]));
     expect(flags.size).toBeGreaterThan(10);
     for (const f of flags) expect(has(`f19.flag.${f}`), f).toBe(true);
-    for (const b of ['STRING_SNAP', 'VIBRATOR_UNLOADED']) expect(has(`f19.safety.block.${b}`), b).toBe(true);
+    for (const b of ['COMPONENT_BURNT']) expect(has(`f19.safety.block.${b}`), b).toBe(true);
   });
 
   it('etapas, banderas de evidencia, escenarios, objetos y libreta tienen texto', () => {
@@ -63,11 +63,10 @@ describe('F19 · textos', () => {
     for (const k of INSTRUMENTS_F19) expect(has(`f19.nb.inst.${k}`), k).toBe(true);
     for (const k of MCQ1_OPTIONS_F19) expect(has(`f19.nb.mcq1Opt.${k}`), k).toBe(true);
     for (const k of MCQ2_OPTIONS_F19) expect(has(`f19.nb.mcq2Opt.${k}`), k).toBe(true);
-    for (const k of REFLECTIONS_F19) expect(has(`f19.nb.refl.${k}`), k).toBe(true);
   });
 
   it('componentes, ítems y retroalimentación de la rúbrica tienen texto', () => {
-    const out = idealRouteF19(115);
+    const out = idealRouteF19(119);
     const ev = evaluateF19(out.w, fillNotebookF19(out.w, out.ids));
     for (const c of ev.components) {
       expect(has(`f19.comp.${c.id}`), c.id).toBe(true);

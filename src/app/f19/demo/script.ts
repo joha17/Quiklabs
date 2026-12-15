@@ -1,25 +1,29 @@
 /**
  * Guion de la demostración de F19: la MANO VIRTUAL recorre la práctica con los mismos comandos que el estudiante
- * (EPP y reconocimiento; soporte asegurado y extremo fijo; sensores conectados, calibrados con el bloque patrón y en
- * cero; dinamómetro en cero y balanza tarada; cuerda a 20 N con la tensión, la masa de la muestra y el largo leídos
- * de frente; pulso con la palanca y su reflejo; modos 3, 4 y 5 con el sensor 1 en un vientre y el 2 en un nodo; clic en
- * el tubo con el micrófono a 40 y 120 cm, frío y con el aire calentado; diapasones solos y juntos; libreta y cierre).
- * Usa la misma ruta que las pruebas de integración (route.ts), en el mismo orden. No genera nota.
+ * (EPP y reconocimiento; protoboard trabada, fuente con límite de corriente, termopar encendido y multímetros
+ * calibrados con el patrón de 1 V; continuidad de una tira y de un bus, R de cada componente en su pinza y REL del
+ * amperímetro; circuito armado con la salida apagada; curva de 100 Ω de 1 a 5 V con su temperatura; curva de 50 Ω;
+ * lámpara de 1,5 a 6 V; libreta y cierre seguro).
+ * Sigue la misma ruta que las pruebas de integración (route.ts), en el mismo orden. No genera nota.
  */
 import type { DemoDirectorF19, DemoStepF19 } from './director';
 import type { F19Notebook } from '../../../practices/practice-f19/notebook';
 import type { F19Command } from '../../../simulation/f19-world/commands';
 import type { EyeTargetF19 } from '../../../engine/f19/F19Lab3D';
+import { COMP_IDS, TIP_IDS, type CompId, type MeterId, type TipId } from '../../../simulation/f19-world/types';
+import { pointXY, traySocket } from '../../../simulation/f19-world/geometry';
+import { HOT_CLOSE_F19 } from '../../../simulation/f19-world/world';
 import { fillNotebookF19 } from '../../../practices/practice-f19/notebook-fill';
-import { INSPECT_F19, emptyRouteIdsF19 } from '../../../practices/practice-f19/route';
-import { ROUTE_FORKS_F19, ROUTE_MODES_F19, ROUTE_PULSE_F19, ROUTE_TENSION_F19, ROUTE_TUBE_F19 } from '../../../practices/practice-f19';
-import { modeHzF19, stringMovingF19 } from '../../../simulation/f19-world/world';
+import { CIRCUIT_F19, INSPECT_F19, emptyRouteIdsF19 } from '../../../practices/practice-f19/route';
+import { ROUTE_F19 } from '../../../practices/practice-f19';
 import { useF19 } from '../store';
 
 export interface DemoUiHooksF19 {
   notebook(open: boolean, tab?: string): void;
   edit(fn: (nb: F19Notebook) => void): void;
 }
+
+const meterObj = (m: MeterId) => (m === 'm1' ? 'mm1' : 'mm2');
 
 export function buildDemoScriptF19(ui: DemoUiHooksF19): DemoStepF19[] {
   const ids = emptyRouteIdsF19();
@@ -33,7 +37,7 @@ export function buildDemoScriptF19(ui: DemoUiHooksF19): DemoStepF19[] {
   };
   const worldWait = (d: DemoDirectorF19, s: number) => worldUntil(d, () => false, s);
 
-  /** La cámara llega a la vista de lectura (de frente y a la altura de la escala) antes de leer. */
+  /** La cámara llega a la vista de lectura (de frente, a la altura de la pantalla) antes de leer. */
   const eyeLevel = async (d: DemoDirectorF19, target: EyeTargetF19) => {
     d.lab.camera?.eyeLevel(target);
     await d.wait(3);
@@ -49,69 +53,74 @@ export function buildDemoScriptF19(ui: DemoUiHooksF19): DemoStepF19[] {
     return r;
   };
 
-  /** Apaga el vibrador y calla la cuerda si se mueve. */
-  const quiet = async (d: DemoDirectorF19) => {
-    if (d.w.exciter.on) await tap(d, 'generator01', { type: 'vibratorPower', on: false });
-    if (stringMovingF19(d.w)) await tap(d, 'string01', { type: 'muteString' });
-  };
-
-  /** Espera a que se estabilicen los instrumentos (tiempo del mundo). */
-  const settle = async (d: DemoDirectorF19) => {
-    const w = () => d.w;
-    const until = () => Math.max(w().sensors.s1.settleUntil, w().sensors.s2.settleUntil, w().dyn.settleUntil, w().balance.settleUntil, w().thermo.settleUntil, w().mics.mic1.settleUntil, w().mics.mic2.settleUntil);
-    await d.fast(3, () => worldUntil(d, () => w().timeS >= until(), 6));
-    await worldWait(d, 0.2);
-  };
-
-  /** Lleva un sensor por el riel a pasos (como arrastrar el carro). */
-  const slide = async (d: DemoDirectorF19, sid: 's1' | 's2', cm: number) => {
-    const id = sid === 's1' ? 'sens1' : 'sens2';
-    await d.press(id, undefined, 0.2);
-    await d.steps01(d.w.sensors[sid].xCm, cm, 6, (v) => void D(d, { type: 'moveSensor', id: sid, xCm: Math.round(v * 10) / 10 }), 0.03);
-    D(d, { type: 'moveSensor', id: sid, xCm: cm });
+  /** Lleva una punta (cable de la fuente o del multímetro, o puente) a un agujero, borne o pinza; null: la suelta. */
+  const plug = async (d: DemoDirectorF19, tip: TipId, at: string | null) => {
+    await d.press(tip.startsWith('j') ? 'jumpers' : 'leads', undefined, 0.15);
+    const p = at ? pointXY(at) : null;
+    if (p) await d.press(null, { x: p.x, y: p.y, z: p.z + 2 }, 0.25);
+    D(d, { type: 'plug', tip, at });
     d.endPress();
   };
 
-  /** Calibra un sensor: bloque patrón en el asiento, botón del cabezal, bloque fuera. */
-  const calibrate = async (d: DemoDirectorF19, sid: 's1' | 's2', seat: number) => {
-    await tap(d, 'gauge01', { type: 'placeGauge', on: true, seat }, 0.5);
-    await tap(d, sid === 's1' ? 'sens1' : 'sens2', { type: 'calibrateSensor', id: sid }, 0.4);
-    await tap(d, 'gauge01', { type: 'placeGauge', on: false }, 0.3);
+  const dial = (d: DemoDirectorF19, m: MeterId, pos: Extract<F19Command, { type: 'setDial' }>['pos']) => tap(d, meterObj(m), { type: 'setDial', meter: m, pos }, 0.25);
+
+  /** Lee el multímetro de frente (sin paralaje) y muestra su pantalla. */
+  const read = async (d: DemoDirectorF19, m: MeterId) => {
+    await eyeLevel(d, meterObj(m));
+    const id = d.c.readMeter(m)?.id ?? '';
+    lens(null);
+    return id;
   };
 
-  const soundRow = async (d: DemoDirectorF19) => {
-    await eyeLevel(d, 'thermo01');
-    ids.temp.push(D(d, { type: 'readTemperature' }).id ?? '');
-    lens('thermo01');
-    await d.wait(0.8);
-    lens(null);
-    d.station('C');
-    for (const [cm, dd, tt] of [[ROUTE_TUBE_F19.micA, ids.d1, ids.t1], [ROUTE_TUBE_F19.micB, ids.d2, ids.t2]] as const) {
-      await d.press('mic01', undefined, 0.2);
-      await d.steps01(d.w.tube.micCm, cm, 8, (v) => void D(d, { type: 'moveMic', cm: Math.round(v * 10) / 10 }), 0.03);
-      D(d, { type: 'moveMic', cm });
-      d.endPress();
-      await worldWait(d, 0.2);
-      await tap(d, 'speaker01', { type: 'firePulse' }, 0.3);
-      await worldWait(d, 0.1);
-      if (d.w.recording !== null) D(d, { type: 'stopRecording' });
-      await eyeLevel(d, 'ruler:mic');
-      dd.push(d.c.readRuler('mic')?.id ?? '');
-      d.station('C');
-      lens('logger01');
-      await d.wait(0.6);
-      tt.push(d.c.readArrival('m1', 1)?.id ?? '');
-      await d.wait(0.8);
-      lens(null);
+  /** La fuente sube o baja a pasos (como girar la perilla). */
+  const voltage = async (d: DemoDirectorF19, v: number) => {
+    await d.press('ps01', undefined, 0.15);
+    await d.steps01(d.w.supply.vSet, v, 0.5, (x) => void D(d, { type: 'setVoltage', v: Math.round(x * 100) / 100 }), 0.05);
+    D(d, { type: 'setVoltage', v });
+    d.endPress();
+  };
+
+  const powerOff = async (d: DemoDirectorF19) => {
+    if (d.w.supply.out) await tap(d, 'ps01', { type: 'supplyOutput', on: false });
+    await voltage(d, 0);
+  };
+
+  const coolDown = async (d: DemoDirectorF19, maxC = HOT_CLOSE_F19 - 3, limitS = 120) => {
+    const hot = () => COMP_IDS.some((c) => d.w.comps[c].tC > maxC);
+    if (hot()) await d.fast(6, () => worldUntil(d, () => !hot(), limitS));
+  };
+
+  const calibrate = async (d: DemoDirectorF19, m: MeterId) => {
+    await dial(d, m, 'V2');
+    await tap(d, meterObj(m), { type: 'setMeterRate', meter: m, rate: 'fast' }, 0.2);
+    await plug(d, `${m}R`, 'REF+');
+    await plug(d, `${m}K`, 'REF-');
+    await worldWait(d, 0.5);
+    await tap(d, meterObj(m), { type: 'calibrateMeter', meter: m }, 0.4);
+    await plug(d, `${m}R`, null);
+    await plug(d, `${m}K`, null);
+  };
+
+  const sweep = async (d: DemoDirectorF19, volts: readonly number[], out: { v: string[]; i: string[] }, settleS: number) => {
+    await voltage(d, volts[0]);
+    if (!d.w.supply.out) await tap(d, 'ps01', { type: 'supplyOutput', on: true });
+    for (const v of volts) {
+      d.station('B');
+      await voltage(d, v);
+      await worldWait(d, settleS);
+      out.v.push(await read(d, 'm1'));
+      out.i.push(await read(d, 'm2'));
     }
   };
 
-  const forksRun = async (d: DemoDirectorF19, forks: Array<'fork1' | 'fork2'>, s: number) => {
-    for (const id of forks) await tap(d, id, { type: 'strikeFork', id, strength: 1 }, 0.3);
-    await worldWait(d, 0.1);
-    D(d, { type: 'startRecording' });
-    await worldWait(d, s);
-    D(d, { type: 'stopRecording' });
+  const swap = async (d: DemoDirectorF19, from: CompId, to: CompId) => {
+    await powerOff(d);
+    if (d.w.thermo.clip) await tap(d, 'thermo01', { type: 'clipThermo', comp: null });
+    await coolDown(d, 65);
+    d.station('E');
+    await tap(d, from, { type: 'remove', comp: from }, 0.4);
+    await tap(d, to, { type: 'insert', comp: to, a: ROUTE_F19.legs.a, b: ROUTE_F19.legs.b }, 0.5);
+    await d.wait(0.6);
   };
 
   return [
@@ -140,199 +149,126 @@ export function buildDemoScriptF19(ui: DemoUiHooksF19): DemoStepF19[] {
       part: 'E', key: 'mount',
       run: async (d) => {
         d.station('B');
-        await d.wait(1);
-        await quiet(d);
-        await tap(d, 'support01', { type: 'secureSupport', on: true }, 0.5);
-        if (!d.w.string.mounted || d.w.string.snapped || d.w.string.type !== 'A') {
-          D(d, { type: 'setTension', n: 0 });
-          await tap(d, 'spool01', { type: 'swapString', to: 'A' }, 0.5);
-        }
-        await tap(d, 'support01', { type: 'setFarEnd', end: 'fixed' }, 0.3);
-        await tap(d, 'support01', { type: 'setTension', n: 0 }, 0.3);
-        if (d.w.tube.capped) await tap(d, 'cap01', { type: 'setCap', on: false });
-      },
-    },
-    {
-      part: 'D', key: 'sensors',
-      run: async (d) => {
-        d.station('E');
-        await d.wait(1);
-        await tap(d, 'logger01', { type: 'connectSensor', id: 's1', on: true });
-        await tap(d, 'logger01', { type: 'connectSensor', id: 's2', on: true });
-        await tap(d, 'thermo01', { type: 'connectThermo', on: true });
-        await tap(d, 'logger01', { type: 'connectMic', id: 'mic1', on: true });
-        await tap(d, 'logger01', { type: 'connectMic', id: 'mic2', on: true });
-        D(d, { type: 'tiltSensor', id: 's1', deg: 0 });
-        D(d, { type: 'tiltSensor', id: 's2', deg: 0 });
-        await tap(d, 'logger01', { type: 'setRange', idx: 1 });
-        await tap(d, 'logger01', { type: 'setGain', gain: 'low' });
-        await settle(d);
-        d.station('B');
-        await d.wait(0.8);
-        await tap(d, 'dyn01', { type: 'zeroDynamometer' }, 0.4);
-        if (d.w.balance.sampleOn) await tap(d, 'spool01', { type: 'placeSample', on: false });
-        await tap(d, 'balance01', { type: 'tareBalance' }, 0.4);
+        await powerOff(d);
         d.station('A');
-        await d.wait(1);
-        await slide(d, 's1', 12);
-        await calibrate(d, 's1', 0);
-        await slide(d, 's2', 188);
-        await calibrate(d, 's2', 1);
-        await tap(d, 'logger01', { type: 'zeroSensors' });
-      },
-    },
-    {
-      part: 'A', key: 'calib',
-      run: async (d) => {
+        await tap(d, 'board01', { type: 'secureBoard', on: true }, 0.5);
         d.station('B');
-        await d.wait(1);
-        await d.press('support01', undefined, 0.3);
-        await d.steps01(d.w.string.tension, ROUTE_TENSION_F19, 1, (v) => void D(d, { type: 'setTension', n: Math.round(v * 10) / 10 }), 0.08);
+        await tap(d, 'ps01', { type: 'tiltSupply', on: false });
+        await d.press('ps01', undefined, 0.2);
+        await d.steps01(d.w.supply.iLim, 0.5, 0.05, (a) => void D(d, { type: 'setCurrentLimit', a: Math.round(a * 100) / 100 }), 0.06);
+        D(d, { type: 'setCurrentLimit', a: 0.5 });
         d.endPress();
-        await tap(d, 'spool01', { type: 'placeSample', on: true }, 0.5);
-        await settle(d);
-        await eyeLevel(d, 'dyn01');
-        ids.tension = d.c.readTension()?.id ?? '';
-        await d.wait(0.8);
-        await eyeLevel(d, 'balance01');
-        ids.mass = d.c.readMass()?.id ?? '';
-        await d.wait(0.8);
-        lens(null);
-        d.station('B');
-        await tap(d, 'spool01', { type: 'placeSample', on: false }, 0.4);
-        await eyeLevel(d, 'ruler:length');
-        ids.length = d.c.readRuler('length')?.id ?? '';
-        await d.wait(0.8);
-        lens(null);
+        for (const t of TIP_IDS) if (d.w.tips[t]) await plug(d, t, null);
+        await coolDown(d);
+        for (const c of COMP_IDS) if (d.w.comps[c].at) await tap(d, c, { type: 'remove', comp: c });
+        if (d.w.safety.block) D(d, { type: 'acknowledge' });
+        d.station('A');
+        await tap(d, 'thermo01', { type: 'thermoPower', on: true });
+        await tap(d, 'thermo01', { type: 'clipThermo', comp: null }, 0.2);
       },
     },
     {
-      part: 'A', key: 'pulse',
+      part: 'D', key: 'calib',
       run: async (d) => {
-        await quiet(d);
-        d.station('A');
-        await d.wait(0.8);
-        await slide(d, 's1', ROUTE_PULSE_F19.s1Cm);
-        await slide(d, 's2', ROUTE_PULSE_F19.s2Cm);
-        await eyeLevel(d, 'ruler:s1');
-        ids.x1 = d.c.readRuler('s1')?.id ?? '';
-        await eyeLevel(d, 'ruler:s2');
-        ids.x2 = d.c.readRuler('s2')?.id ?? '';
-        lens(null);
-        d.station('E');
-        await tap(d, 'logger01', { type: 'setInput', input: 'string' });
-        await tap(d, 'logger01', { type: 'setRate', hz: ROUTE_PULSE_F19.rateHz });
-        await tap(d, 'logger01', { type: 'setTrigger', on: true });
-        await worldWait(d, 0.2);
-        d.station('A');
-        await d.wait(0.8);
-        await tap(d, 'exciter01', { type: 'flickExciter', mm: ROUTE_PULSE_F19.mm }, 0.4);
-        await worldWait(d, 0.15);
-        if (d.w.recording !== null) D(d, { type: 'stopRecording' });
-        lens('logger01');
-        await d.wait(0.8);
-        ids.arrA = d.c.readArrival('s1', 1)?.id ?? '';
-        await d.wait(0.5);
-        ids.arrB = d.c.readArrival('s2', 1)?.id ?? '';
-        await d.wait(0.5);
-        ids.refl = d.c.readArrival('s2', 2)?.id ?? '';
-        await d.wait(1);
-        lens(null);
-        await tap(d, 'string01', { type: 'muteString' });
+        d.station('D');
+        await d.wait(0.6);
+        for (const m of ['m1', 'm2'] as const) await calibrate(d, m);
       },
     },
     {
-      part: 'A', key: 'standing',
+      part: 'A', key: 'examine',
       run: async (d) => {
-        await quiet(d);
+        const C = CIRCUIT_F19;
         d.station('E');
-        await tap(d, 'logger01', { type: 'setTrigger', on: false });
-        await tap(d, 'logger01', { type: 'setRate', hz: ROUTE_MODES_F19.rateHz });
-        await tap(d, 'generator01', { type: 'setDriveAmp', mm: ROUTE_MODES_F19.ampMm });
-        const L = d.w.params.L * 100;
-        for (const n of ROUTE_MODES_F19.modes) {
-          const lam = (2 * L) / n;
-          d.station('E');
-          await tap(d, 'generator01', { type: 'setFrequency', hz: Math.round(modeHzF19(d.w, n) * 10) / 10 });
-          d.station('A');
-          await slide(d, 's1', Math.round((L - (3 * lam) / 4) * 10) / 10);
-          await slide(d, 's2', Math.round((L - lam / 2) * 10) / 10);
-          if (!d.w.exciter.on) await tap(d, 'generator01', { type: 'vibratorPower', on: true });
-          await d.fast(2, () => worldWait(d, ROUTE_MODES_F19.waitS));
-          D(d, { type: 'startRecording' });
-          await worldWait(d, ROUTE_MODES_F19.recordS);
-          D(d, { type: 'stopRecording' });
-          ids.drive.push(d.c.readDrive()?.id ?? '');
-          lens('logger01');
-          await d.wait(0.6);
-          ids.anti.push(d.c.readAmplitude('s1')?.id ?? '');
-          ids.node.push(d.c.readAmplitude('s2')?.id ?? '');
-          await d.wait(0.8);
-          lens(null);
+        await dial(d, 'm1', 'Ω200');
+        await plug(d, 'm1R', C.strip[0]);
+        await plug(d, 'm1K', C.strip[1]);
+        await worldWait(d, 0.3);
+        await tap(d, 'mm1', { type: 'meterRel', meter: 'm1' });
+        await worldWait(d, ROUTE_F19.settleS);
+        ids.cont = await read(d, 'm1');
+        d.station('E');
+        await plug(d, 'm1R', C.bus[0]);
+        await plug(d, 'm1K', C.bus[1]);
+        await worldWait(d, ROUTE_F19.settleS);
+        ids.bus = await read(d, 'm1');
+        d.station('C');
+        for (const c of COMP_IDS) {
+          if (d.w.comps[c].at) continue;
+          d.station('C');
+          await plug(d, 'm1R', traySocket(c, 'a'));
+          await plug(d, 'm1K', traySocket(c, 'b'));
+          await worldWait(d, ROUTE_F19.settleS);
+          ids.r0[c] = await read(d, 'm1');
         }
-        await tap(d, 'generator01', { type: 'vibratorPower', on: false });
-        await worldWait(d, 1);
-        await tap(d, 'string01', { type: 'muteString' });
+        d.station('E');
+        await plug(d, 'm1R', null);
+        await plug(d, 'm1K', null);
+        await dial(d, 'm2', 'mA200');
+        await plug(d, 'm2R', C.idleA[0]);
+        await plug(d, 'm2K', C.idleA[1]);
+        await worldWait(d, 0.3);
+        await tap(d, 'mm2', { type: 'meterRel', meter: 'm2' });
+        await plug(d, 'm2R', null);
+        await plug(d, 'm2K', null);
       },
     },
     {
-      part: 'B', key: 'sound',
+      part: 'A', key: 'build',
       run: async (d) => {
-        await quiet(d);
-        d.station('C');
+        const C = CIRCUIT_F19;
+        const L = ROUTE_F19.legs;
+        const comp = ROUTE_F19.curve.comp;
+        d.station('B');
+        await powerOff(d);
+        d.station('A');
+        await plug(d, 'psP', C.psP);
+        await plug(d, 'psN', C.psN);
+        await dial(d, 'm2', 'mA200');
+        await plug(d, 'm2R', C.m2R);
+        await plug(d, 'm2K', C.m2K);
+        d.station('E');
+        await tap(d, comp, { type: 'insert', comp, a: L.a, b: L.b }, 0.5);
+        await plug(d, 'j1a', C.j1a);
+        await plug(d, 'j1b', C.j1b);
+        await dial(d, 'm1', 'V20');
+        await plug(d, 'm1R', C.m1R);
+        await plug(d, 'm1K', C.m1K);
+        d.station('A');
         await d.wait(1);
-        if (d.w.tube.capped) await tap(d, 'cap01', { type: 'setCap', on: false });
-        await tap(d, 'speaker01', { type: 'moveSpeaker', cm: 0 });
-        await tap(d, 'logger01', { type: 'setInput', input: 'tube' });
-        await tap(d, 'logger01', { type: 'setRate', hz: ROUTE_TUBE_F19.rateHz });
-        await tap(d, 'logger01', { type: 'setGain', gain: 'low' });
-        await tap(d, 'logger01', { type: 'setTrigger', on: true });
-        await settle(d);
-        await soundRow(d);
       },
     },
     {
-      part: 'B', key: 'warm',
+      part: 'B', key: 'curve',
       run: async (d) => {
-        d.station('C');
-        const target = Math.min(d.w.params.thermo.maxC, d.w.tube.roomC + ROUTE_TUBE_F19.heatC);
-        await tap(d, 'heater01', { type: 'setSetpoint', c: target });
-        await tap(d, 'heater01', { type: 'heaterPower', on: true }, 0.5);
-        await d.fast(8, () => worldWait(d, Math.ceil(6 * d.w.params.thermo.tauHeatS)));
-        await soundRow(d);
-        await tap(d, 'heater01', { type: 'heaterPower', on: false });
-        await tap(d, 'logger01', { type: 'setTrigger', on: false });
-      },
-    },
-    {
-      part: 'C', key: 'beats',
-      run: async (d) => {
-        d.station('D');
-        await d.wait(1);
-        await tap(d, 'logger01', { type: 'setInput', input: 'forks' });
-        D(d, { type: 'setTrigger', on: false });
-        await tap(d, 'logger01', { type: 'setRate', hz: ROUTE_FORKS_F19.rateHz });
-        d.station('D');
-        await tap(d, 'fork2', { type: 'setRider', mm: ROUTE_FORKS_F19.riderMm }, 0.5);
-        D(d, { type: 'dampFork', id: 'fork1' });
-        D(d, { type: 'dampFork', id: 'fork2' });
-        await settle(d);
-        await forksRun(d, ['fork1'], ROUTE_FORKS_F19.soloS);
-        ids.f1 = d.c.readFrequency()?.id ?? '';
-        await tap(d, 'fork1', { type: 'dampFork', id: 'fork1' });
-        await forksRun(d, ['fork2'], ROUTE_FORKS_F19.soloS);
-        ids.f2 = d.c.readFrequency()?.id ?? '';
-        await tap(d, 'fork2', { type: 'dampFork', id: 'fork2' });
-        await forksRun(d, ['fork1', 'fork2'], ROUTE_FORKS_F19.beatS);
-        lens('logger01');
+        const R = ROUTE_F19.curve;
+        await sweep(d, R.volts, ids.curve, ROUTE_F19.settleS);
+        d.station('E');
+        await tap(d, 'thermo01', { type: 'clipThermo', comp: R.comp, spot: 'body' }, 0.5);
+        await d.fast(6, () => worldWait(d, ROUTE_F19.heatS));
+        await eyeLevel(d, 'thermo01');
+        ids.temp = d.c.readTemperature()?.id ?? '';
         await d.wait(0.8);
-        ids.envA = d.c.readEnvelope(ROUTE_FORKS_F19.maxA)?.id ?? '';
-        await d.wait(0.5);
-        ids.envB = d.c.readEnvelope(ROUTE_FORKS_F19.maxB)?.id ?? '';
-        await d.wait(1);
         lens(null);
-        await tap(d, 'fork1', { type: 'dampFork', id: 'fork1' });
-        await tap(d, 'fork2', { type: 'dampFork', id: 'fork2' });
+        await powerOff(d);
+      },
+    },
+    {
+      part: 'C', key: 'second',
+      run: async (d) => {
+        await swap(d, ROUTE_F19.curve.comp, ROUTE_F19.second.comp);
+        await sweep(d, ROUTE_F19.second.volts, ids.second, ROUTE_F19.settleS);
+        await powerOff(d);
+      },
+    },
+    {
+      part: 'C', key: 'lamp',
+      run: async (d) => {
+        await swap(d, ROUTE_F19.second.comp, 'lamp');
+        await sweep(d, ROUTE_F19.lamp.volts, ids.lamp, ROUTE_F19.lampSettleS);
+        d.station('E');
+        await d.wait(1.2);
+        await powerOff(d);
       },
     },
     {
@@ -344,7 +280,7 @@ export function buildDemoScriptF19(ui: DemoUiHooksF19): DemoStepF19[] {
         ui.edit((nb) => {
           fillNotebookF19(d.w, ids, nb);
         });
-        for (const tab of ['setup', 'calib', 'pulse', 'standing', 'sound', 'beats', 'calc', 'analysis']) {
+        for (const tab of ['setup', 'examine', 'curve', 'second', 'lamp', 'calc', 'analysis']) {
           ui.notebook(true, tab);
           await d.wait(1.2);
         }
@@ -354,20 +290,17 @@ export function buildDemoScriptF19(ui: DemoUiHooksF19): DemoStepF19[] {
     {
       part: 'F', key: 'close',
       run: async (d) => {
-        d.station('A');
-        if (d.w.recording !== null) D(d, { type: 'stopRecording' });
-        await quiet(d);
-        if (d.w.safety.block) {
-          D(d, { type: 'mountString', on: true });
-          D(d, { type: 'acknowledge' });
-        }
-        if (d.w.tube.heaterOn) await tap(d, 'heater01', { type: 'heaterPower', on: false });
-        if (d.w.gaugeIn) await tap(d, 'gauge01', { type: 'placeGauge', on: false });
         d.station('B');
-        await d.press('support01', undefined, 0.3);
-        await d.steps01(d.w.string.tension, 0, 2, (v) => void D(d, { type: 'setTension', n: Math.round(v * 10) / 10 }), 0.06);
-        d.endPress();
-        await worldWait(d, 0.5);
+        await powerOff(d);
+        if (d.w.safety.block) D(d, { type: 'acknowledge' });
+        d.station('A');
+        if (d.w.thermo.clip) await tap(d, 'thermo01', { type: 'clipThermo', comp: null });
+        await coolDown(d);
+        await tap(d, 'thermo01', { type: 'thermoPower', on: false });
+        d.station('D');
+        await dial(d, 'm1', 'OFF');
+        await dial(d, 'm2', 'OFF');
+        await worldWait(d, 0.2);
         D(d, { type: 'closeStation' });
         await d.wait(1);
       },

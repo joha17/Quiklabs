@@ -72,7 +72,7 @@ function Objects() {
 const TAG_Z: Record<string, number> = {
   board: 3, supply: 22, tray: 3, resistor: 4, lamp: 7, meter: 26, reference: 9, thermocouple: 8, lead: 5, jumper: 4,
 };
-/** Corrimiento del nombre (cm en x, y) para que la cuerda, la regla y la manga no se apilen sobre otras piezas. */
+/** Corrimiento del nombre (cm en x, y) para que los nombres de la bandeja y los multímetros no se apilen. */
 const TAG_DXY: Record<string, [number, number]> = { board: [0, 14], lead: [0, -3], jumper: [4, 0] };
 const HIDE_TAGS = new Set<string>([]);
 /** Aparatos montados (no están «sobre la mesada») cuyo nombre igual se muestra. */

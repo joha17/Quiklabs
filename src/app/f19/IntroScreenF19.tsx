@@ -13,8 +13,8 @@ const MODES: F19Mode[] = ['PRACTICE', 'GUIDED', 'EVALUATION', 'DEBUG'];
 /** Perfiles de actividad : no sustituyen el modo; fijan qué escenarios docentes empiezan activos. */
 const PROFILES: Record<'BASICS' | 'TECHNIQUE' | 'DIAGNOSIS', F19Scenario[]> = {
   BASICS: [],
-  TECHNIQUE: [SF19.SLACK, SF19.FREE_END, SF19.SATURATED, SF19.DAMPED],
-  DIAGNOSIS: [SF19.MODE2, SF19.WARM, SF19.DETUNED, SF19.COLD],
+  TECHNIQUE: [SF19.LIMIT, SF19.VOLTMETER, SF19.AMMETER, SF19.RANGE],
+  DIAGNOSIS: [SF19.HEATING, SF19.TOLERANCE, SF19.LOOSE, SF19.NO_SUPPLY],
 };
 
 export function IntroScreenF19({ onBack }: { onBack: () => void }) {

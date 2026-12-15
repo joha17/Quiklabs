@@ -25,17 +25,18 @@ export function ReviewScreenF19({ onBack }: { onBack: () => void }) {
   const feedback = ev.components.flatMap((c) => c.items.filter((i) => i.feedbackKey && i.ok !== true).map((i) => ({ comp: c.id, key: i.feedbackKey!, params: i.params })));
   const issues = notebookIssuesF19(w, nb);
   const ec = expectedCalcF19(w, nb);
-  // Verdad del motor: μ real de la cuerda puesta, v, c y f_pulsación de los registros (configuración de cada uno).
-  const runs = w.runOrder.map((i) => w.runs[i]).filter(Boolean);
-  const last = (input: string) => [...runs].reverse().find((r) => r.input === input)?.setup;
-  const muTrue = w.muTrue[w.string.type];
-  const vTrue = last('string')?.trueV ?? NaN;
-  const tubeRuns = runs.filter((r) => r.input === 'tube').map((r) => r.setup);
-  const cTrue = tubeRuns.length ? tubeRuns[0].trueC : NaN;
-  const cHot = tubeRuns.length > 1 ? tubeRuns[tubeRuns.length - 1] : null;
-  const dcdTTrue = cHot && cHot.airC !== tubeRuns[0].airC ? (cHot.trueC - tubeRuns[0].trueC) / (cHot.airC - tubeRuns[0].airC) : NaN;
-  const fr = last('forks');
-  const fBeatTrue = fr ? Math.abs(fr.trueF1 - fr.trueF2) : NaN;
+  // Verdad del motor: R verdadera (a 20 °C) de cada componente de las tablas, la potencia y la temperatura máximas
+  // registradas del filamento (de los setup de las lecturas, solo docente).
+  const compOf = (id: string) => (id && id in w.comps ? w.comps[id as keyof typeof w.comps] : null);
+  const r1 = compOf(nb.curve.comp);
+  const r2 = compOf(nb.second.comp);
+  const readings = w.readingOrder.map((id) => w.readings[id]).filter(Boolean);
+  const curveP = readings.filter((r) => r.kind === 'current' && r.setup?.comp === nb.curve.comp).map((r) => (r.setup!.trueV ?? 0) * (r.setup!.trueI ?? 0));
+  const pTrue = curveP.length ? Math.max(...curveP) : NaN;
+  const lampSetups = readings.filter((r) => r.kind === 'current' && r.setup?.comp === 'lamp' && Number.isFinite(r.setup.tC)).map((r) => r.setup!);
+  const hotSet = lampSetups.length ? lampSetups.reduce((a, b) => ((b.trueV ?? 0) > (a.trueV ?? 0) ? b : a)) : null;
+  const rHotTrue = hotSet && hotSet.trueI ? (hotSet.trueV ?? NaN) / hotSet.trueI : NaN;
+  const tHotTrue = hotSet ? hotSet.tC ?? NaN : NaN;
   const committed = SIMULATED_ERRORS_F19.filter((x) => (w.evidence[x.evidenceKey] ?? 0) > 0 || issues.includes(`nb:${errKeyF19(x)}`));
   return (
     <main className="review">
@@ -93,12 +94,12 @@ export function ReviewScreenF19({ onBack }: { onBack: () => void }) {
             <table className="data">
               <thead><tr><th>{t('f19.review.qty')}</th><th>{t('f19.review.yours')}</th><th>{t('f19.review.engine')}</th></tr></thead>
               <tbody>
-                <tr><td>{t('f19.review.mu')}</td><td>{f(ec.mu * 1000, 3)} ± {f(ec.uMu * 1000, 3)} g/m</td><td>{f(muTrue * 1000, 3)} g/m</td></tr>
-                <tr><td>{t('f19.review.v')}</td><td>{f(ec.v, 1)} ± {f(ec.uV, 1)} m/s</td><td>{f(vTrue, 1)} m/s</td></tr>
-                <tr><td>{t('f19.review.vStand')}</td><td>{f(ec.vStand, 1)} m/s</td><td>{f(vTrue, 1)} m/s</td></tr>
-                <tr><td>{t('f19.review.c')}</td><td>{f(ec.c, 1)} ± {f(ec.uC, 1)} m/s</td><td>{f(cTrue, 1)} m/s</td></tr>
-                <tr><td>{t('f19.review.dcdT')}</td><td>{f(ec.dcdT, 3)} m/(s·°C)</td><td>{f(dcdTTrue, 3)} m/(s·°C)</td></tr>
-                <tr><td>{t('f19.review.fBeat')}</td><td>{f(ec.fBeat, 2)} ± {f(ec.uFBeat, 2)} Hz</td><td>{f(fBeatTrue, 2)} Hz</td></tr>
+                <tr><td>{t('f19.review.rFit')}</td><td>{f(ec.rFit, 2)} ± {f(ec.uRFit, 2)} Ω</td><td>{f(r1?.r20, 2)} Ω</td></tr>
+                <tr><td>{t('f19.review.rFit2')}</td><td>{f(ec.rFit2, 2)} ± {f(ec.uRFit2, 2)} Ω</td><td>{f(r2?.r20, 2)} Ω</td></tr>
+                <tr><td>{t('f19.review.dev')}</td><td>{f(ec.dev, 2)} %</td><td>{f(ec.devNominal, 2)} % {t('f19.review.vsNominal')}</td></tr>
+                <tr><td>{t('f19.review.pMax')}</td><td>{f(ec.pMax, 4)} ± {f(ec.uP, 4)} W</td><td>{f(pTrue, 4)} W</td></tr>
+                <tr><td>{t('f19.review.rHot')}</td><td>{f(ec.rHot, 2)} Ω</td><td>{f(rHotTrue, 2)} Ω</td></tr>
+                <tr><td>{t('f19.review.tHot')}</td><td>{f(ec.tHot, 0)} °C</td><td>{f(tHotTrue, 0)} °C</td></tr>
               </tbody>
             </table>
           </div>

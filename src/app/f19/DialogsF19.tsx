@@ -8,7 +8,7 @@ import type { QualitySetting } from '../../engine/quality';
 import { CoatIcon, GogglesIcon, HairIcon, ShoesIcon } from '../accessibility/PpeIcons';
 import { f19StageEvidence } from '../../practices/practice-f19/evidence';
 import type { F19World } from '../../simulation/f19-world/types';
-import { forksRingingF19, recordingF19, stringMovingF19 } from '../../simulation/f19-world/world';
+import { busyF19 } from '../../simulation/f19-world/world';
 
 const PPE_ITEMS = [
   { key: 'coat', Icon: CoatIcon },
@@ -21,7 +21,7 @@ type PpeKey = (typeof PPE_ITEMS)[number]['key'];
 /** No se entrega con un ensayo en curso o un bloqueo de seguridad sin atender. */
 export function f19SubmissionBlockers(w: F19World): string[] {
   const out: string[] = [];
-  if (stringMovingF19(w) || w.exciter.on || forksRingingF19(w) || recordingF19(w) || w.tube.heaterOn) out.push('RUNNING');
+  if (busyF19(w)) out.push('RUNNING');
   if (w.safety.block) out.push('BLOCK');
   return out;
 }

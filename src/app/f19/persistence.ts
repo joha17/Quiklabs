@@ -39,7 +39,7 @@ export function loadF19Attempt(): SavedF19Attempt | null {
     const raw = localStorage.getItem(scopedKey(F19_SAVE_KEY));
     if (!raw) return null;
     const a = JSON.parse(raw) as SavedF19Attempt;
-    if (a.version !== 1 || !a.world?.string || !a.world?.tube || !a.notebook?.standRows) return null;
+    if (a.version !== 1 || !a.world?.comps || !a.world?.meters || !a.notebook?.lamp) return null;
     return a;
   } catch {
     return null;

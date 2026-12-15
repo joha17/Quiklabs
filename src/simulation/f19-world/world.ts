@@ -712,7 +712,7 @@ function insert(w: F19World, c: CompId, a: string, b: string): F19DispatchResult
     return { ok: false, code: 'NO_ROOM' };
   }
   liveWork(w, 'E15', c);
-  if (holeNode(a) === holeNode(b)) errF19(w, 'E03', 'COMPONENT_SHORTED', 'WARN', { c: c });
+  if (holeNode(a) === holeNode(b)) errF19(w, 'E03', 'COMPONENT_SHORTED', 'WARN', { target: c });
   else rearmErrF19(w, 'E03');
   w.trial++;
   emitF19(w, 'COMPONENT_INSERTED', 'INFO', { target: c, a, b });
@@ -745,7 +745,8 @@ function supplyOutput(w: F19World, on: boolean): F19DispatchResult {
   w.supply.out = on;
   changed(w);
   emitF19(w, on ? 'OUTPUT_ON' : 'OUTPUT_OFF', 'INFO', { v: w.supply.vSet });
-  if (on && w.supply.mode === 'CC') emitF19(w, 'SUPPLY_CC', 'WARN', { a: w.supply.iLim });
+  const cc = on && w.supply.mode === 'CC';
+  if (cc) emitF19(w, 'SUPPLY_CC', 'WARN', { a: w.supply.iLim });
   return { ok: true };
 }
 
@@ -961,7 +962,8 @@ function readMeter(w: F19World, id: MeterId): F19DispatchResult {
     trueValue: truth * S.k, target, dial: m.dial, setup: setupOf(w, comp, topo.topo),
   });
   emitF19(w, 'METER_READ', warnIf(qf), { inst, v: Number.isFinite(v) ? v : '—', unit: S.unit });
-  if (qf.includes('LIVE')) emitF19(w, 'OHM_LIVE', 'WARN', { inst });
+  const live = qf.includes('LIVE');
+  if (live) emitF19(w, 'OHM_LIVE', 'WARN', { inst });
   return { ok: true, id: r.id, value: v };
 }
 
@@ -1193,7 +1195,7 @@ export function f19Summary(w: F19World) {
     v: w.supply.vSet,
     out: w.supply.out,
     i: r6(w.supply.iOut),
-    t: COMP_IDS.map((c) => Math.round(w.comps[c].tC * 10) / 10).join(','),
+    temps: COMP_IDS.map((c) => Math.round(w.comps[c].tC * 10) / 10).join(','),
     pt: w.point,
     trial: w.trial,
     readings: w.readingOrder.length,

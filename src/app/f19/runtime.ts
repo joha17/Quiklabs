@@ -1,7 +1,7 @@
 /**
  * Puente entre la simulación de la F19 (paso fijo, determinista) y la aplicación.
  * - `dispatch(command)` aplica el comando y registra solo las acciones con significado: los movimientos continuos
- *   (la pose de los objetos en la mano, el carro de un sensor, la varilla del micrófono y el giro de un cabezal) no van a la bitácora, pero sí a la cinta del intento.
+ *   (la pose de los objetos, el giro de las perillas de la fuente) no van a la bitácora, pero sí a la cinta del intento.
  * - `advance(dt)` acumula tiempo real × escala y ejecuta pasos fijos (el resultado no depende de los fps).
  */
 import type { F19World, SimEvent } from '../../simulation/f19-world/types';
