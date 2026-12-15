@@ -262,6 +262,14 @@ import type { F15Notebook } from './practice-f15/notebook';
 import type { F15World } from '../simulation/f15-world/types';
 import { dispatchF15, stepF15World } from '../simulation/f15-world/world';
 import { conservedTotalsF15 } from '../simulation/f15-world/conservation';
+import { newPracticeF18World, type PracticeF18Options } from './practice-f18';
+import { f18StageEvidence } from './practice-f18/evidence';
+import { evaluateF18 } from './practice-f18/rubric';
+import { sanitizeOnResumeF18 } from './practice-f18/resume';
+import type { F18Notebook } from './practice-f18/notebook';
+import type { F18World } from '../simulation/f18-world/types';
+import { dispatchF18, stepF18World } from '../simulation/f18-world/world';
+import { conservedTotalsF18 } from '../simulation/f18-world/conservation';
 import type { PlantWorld } from '../simulation/plant-world/types';
 import { conservedPlant, dispatchPlant, stepPlantWorld } from '../simulation/plant-world/world';
 import type { PhotoWorld } from '../simulation/photo-world/types';
@@ -724,6 +732,18 @@ export const ADAPTERS: Record<GradedLab, Adapter> = {
     fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F15World).scenarios, initialTotals: (w as F15World).initialTotals }),
     conserved: (w) => conservedTotalsF15(w as F15World),
     mode: (o) => opt<PracticeF15Options>(o).mode,
+  },
+  f18: {
+    create: (o) => newPracticeF18World(opt<PracticeF18Options>(o)),
+    dispatch: (w, c) => void dispatchF18(w as F18World, c as never),
+    step: (w) => stepF18World(w as F18World),
+    sanitize: (w) => sanitizeOnResumeF18(w as F18World),
+    latch: (w, nb) => void f18StageEvidence(w as F18World, nb as F18Notebook),
+    evaluate: (w, s) => evaluateF18(w as F18World, s.notebook as F18Notebook),
+    // Lo inmutable del intento: semilla, parámetros (componentes, instrumentos, placas) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F18World).scenarios, initialTotals: (w as F18World).initialTotals }),
+    conserved: (w) => conservedTotalsF18(w as F18World),
+    mode: (o) => opt<PracticeF18Options>(o).mode,
   },
 };
 

@@ -562,6 +562,21 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F15-7.** El calefactor trabaja entre 10 y 40 °C; la ruta calienta 8 °C sobre la sala y espera 6 constantes de tiempo antes de la segunda fila.
 - **F15-8.** El tubo va en y = 46 cm: más atrás, la manga calefactora atravesaba el lateral de la campana de la sala. El generador y el registrador son altos (26 y 28 cm) para que sus pantallas y botones se vean por encima del riel de los sensores. La manga es opaca, como una real: el micrófono se ve fuera de ella.
 
+## F18 · Capacitancia, dieléctricos y circuitos RC
+
+- **F18-1.** El identificador es `f18` (la especificación lo llama F208), como en F04–F15. Montaje original sobre la mesada: la fuente-generador y el osciloscopio al fondo a la izquierda con el protoboard delante, el multímetro al centro, y a la derecha el capacitor de placas sobre su riel, la batería y el electrómetro. Sin migración: el laboratorio entra por el registro.
+- **F18-2.** Los resistores y capacitores son módulos enchufables en tres zócalos (serie, capacitor y paralelo) en lugar de un protoboard de agujeros libres: así cada gesto tiene un significado eléctrico inequívoco y los errores de montaje de la especificación (resistor en paralelo, puente en serie, electrolítico al revés) siguen siendo posibles.
+- **F18-3.** El circuito se resuelve exacto por tramos (solución afín del Thévenin que ve el capacitor) y no con un integrador: con τ de 100 µs y un paso de 50 ms, un integrador explícito sería inestable. El paso se parte en los flancos de la cuadrada y en cada muestra del osciloscopio.
+- **F18-4.** La fuente tiene 50 Ω internos y límite de 20 mA. En la onda cuadrada sobre 1 kΩ y 100 nF la τ verdadera es 105 µs (no 100 µs): la libreta y la rúbrica comparan con la τ que corresponde a las lecturas del estudiante, y el contraste puede discutir la resistencia interna.
+- **F18-5.** La cuadrada de la fuente va de −A a +A (Vpp = 2A); la ruta usa A = 2 V. El error F18-E45 es tomar A como Vpp.
+- **F18-6.** El osciloscopio registra 25 muestras por división (251 por ventana), con conversor de 10 bits sobre ±4 divisiones y sin pretrigger: t = 0 es el disparo. Por eso la ventana debe cubrir 3τ (E41) y dar al menos 10 muestras por τ (E24).
+- **F18-7.** F18-E42 (cruce medido fuera del capacitor) se marca solo en los cruces del canal que no está en N2; los cursores en el CH1 son válidos porque sirven para ver la fuente.
+- **F18-8.** El cero del vernier se hace cerrando el carro sobre la galga de 4,00 mm: el tornillo tiene embrague contra la galga, así que apretarla no cuenta como tope (E13 solo sin galga).
+- **F18-9.** En modo realista las placas suman el campo de borde (fórmula de Kirchhoff) y 0,5 pF parásitos: la C medida con aire sale unos 8 % mayor que ε₀A/d y εr sale algo menor que 2,5. Es un sesgo sistemático que el contraste debe explicar; en modo curricular desaparece.
+- **F18-10.** El electrómetro se calibra con un capacitor patrón de 100 pF cargado por la batería y se pone en cero con las placas descargadas; sin calibrar, las cargas salen multiplicadas por 1,04 (E27).
+- **F18-11.** El multímetro mide 9 cm de alto (no 5) para que su pantalla frontal y el selector superior se vean desde la estación del multímetro.
+- **F18-12.** La lámina se desliza desde el frente con un arrastre; su posición es continua (0 a 100 %) para que el error de lámina a medio insertar (E12) sea un gesto real.
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:

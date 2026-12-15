@@ -552,6 +552,16 @@
           "v, c y la frecuencia de las pulsaciones se contrastan con TUS llegadas, TUS modos y TUS máximos de la envolvente, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas con disparo, sensores calibrados con el bloque patrón, el aire estable y el puesto cerrado con todo en reposo."
         ]
+      },
+      "f18": {
+        "title": "Capacitancia, dieléctricos y circuitos RC",
+        "subtitle": "Mide los resistores y arma un circuito RC en un tablero de módulos, registra la carga y la descarga del capacitor con el osciloscopio y saca τ de cada cruce, prueba una onda cuadrada y mide la capacitancia de un capacitor de placas con aire y con una lámina dieléctrica, a tensión fija y a carga fija, con un electrómetro.",
+        "duration": "75–110 min",
+        "points": [
+          "El circuito es real: un resistor en paralelo, el multímetro mal conectado, la masa del osciloscopio en el lugar equivocado o un electrolítico al revés cambian lo que mides (o dañan el componente).",
+          "τ, R·C, la capacitancia de las placas y εr se contrastan con TUS cruces, TUS cursores y TUS cargas, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: componentes medidos, registros con disparo sobre el capacitor, el electrómetro calibrado y el puesto cerrado sin energía almacenada."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",
