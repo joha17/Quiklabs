@@ -304,6 +304,10 @@ Decimoséptima práctica de Física: generador de carga con varilla de carga y d
 
 Decimoctava práctica de Física: fuente-generador de continua y onda cuadrada, protoboard con conmutador de carga y descarga, llave de descarga y módulos enchufables (resistores, puente, electrolítico y cerámico), multímetro, osciloscopio de dos canales, capacitor de placas con carro, vernier y lámina dieléctrica, galga, batería y electrómetro con capacitor patrón. Carga y descarga de un RC, constante de tiempo, onda cuadrada y capacitancia de placas paralelas con y sin dieléctrico a V fija y a Q fija, con datos propios. 45 errores `F18-Exx`, 12 escenarios y demostración automática (`#f18`). Detalle en [docs/F18.md](docs/F18.md); se habilita desde el registro de laboratorios, sin migración.
 
+
+## Física F19 — Corriente, resistencia y ley de Ohm
+
+Decimonovena práctica de Física: protoboard con traba, fuente de 0–12 V con límite de corriente y agujas, resistores de 10, 50 y 100 Ω y una lámpara de 6 V en una bandeja con pinzas de prueba, dos multímetros con selector, REL, calibración y fusible, patrón de 1 V, termopar de pinza, cables y puentes. Continuidad y resistencia de cada componente, curvas I–V de dos resistores con su potencia y temperatura, y la curva no óhmica de la lámpara, con datos propios. 40 errores `F19-Exx`, 12 escenarios y demostración automática (`#f19`). Detalle en [docs/F19.md](docs/F19.md); se habilita desde el registro de laboratorios, sin migración.
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).

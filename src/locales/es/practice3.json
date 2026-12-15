@@ -582,6 +582,16 @@
           "τ, R·C, la capacitancia de las placas y εr se contrastan con TUS cruces, TUS cursores y TUS cargas, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: componentes medidos, registros con disparo sobre el capacitor, el electrómetro calibrado y el puesto cerrado sin energía almacenada."
         ]
+      },
+      "f19": {
+        "title": "Corriente, resistencia y ley de Ohm",
+        "subtitle": "Examina las tiras de una protoboard con el óhmetro, mide la resistencia real de tres resistores y de una lámpara, arma el circuito con el amperímetro en serie y el voltímetro en paralelo, traza la curva V–I de dos resistores y de la lámpara con una fuente con límite de corriente y mide cuánto se calienta un resistor.",
+        "duration": "75–110 min",
+        "points": [
+          "El circuito es real: se resuelve por nodos con la resistencia de cada cable, punta y multímetro, así que un amperímetro en paralelo, un contacto flojo, un rango grueso o una lámpara sin esperar cambian lo que mides.",
+          "R, la potencia y la temperatura del filamento se contrastan con TUS lecturas y con la R que TÚ mediste con el óhmetro, no con el valor rotulado.",
+          "Las etapas avanzan solo con evidencia: multímetros calibrados con el patrón y en cero, lecturas con la pantalla estable y el puesto cerrado con la salida apagada y los componentes fríos."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",
