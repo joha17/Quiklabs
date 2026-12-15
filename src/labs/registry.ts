@@ -60,6 +60,7 @@ export const LABS = [
   { id: 'f24', subject: 'physics' },
   { id: 'f25', subject: 'physics' },
   { id: 'f26', subject: 'physics' },
+  { id: 'f27', subject: 'physics' },
 ] as const satisfies readonly { id: string; subject: Subject }[];
 
 export type LabId = (typeof LABS)[number]['id'];

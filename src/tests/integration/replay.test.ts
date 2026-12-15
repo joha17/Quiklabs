@@ -200,6 +200,10 @@ vi.mock('../../simulation/f26-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f26-world/world')>();
   return { ...m, dispatchF26: wrap(m.dispatchF26) };
 });
+vi.mock('../../simulation/f27-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f27-world/world')>();
+  return { ...m, dispatchF27: wrap(m.dispatchF27) };
+});
 vi.mock('../../simulation/f12-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f12-world/world')>();
   return { ...m, dispatchF12: wrap(m.dispatchF12) };
@@ -1501,6 +1505,25 @@ describe('repetición determinista — Física F26', () => {
         return out.w;
       }, sanitizeOnResumeF26);
       const { graded } = await verify('f26', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F27', () => {
+  for (const seed of [20261203, 127]) {
+    it(`F27 semilla ${seed}: componentes con el LCR, barrido con fase, tres repeticiones en f₀, timbre con la cuadrada, permutación y reanudación`, async () => {
+      const hf = await import('../helpersF27');
+      const { sanitizeOnResumeF27 } = await import('../../practices/practice-f27/resume');
+      const { newPracticeF27World } = await import('../../practices/practice-f27');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f27', opts, () => newPracticeF27World(opts), (w, resume) => {
+        const out = hf.idealRouteF27(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF27(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF27);
+      const { graded } = await verify('f27', r, nb);
       expect(graded.evaluation.total).toBeGreaterThan(0.85);
     }, 300000);
   }

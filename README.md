@@ -336,6 +336,10 @@ Quinta práctica de Física III (especificación F305): fuente de continua con l
 
 Vigésima sexta práctica de Física (spec F306): fuente con protección de sobretensión, tablero LC con las palancas S1 (carga a través de 220 Ω) y S2 (lazo capacitor–bobina), barrera de descarga de 100 Ω, zócalos para el capacitor (con presillas), un capacitor auxiliar en paralelo y la bobina (con tornillos), bandeja con dos capacitores bipolares, un electrolítico y tres bobinas, multímetro LCR, osciloscopio con punta, pinza de masa y pinza de corriente con cero y sentido. Frecuencia natural con tres pares L·C, desfase de 90° entre i y v_C, decaimiento de los picos y energía en la bobina a un cuarto de período, con datos propios. El lazo se resuelve con la solución exacta de la matriz 2 × 2. 40 errores `F26-Exx`, 12 escenarios y demostración automática (`#f26`). Detalle en [docs/F26.md](docs/F26.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F27 — Circuito RLC serie: resonancia y amortiguamiento
+
+Práctica de Física III (F307): protoboard didáctico con zócalos en serie y en paralelo, módulos enchufables (resistores, bobina de 100 mH, capacitores y un electrolítico), generador de funciones con salida de 50 Ω o baja impedancia, osciloscopio de dos canales con puntas ×1/×10, pinza de masa, disparo y cursores, medidor LCR con compensación en corto, multímetro y llave de descarga. f₀ predicha con el LCR, barrido de V_R y fase, Q del ancho de banda y del timbre tras un escalón, y permutación de L y C con datos propios. 46 errores `F27-Exx`, 12 escenarios y demostración automática (`#f27`). Detalle en [docs/F27.md](docs/F27.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).
