@@ -552,6 +552,16 @@
           "v, c y la frecuencia de las pulsaciones se contrastan con TUS llegadas, TUS modos y TUS máximos de la envolvente, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas con disparo, sensores calibrados con el bloque patrón, el aire estable y el puesto cerrado con todo en reposo."
         ]
+      },
+      "f24": {
+        "title": "Generador eléctrico: inducción en una espira giratoria",
+        "subtitle": "Gira con una manivela un rotor de espira calibrada entre dos imanes, mide su fem con un voltímetro, un tacómetro y un analizador de cuatro canales a tres rapideces, cambia el número de vueltas y el entrehierro, conecta una carga y siente el par que se opone al giro, y cierra el balance de potencia.",
+        "duration": "60–100 min",
+        "points": [
+          "El generador es real: el rotor se integra con su inercia, sus rozamientos y el par electromagnético, así que una escobilla levantada, una pinza invertida, un torquímetro sin cero o una carga suelta cambian lo que mides.",
+          "La pendiente V_pico–ω, la tensión con carga y la eficiencia se contrastan con TUS rpm, TUS capturas y TUS potencias, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: lecturas en régimen, el cárter trabado para girar y el puesto cerrado con el rotor detenido por rozamiento y el pasador puesto."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",

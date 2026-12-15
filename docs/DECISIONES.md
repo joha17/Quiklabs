@@ -562,6 +562,22 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F15-7.** El calefactor trabaja entre 10 y 40 °C; la ruta calienta 8 °C sobre la sala y espera 6 constantes de tiempo antes de la segunda fila.
 - **F15-8.** El tubo va en y = 46 cm: más atrás, la manga calefactora atravesaba el lateral de la campana de la sala. El generador y el registrador son altos (26 y 28 cm) para que sus pantallas y botones se vean por encima del riel de los sensores. La manga es opaca, como una real: el micrófono se ve fuera de ella.
 
+## F24 · Generador eléctrico: inducción en una espira giratoria
+
+- **F24-1.** El identificador es `f24` (la especificación lo llama F304, Física III sesión 4), como en F04–F20. Montaje original sobre la mesada: manivela, freno y torquímetro a la izquierda; cárter con el rotor, los imanes, los anillos y el tacómetro en el centro; bornera, pinza, caja de carga, voltímetro y analizador a la derecha; soporte de cartuchos detrás.
+- **F24-2.** Las piezas 3D se ajustan a las cajas de colisión del dominio (`solidsF24`), como en F13–F15: la prueba de contactos cubre también la escena.
+- **F24-3.** La carga es una caja de resistores (1–47 Ω) con interruptor y prensas. La spec mencionaba una lámpara; con una carga no lineal la tensión en bornes predicha dejaba de ser un divisor simple, así que la caja muestra solo un indicador.
+- **F24-4.** Se desprecia la inductancia de la bobina (L/R ≪ periodo a ≤ 15 Hz): la corriente queda en fase con la fem y el par medio es k²ω/(2R).
+- **F24-5.** La manivela tiene interbloqueo con el cárter: con el cárter abierto o sin trabar no gira (E31). Abrirlo o tocar la bornera con el rotor girando es E18 y bloquea el puesto con el freno a fondo hasta que el rotor se detiene.
+- **F24-6.** Engranaje ideal 5:1 y torquímetro en el eje del rotor: P_entrada = ⟨τ·ω⟩ en el eje, sin pérdidas del engranaje. El analizador descuenta ΔU/Δt con la inercia del rotor declarado; con otro rotor declarado, P_entrada se rechaza (E26).
+- **F24-7.** La captura se dispara en el índice del rotor (θ = 0) para que las capturas sean comparables; con el rotor quieto empieza enseguida, alineada con el primer subpaso.
+- **F24-8.** La protección térmica de las escobillas integra (i² − 0,35²)·dt: una carga de 1 Ω a la rapidez máxima con el rotor de 200 vueltas la dispara (E35); la ruta usa 10 Ω.
+- **F24-9.** Una caída (> 3 cm) o un golpe (> 150 cm/s) de un cartucho pone espiras en cortocircuito: pierde el 6 % de sus vueltas efectivas (E13, E17), hasta un 30 %.
+- **F24-10.** El tacómetro sin certificado (S12) lee 3 % alto. Sus lecturas no se invalidan (la bandera `UNCALIBRATED` no las descarta); la fila de rapidez acepta rpm dentro del 5 % de la frecuencia del analizador, que es la referencia.
+- **F24-11.** E38 y E39 son errores de la libreta (polos o engranaje mal contados; tensión a circuito abierto usada como tensión con carga): el mundo no puede verlos.
+- **F24-12.** S11 empieza como un intento reanudado y saneado (rotor quieto, mano fuera de la manivela, escobillas arriba, cárter abierto); la ruta vuelve a montarlo. Las rapideces de la ruta son 0,5, 1,0 y 1,5 rev/s de manivela (2,5, 5 y 7,5 Hz en el rotor); la comparación se hace a 1,0 rev/s.
+- **F24-13.** La evidencia de las etapas que dependen del estado (inspección con el rotor bloqueado, montaje listo) se fija mientras ocurre, como en el resto de las prácticas: la aplicación la fija cada segundo y la repetición cada pocos pasos, así que las pruebas fijan la evidencia en cada paso de la ruta.
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:

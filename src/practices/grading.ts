@@ -262,6 +262,14 @@ import type { F15Notebook } from './practice-f15/notebook';
 import type { F15World } from '../simulation/f15-world/types';
 import { dispatchF15, stepF15World } from '../simulation/f15-world/world';
 import { conservedTotalsF15 } from '../simulation/f15-world/conservation';
+import { newPracticeF24World, type PracticeF24Options } from './practice-f24';
+import { f24StageEvidence } from './practice-f24/evidence';
+import { evaluateF24 } from './practice-f24/rubric';
+import { sanitizeOnResumeF24 } from './practice-f24/resume';
+import type { F24Notebook } from './practice-f24/notebook';
+import type { F24World } from '../simulation/f24-world/types';
+import { dispatchF24, stepF24World } from '../simulation/f24-world/world';
+import { conservedTotalsF24 } from '../simulation/f24-world/conservation';
 import type { PlantWorld } from '../simulation/plant-world/types';
 import { conservedPlant, dispatchPlant, stepPlantWorld } from '../simulation/plant-world/world';
 import type { PhotoWorld } from '../simulation/photo-world/types';
@@ -724,6 +732,18 @@ export const ADAPTERS: Record<GradedLab, Adapter> = {
     fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F15World).scenarios, initialTotals: (w as F15World).initialTotals }),
     conserved: (w) => conservedTotalsF15(w as F15World),
     mode: (o) => opt<PracticeF15Options>(o).mode,
+  },
+  f24: {
+    create: (o) => newPracticeF24World(opt<PracticeF24Options>(o)),
+    dispatch: (w, c) => void dispatchF24(w as F24World, c as never),
+    step: (w) => stepF24World(w as F24World),
+    sanitize: (w) => sanitizeOnResumeF24(w as F24World),
+    latch: (w, nb) => void f24StageEvidence(w as F24World, nb as F24Notebook),
+    evaluate: (w, s) => evaluateF24(w as F24World, s.notebook as F24Notebook),
+    // Lo inmutable del intento: semilla, parámetros (campo, rotores, rozamientos, instrumentos) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F24World).scenarios, initialTotals: (w as F24World).initialTotals }),
+    conserved: (w) => conservedTotalsF24(w as F24World),
+    mode: (o) => opt<PracticeF24Options>(o).mode,
   },
 };
 
