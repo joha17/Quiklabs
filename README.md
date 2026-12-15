@@ -324,6 +324,10 @@ Vigésima segunda práctica de Física: fuente de corriente con amperímetro y c
 
 Práctica de Física III (spec F303): carril con codificador, carro con imán de NdFeB, guarda y clip, bobinas de 200 y 400 vueltas en dos asientos (una maciza), registrador con voltímetro diferencial, caja de carga y óhmetro. Ley de Faraday con picos y áreas propios, dependencia con la rapidez, el número de vueltas y la polaridad, y ley de Lenz con el frenado del carro y el balance de energía. 40 errores `F23-Exx`, 12 escenarios y demostración automática (`#f23`). Detalle en [docs/F23.md](docs/F23.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F24 — Generador eléctrico: inducción en una espira giratoria
+
+Física III, sesión 4 (spec F304): rotor con bobina de 0,002 m² en cartuchos de 50, 100 y 200 vueltas, imanes con entrehierro angosto o ancho, anillos y escobillas con protección térmica, manivela con engranaje 5:1, freno y torquímetro, cárter con traba, interbloqueo y pasador de bloqueo, caja de carga con prensas, pinza de corriente, voltímetro de verdadero valor eficaz, tacómetro óptico y analizador de v, i, τ y ω. La fem frente a ω, N y B, la caída en bornes con carga, el par de Lenz y el balance de energía con datos propios. 40 errores `F24-Exx`, 12 escenarios y demostración automática (`#f24`). Detalle en [docs/F24.md](docs/F24.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).
