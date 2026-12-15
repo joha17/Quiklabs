@@ -552,6 +552,16 @@
           "v, c y la frecuencia de las pulsaciones se contrastan con TUS llegadas, TUS modos y TUS máximos de la envolvente, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas con disparo, sensores calibrados con el bloque patrón, el aire estable y el puesto cerrado con todo en reposo."
         ]
+      },
+      "f29": {
+        "title": "Reflexión, refracción y espejos",
+        "subtitle": "Sobre una plataforma con disco transportador, comprueba la ley de reflexión con un espejo plano, mide el índice de un bloque semicircular con la ley de Snell, encuentra su ángulo crítico y la pérdida por reflexión con un fotómetro, y forma imágenes con espejos cóncavo y convexo en un banco óptico.",
+        "duration": "60–100 min",
+        "points": [
+          "La luz es real: el haz se traza rayo a rayo con Snell y Fresnel, así que un elemento descentrado, un disco sin trabar, un cero mal hecho o una lectura de costado cambian lo que mides.",
+          "n, el ángulo crítico y la focal se contrastan con TUS ángulos, TUS potencias y TUS posiciones en la regla, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: el elemento centrado y atornillado, el disco trabado, el fotómetro en cero, los carros trabados y el puesto cerrado con las fuentes apagadas."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",

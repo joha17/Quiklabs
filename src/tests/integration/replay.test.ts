@@ -156,6 +156,10 @@ vi.mock('../../simulation/f15-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f15-world/world')>();
   return { ...m, dispatchF15: wrap(m.dispatchF15) };
 });
+vi.mock('../../simulation/f29-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f29-world/world')>();
+  return { ...m, dispatchF29: wrap(m.dispatchF29) };
+});
 vi.mock('../../simulation/f12-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f12-world/world')>();
   return { ...m, dispatchF12: wrap(m.dispatchF12) };
@@ -1248,6 +1252,25 @@ describe('repetición determinista — Física F15', () => {
         return out.w;
       }, sanitizeOnResumeF15);
       const { graded } = await verify('f15', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F29', () => {
+  for (const seed of [20261205, 129]) {
+    it(`F29 semilla ${seed}: reflexión, refracción con Fresnel, ángulo crítico, espejo cóncavo a tres distancias, convexo y reanudación`, async () => {
+      const hf = await import('../helpersF29');
+      const { sanitizeOnResumeF29 } = await import('../../practices/practice-f29/resume');
+      const { newPracticeF29World } = await import('../../practices/practice-f29');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f29', opts, () => newPracticeF29World(opts), (w, resume) => {
+        const out = hf.idealRouteF29(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF29(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF29);
+      const { graded } = await verify('f29', r, nb);
       expect(graded.evaluation.total).toBeGreaterThan(0.85);
     }, 300000);
   }

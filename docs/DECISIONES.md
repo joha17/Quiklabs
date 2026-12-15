@@ -562,6 +562,22 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F15-7.** El calefactor trabaja entre 10 y 40 °C; la ruta calienta 8 °C sobre la sala y espera 6 constantes de tiempo antes de la segunda fila.
 - **F15-8.** El tubo va en y = 46 cm: más atrás, la manga calefactora atravesaba el lateral de la campana de la sala. El generador y el registrador son altos (26 y 28 cm) para que sus pantallas y botones se vean por encima del riel de los sensores. La manga es opaca, como una real: el micrófono se ve fuera de ella.
 
+## F29 · Reflexión, refracción y espejos
+
+- **F29-1.** El identificador es `f29` (la especificación lo llama F309), como en F04–F15. Montaje original sobre la mesada: la fuente de rayos, la plataforma con el disco, el lector del fotómetro y los estuches a la izquierda; el banco óptico de los espejos esféricos a la derecha.
+- **F29-2.** No hay prisma: la especificación pide reflexión, Snell, ángulo crítico y espejos, y el bloque semicircular cubre la refracción y la reflexión total. La lente queda como distractor (E29).
+- **F29-3.** La pantalla es una media pantalla bajo el eje: deja pasar la luz del objeto hacia el espejo y recibe la imagen invertida. Los carros no se cruzan en el riel (espejo < pantalla < objeto), así que el oráculo d_o = 2f no se puede colocar con la pantalla (la pantalla ocuparía el lugar del objeto); la ruta usa d_o = 40, 50 y 60 cm y la prueba de ciencia usa d_o = 40 cm (d_i = 24 cm).
+- **F29-4.** El espejo plano es opaco por detrás: con el fotómetro del lado del respaldo no llega luz (E23), y girar el disco hasta que el haz pegue en el respaldo es E45.
+- **F29-5.** E28 (usar un color distinto para el crítico y para Snell) se detecta en la libreta: la lectura del crítico guarda el filtro con que se hizo y se compara con el de las filas de refracción.
+- **F29-6.** El ángulo crítico se lee con el bloque al revés (cara curva hacia la fuente), desde la incidencia en el disco donde se apaga el refractado. Leerlo con la cara plana hacia la fuente es E43.
+- **F29-7.** E13 (pieza de vidrio que cae) solo se dispara al soltar desde más de 10 cm; con el ratón, soltar devuelve la pieza a su lugar apoyada (como en F16, la altura del gesto no decide errores técnicos). El panel ofrece «soltar en el aire» para el error.
+- **F29-8.** El diafragma empieza grande (salvo en S09): leer la imagen así es E27; la ruta lo cierra antes de medir.
+- **F29-9.** Con el convexo no se lee posición de imagen: la pantalla no muestra imagen real (E26 si se intenta) y la libreta pide d_i calculada, negativa (E34 si es positiva).
+- **F29-10.** El giro del elemento por arrastre se manda una sola vez al soltar; mandarlo en cada cuadro repetía la deriva y E44.
+- **F29-11.** Levantar la fuente encendida (E33) activa el interbloqueo `EYE_HAZARD`: la fuente se apaga y la práctica se bloquea hasta apoyarla y reconocer.
+- **F29-12.** El disco y su base se comparan como círculos en la prueba de contactos: con cajas cuadradas, el cabezal del fotómetro «tocaba» las esquinas del disco en las diagonales.
+- **F29-13.** Un fotómetro entre la fuente y el disco corta el haz: no hay rayo que leer en el disco (`DETECTOR_IN_BEAM`, E37).
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:
