@@ -49,6 +49,16 @@ export const LABS = [
   { id: 'f13', subject: 'physics' },
   { id: 'f14', subject: 'physics' },
   { id: 'f15', subject: 'physics' },
+  { id: 'f16', subject: 'physics' },
+  { id: 'f17', subject: 'physics' },
+  { id: 'f18', subject: 'physics' },
+  { id: 'f19', subject: 'physics' },
+  { id: 'f20', subject: 'physics' },
+  { id: 'f21', subject: 'physics' },
+  { id: 'f22', subject: 'physics' },
+  { id: 'f23', subject: 'physics' },
+  { id: 'f24', subject: 'physics' },
+  { id: 'f25', subject: 'physics' },
   { id: 'f26', subject: 'physics' },
 ] as const satisfies readonly { id: string; subject: Subject }[];
 
