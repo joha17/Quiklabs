@@ -1256,7 +1256,7 @@ function readMeter(w: F26World): F26DispatchResult {
   const kind = KIND_OF[m.mode];
   const res = { V: p.dmm.vRes, ohm: p.dmm.ohmRes, C: p.dmm.cRes, L: p.dmm.lRes }[m.mode];
   const l = w.slots.l ? w.inds[w.slots.l] : null;
-  let trueValue = 0;
+  let trueValue: number;
   if (m.mode === 'V') trueValue = m.probes === 'C' ? w.live.vC : m.probes === 'L' ? w.live.vK : m.probes === 'S' ? w.live.vS : 0;
   else if (m.mode === 'ohm') trueValue = m.probes === 'L' && l ? l.R : 0;
   else if (m.mode === 'C') trueValue = (['c', 'cp'] as const).reduce((s, k) => s + (w.slots[k] ? w.caps[w.slots[k] as string].C : 0), 0) * 1e6;

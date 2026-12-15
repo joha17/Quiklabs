@@ -41,6 +41,20 @@ export function waitRun(w: () => F26World, run: Run, maxS: number) {
   for (let i = 0; i < Math.ceil(maxS / 0.1) && (w().recording !== null || w().scope.armed); i++) run(0.1);
 }
 
+/**
+ * Abre S2 solo con la corriente ya extinguida: espera un segundo y, si el lazo sigue oscilando (LC casi ideal, S09),
+ * mantiene la barrera de descarga (100 Ω en paralelo) hasta que la corriente cae bajo el umbral de la protección.
+ */
+export function openLoopRoute(w: () => F26World, cmd: Cmd, run: Run) {
+  run(1);
+  if (Math.abs(w().iL) > w().params.flybackI / 2) {
+    cmd({ type: 'dischargeKey', on: true });
+    for (let i = 0; i < 100 && Math.abs(w().iL) > w().params.flybackI / 2; i++) run(0.05);
+    cmd({ type: 'dischargeKey', on: false });
+  }
+  cmd({ type: 'setS2', on: false });
+}
+
 /** Lectura del multímetro en un modo y un punto, ya estabilizada. */
 function meter(w: () => F26World, cmd: Cmd, run: Run, mode: 'V' | 'ohm' | 'C' | 'L', at: 'C' | 'L'): string {
   cmd({ type: 'setMeterMode', mode });
@@ -62,11 +76,8 @@ export function prepareRoute(w: () => F26World, cmd: Cmd, run: Run) {
   if (w().safety.block) cmd({ type: 'acknowledge' });
   cmd({ type: 'supplyPower', on: false });
   cmd({ type: 'setS1', on: false });
-  if (w().sw.s2) {
-    // Restaurado con el lazo cerrado: esperar a que la corriente se extinga antes de abrir S2.
-    run(1);
-    cmd({ type: 'setS2', on: false });
-  }
+  // Restaurado con el lazo cerrado: esperar a que la corriente se extinga antes de abrir S2.
+  if (w().sw.s2) openLoopRoute(w, cmd, run);
   cmd({ type: 'scopePower', on: true });
   cmd({ type: 'setGround', at: 'GND' });
   cmd({ type: 'placeClamp', at: 'none' });
@@ -167,8 +178,7 @@ export function trialRoute(w: () => F26World, cmd: Cmd, run: Run, ids: RouteIdsF
     ids.qv = cmd({ type: 'readCursor', ch: 'ch1', tS: tq }).id ?? '';
     ids.qi = cmd({ type: 'readCursor', ch: 'ch2', tS: tq }).id ?? '';
   }
-  run(1);
-  cmd({ type: 'setS2', on: false });
+  openLoopRoute(w, cmd, run);
 }
 
 /** Etapas 3 a 5 — cargar, oscilar y balance: tres ensayos con dos configuraciones L·C. */
@@ -189,10 +199,7 @@ export function closeRoute(w: () => F26World, cmd: Cmd, run: Run) {
   if (w().safety.block) cmd({ type: 'acknowledge' });
   cmd({ type: 'supplyPower', on: false });
   cmd({ type: 'setS1', on: false });
-  if (w().sw.s2) {
-    run(1);
-    cmd({ type: 'setS2', on: false });
-  }
+  if (w().sw.s2) openLoopRoute(w, cmd, run);
   dischargeRoute(w, cmd, run);
   cmd({ type: 'placeProbes', at: 'none' });
   cmd({ type: 'setMeterMode', mode: 'off' });

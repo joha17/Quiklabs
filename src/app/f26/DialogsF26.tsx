@@ -22,7 +22,7 @@ type PpeKey = (typeof PPE_ITEMS)[number]['key'];
 export function f26SubmissionBlockers(w: F26World): string[] {
   const out: string[] = [];
   if (recordingF26(w) || w.scope.armed) out.push('RUNNING');
-  if (w.supply.on || w.plates.battery) out.push('POWERED');
+  if (w.supply.on || w.sw.s2) out.push('POWERED');
   if (w.safety.block) out.push('BLOCK');
   return out;
 }

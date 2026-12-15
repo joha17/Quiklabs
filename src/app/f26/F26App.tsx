@@ -9,7 +9,7 @@ import '../p6/p6.css';
 import '../p01/p01.css';
 import './f26.css';
 
-/** F26: capacitancia, dieléctricos y transitorios RC (decimoctava práctica de Física). */
+/** F26: oscilaciones eléctricas en un circuito LC (vigésima sexta práctica de Física, spec F306). */
 export default function F26App({ onBack }: { onBack: () => void }) {
   const screen = useF26((s) => s.screen);
   const uiScale = useF26((s) => s.settings.uiScale);

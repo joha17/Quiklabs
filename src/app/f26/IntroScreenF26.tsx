@@ -13,8 +13,8 @@ const MODES: F26Mode[] = ['PRACTICE', 'GUIDED', 'EVALUATION', 'DEBUG'];
 /** Perfiles de actividad : no sustituyen el modo; fijan qué escenarios docentes empiezan activos. */
 const PROFILES: Record<'BASICS' | 'TECHNIQUE' | 'DIAGNOSIS', F26Scenario[]> = {
   BASICS: [],
-  TECHNIQUE: [SF26.POLARITY, SF26.LEAK, SF26.FIXED_V],
-  DIAGNOSIS: [SF26.SHORT_R, SF26.HIGH_C, SF26.FIXED_Q, SF26.AIR],
+  TECHNIQUE: [SF26.OFFSET, SF26.INVERTED, SF26.MISPLACED],
+  DIAGNOSIS: [SF26.RANGE, SF26.DELAY, SF26.LOSSES, SF26.UNCAL],
 };
 
 export function IntroScreenF26({ onBack }: { onBack: () => void }) {

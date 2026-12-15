@@ -4,16 +4,16 @@ import { useF26 } from './store';
 import { describeObjectF26 } from './describe';
 import { HoldButton } from './ui';
 import type { F26Command } from '../../simulation/f26-world/commands';
-import { recordingF26, vernierF26 } from '../../simulation/f26-world/world';
-import type { SlotId, TipAt } from '../../simulation/f26-world/types';
+import { recordingF26 } from '../../simulation/f26-world/world';
+import type { ClampAt, MeterMode, ProbeAt, SlotId, TipAt } from '../../simulation/f26-world/types';
 import { eyeTargetFor } from './LensF26';
 
 const fmt = (v: number, d: number) => (Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '—');
 
 /**
  * Panel de acciones de F26: alternativa accesible a cada gesto con el ratón. Ejecuta EXACTAMENTE los mismos comandos
- * del dominio que el controlador (la tensión de a 0,1 V, las escalas del osciloscopio por muescas, el tornillo del
- * carro de a 0,02 mm, la lámina de a 5 %); no es un atajo científico: no hay «medir τ» ni «calcular C».
+ * del dominio que el controlador (la tensión de a 0,1 V, las escalas del osciloscopio por muescas, el nivel de disparo
+ * de a 0,1 V); no es un atajo científico: no hay «medir f₀» ni «calcular la energía».
  */
 export function ActionPanelF26() {
   const { t } = useTranslation();
@@ -71,130 +71,96 @@ export function ActionPanelF26() {
       case 'supply': {
         const u = w.supply;
         toggle('power', u.on, 'f26.act.supplyOn', 'f26.act.supplyOff', { type: 'supplyPower', on: !u.on });
-        btn('mode', t(u.mode === 'dc' ? 'f26.act.toSquare' : 'f26.act.toDc'), () => D({ type: 'setSupplyMode', mode: u.mode === 'dc' ? 'square' : 'dc' }));
         const setV = (v: number) => (ctl ? ctl.voltTo(v) : D({ type: 'setSupplyV', v: Math.max(0, Math.round(v * 10) / 10) }));
         hold('vUp', `▲ ${t('f26.act.voltUp', { v: fmt(u.setV, 1) })}`, () => void setV(get().supply.setV + 0.1), 120);
         hold('vDown', `▼ ${t('f26.act.voltDown')}`, () => void setV(get().supply.setV - 0.1), 120);
         hold('vUp1', '⏫ +1 V', () => void setV(get().supply.setV + 1), 250);
         hold('vDown1', '⏬ −1 V', () => void setV(get().supply.setV - 1), 250);
-        if (u.mode === 'square') {
-          const setF = (hz: number) => (ctl ? ctl.freqTo(hz) : D({ type: 'setSupplyFreq', hz: Math.round(hz) }));
-          hold('fUp', `▲ ${t('f26.act.freqUp', { hz: u.freqHz })}`, () => void setF(get().supply.freqHz * 1.1 + 1), 200);
-          hold('fDown', `▼ ${t('f26.act.freqDown')}`, () => void setF(get().supply.freqHz / 1.1 - 1), 200);
-        }
         eye('supply01');
         break;
       }
       case 'switch': {
         const sw = w.sw;
-        for (const pos of ['charge', 'open', 'discharge'] as const) if (sw.pos !== pos) btn(`sw${pos}`, t(`f26.act.sw.${pos}`), () => D({ type: 'setSwitch', pos }), pos === 'open' ? 'btn ghost' : 'btn primary');
+        toggle('s1', sw.s1, 'f26.act.s1On', 'f26.act.s1Off', { type: 'setS1', on: !sw.s1 });
+        toggle('s2', sw.s2, 'f26.act.s2On', 'f26.act.s2Off', { type: 'setS2', on: !sw.s2 });
         add('key', <HoldButton onStart={() => void D({ type: 'dischargeKey', on: true })} onStop={() => void D({ type: 'dischargeKey', on: false })}>{t('f26.act.key')}</HoldButton>);
         break;
       }
-      case 'resistor':
-      case 'jumper':
-      case 'capacitor': {
+      case 'board':
+        toggle('clips', w.clips, 'f26.act.clipsOn', 'f26.act.clipsOff', { type: 'setClips', on: !w.clips });
+        toggle('screws', w.screws, 'f26.act.screwsOn', 'f26.act.screwsOff', { type: 'setScrews', on: !w.screws });
+        break;
+      case 'capacitor':
+      case 'inductor': {
         const at = slotOf(id);
-        const slots: SlotId[] = o.kind === 'capacitor' ? ['c'] : ['rs', 'rp'];
+        const slots: SlotId[] = o.kind === 'capacitor' ? ['c', 'cp'] : ['l'];
         if (at) btn('remove', t('f26.act.remove'), () => D({ type: 'placePart', id, slot: null }), 'btn ghost');
-        else for (const sl of slots) btn(`to${sl}`, t('f26.act.placeIn', { slot: t(`f26.slot.${sl}`) }), () => D({ type: 'placePart', id, slot: sl, reversed: false }), 'btn primary');
+        else for (const sl of slots) btn(`to${sl}`, t('f26.act.placeIn', { slot: t(`f26.slot.${sl}`) }), () => D({ type: 'placePart', id, slot: sl, reversed: false }), sl === 'cp' ? 'btn' : 'btn primary');
+        if (at === 'c') toggle('clips', w.clips, 'f26.act.clipsOn', 'f26.act.clipsOff', { type: 'setClips', on: !w.clips });
+        if (at === 'l') toggle('screws', w.screws, 'f26.act.screwsOn', 'f26.act.screwsOff', { type: 'setScrews', on: !w.screws });
         if (o.kind === 'capacitor') {
-          if (at === 'c') btn('flip', t('f26.act.flip'), () => D({ type: 'flipCap' }));
+          if (at === 'c' && w.caps[id]?.polarized) btn('flip', t('f26.act.flip'), () => D({ type: 'flipCap' }));
           btn('touch', t('f26.act.touch'), () => D({ type: 'touchCap', id }), 'btn ghost');
-          if (w.caps[id]?.damaged) btn('replace', t('f26.act.replace'), () => D({ type: 'replacePart', id }));
         }
+        if (w.caps[id]?.damaged || w.inds[id]?.damaged) btn('replace', t('f26.act.replace'), () => D({ type: 'replacePart', id }));
         break;
       }
       case 'multimeter': {
         const m = w.meter;
-        for (const mode of ['off', 'V', 'A', 'ohm'] as const) if (m.mode !== mode) btn(`m${mode}`, t(`f26.act.meter.${mode}`), () => D({ type: 'setMeterMode', mode }), mode === 'off' ? 'btn ghost' : 'btn');
-        if (!m.fuseOk) btn('fuse', t('f26.act.fuse'), () => D({ type: 'replaceFuse' }), 'btn primary');
+        for (const mode of ['off', 'V', 'ohm', 'C', 'L'] as MeterMode[]) if (m.mode !== mode) btn(`m${mode}`, t(`f26.act.meter.${mode}`), () => D({ type: 'setMeterMode', mode }), mode === 'off' ? 'btn ghost' : 'btn');
+        btn('rel', t('f26.act.rel'), () => D({ type: 'nullMeter' }));
         read('meter', t('f26.act.readMeter'), ctl ? () => ctl.readMeter() : undefined, { type: 'readMeter' });
         lens('dmm01', t('f26.act.display'));
         eye('dmm01');
         break;
       }
       case 'probes':
-        for (const at of ['C', 'R', 'series', 'source', 'none'] as const) if (w.meter.probes !== at) btn(`p${at}`, t(`f26.act.probes.${at}`), () => D({ type: 'placeProbes', at }), at === 'none' ? 'btn ghost' : 'btn');
+        for (const at of ['C', 'L', 'S', 'short', 'none'] as ProbeAt[]) if (w.meter.probes !== at) btn(`p${at}`, t(`f26.act.probes.${at}`), () => D({ type: 'placeProbes', at }), at === 'none' ? 'btn ghost' : 'btn');
         break;
-      case 'scopeProbe': {
-        const ch = id === 'ch1p' ? 'ch1' : 'ch2';
-        for (const at of ['S', 'N1', 'N2', 'none'] as TipAt[]) if (w.scope[ch].tip !== at) btn(`t${at}`, t('f26.act.tipAt', { at: t(`f26.post.${at}`) }), () => D({ type: 'setTip', ch, at }), at === 'none' ? 'btn ghost' : 'btn');
+      case 'scopeProbe':
+        for (const at of ['C', 'K', 'S', 'AUX', 'none'] as TipAt[]) if (w.scope.ch1.tip !== at) btn(`t${at}`, t('f26.act.tipAt', { at: t(`f26.post.${at}`) }), () => D({ type: 'setTip', at }), at === 'none' ? 'btn ghost' : 'btn');
+        break;
+      case 'groundClip':
+        for (const at of ['GND', 'none'] as const) if (w.scope.ground !== at) btn(`g${at}`, t('f26.act.groundAt', { at: t(`f26.post.${at}`) }), () => D({ type: 'setGround', at }), at === 'GND' ? 'btn primary' : 'btn ghost');
+        break;
+      case 'clamp': {
+        for (const at of ['L', 'S', 'none'] as ClampAt[]) if (w.clamp.at !== at) btn(`c${at}`, t('f26.act.clampAt', { at: t(`f26.clampAt.${at}`) }), () => D({ type: 'placeClamp', at }), at === 'none' ? 'btn ghost' : 'btn');
+        btn('cflip', t('f26.act.clampFlip', { dir: w.clamp.dir === 1 ? '→' : '←' }), () => D({ type: 'flipClamp' }));
+        btn('czero', t('f26.act.clampZero'), () => D({ type: 'zeroClamp' }));
         break;
       }
-      case 'groundClip':
-        for (const at of ['GND', 'N2', 'none'] as const) if (w.scope.ground !== at) btn(`g${at}`, t('f26.act.groundAt', { at: t(`f26.post.${at}`) }), () => D({ type: 'setGround', at }), at === 'GND' ? 'btn primary' : 'btn ghost');
-        break;
       case 'scope': {
         const sc = w.scope;
+        toggle('spower', sc.on, 'f26.act.scopeOn', 'f26.act.scopeOff', { type: 'scopePower', on: !sc.on });
         btn('run', t(busy ? 'f26.act.stopScope' : 'f26.act.armScope'), () => (ctl ? ctl.toggleScope() : D({ type: busy ? 'stopScope' : 'armScope' })), 'btn primary');
         const order = ['off', 'rise', 'fall'] as const;
         const nextT = order[(order.indexOf(sc.trigger) + 1) % 3];
         btn('trig', t('f26.act.trigger', { mode: t(`f26.trig.${nextT}`) }), () => D({ type: 'setTrigger', mode: nextT }));
+        const setL = (v: number) => (ctl ? ctl.levelTo(v) : D({ type: 'setTrigLevel', v: Math.round(v * 10) / 10 }));
+        hold('lUp', `▲ ${t('f26.act.levelUp', { v: fmt(sc.trigLevel, 1) })}`, () => void setL(get().scope.trigLevel + 0.1), 150);
+        hold('lDown', `▼ ${t('f26.act.levelDown')}`, () => void setL(get().scope.trigLevel - 0.1), 150);
         const step = (list: number[], cur: number, n: number) => {
           const i = list.findIndex((x) => Math.abs(x - cur) <= cur * 1e-6);
           return list[Math.max(0, Math.min(list.length - 1, (i < 0 ? 0 : i) + n))];
         };
         const P = w.params.scope;
-        btn('tUp', `▲ ${t('f26.act.tdivUp', { ms: fmt(sc.tdiv * 1000, sc.tdiv < 1e-3 ? 2 : 0) })}`, () => (ctl ? ctl.tdivStep(1) : D({ type: 'setTdiv', s: step(P.tdivs, sc.tdiv, 1) })));
+        btn('tUp', `▲ ${t('f26.act.tdivUp', { ms: fmt(sc.tdiv * 1000, sc.tdiv < 1e-2 ? 1 : 0) })}`, () => (ctl ? ctl.tdivStep(1) : D({ type: 'setTdiv', s: step(P.tdivs, sc.tdiv, 1) })));
         btn('tDown', `▼ ${t('f26.act.tdivDown')}`, () => (ctl ? ctl.tdivStep(-1) : D({ type: 'setTdiv', s: step(P.tdivs, sc.tdiv, -1) })));
         for (const ch of ['ch1', 'ch2'] as const) {
-          btn(`${ch}Up`, `▲ ${t('f26.act.vdivUp', { ch: ch.toUpperCase(), v: fmt(sc[ch].vdiv, 2) })}`, () => (ctl ? ctl.vdivStep(ch, 1) : D({ type: 'setVdiv', ch, v: step(P.vdivs, sc[ch].vdiv, 1) })));
-          btn(`${ch}Down`, `▼ ${t('f26.act.vdivDown', { ch: ch.toUpperCase() })}`, () => (ctl ? ctl.vdivStep(ch, -1) : D({ type: 'setVdiv', ch, v: step(P.vdivs, sc[ch].vdiv, -1) })));
+          const cur = ch === 'ch1' ? sc.ch1.vdiv : sc.ch2.vdiv;
+          const list = ch === 'ch1' ? P.vdivs : P.vdivs2;
+          btn(`${ch}Up`, `▲ ${t('f26.act.vdivUp', { ch: ch.toUpperCase(), v: fmt(cur, cur < 0.1 ? 2 : 1) })}`, () => (ctl ? ctl.vdivStep(ch, 1) : D({ type: 'setVdiv', ch, v: step(list, cur, 1) })));
+          btn(`${ch}Down`, `▼ ${t('f26.act.vdivDown', { ch: ch.toUpperCase() })}`, () => (ctl ? ctl.vdivStep(ch, -1) : D({ type: 'setVdiv', ch, v: step(list, cur, -1) })));
         }
-        if (w.runOrder.length && !busy) read('cursor', t('f26.act.readCursor'), ctl ? () => ctl.readCursor() : undefined, { type: 'readCursor', ch: 'ch2', tS: 1, run: lastRun() });
+        if (w.runOrder.length && !busy) {
+          read('period', t('f26.act.readPeriod'), ctl ? () => ctl.readPeriod('ch1', 3) : undefined, { type: 'readPeriod', ch: 'ch1', cycles: 3, run: lastRun() });
+          read('peak', t('f26.act.readPeak'), ctl ? () => ctl.readPeak('ch1', 1) : undefined, { type: 'readPeak', ch: 'ch1', n: 1, run: lastRun() });
+        }
         lens('scope01', t('f26.act.screen'));
+        lens('energy', t('f26.act.phase'));
         eye('scope01');
         break;
       }
-      case 'plates': {
-        const P = w.plates;
-        toggle('lock', P.locked, 'f26.act.lock', 'f26.act.unlock', { type: 'lockCarriage', on: !P.locked });
-        const gap = () => vernierF26(get());
-        const setG = (mm: number) => (ctl ? ctl.gapTo(mm) : D({ type: 'setGap', mm: Math.round(mm * 50) / 50 }));
-        hold('gUp', `▲ ${t('f26.act.gapUp', { mm: fmt(gap(), 2) })}`, () => void setG(gap() + 0.1), 150);
-        hold('gDown', `▼ ${t('f26.act.gapDown')}`, () => void setG(gap() - 0.1), 150);
-        hold('gFine+', '+0,02 mm', () => void setG(gap() + 0.02), 200);
-        hold('gFine-', '−0,02 mm', () => void setG(gap() - 0.02), 200);
-        if (Math.abs(P.tiltDeg) > 0.05) btn('level', t('f26.act.parallel', { deg: fmt(P.tiltDeg, 1) }), () => D({ type: 'setTilt', deg: 0 }), 'btn ghost');
-        btn('zeroV', t('f26.act.zeroVernier'), () => D({ type: 'zeroVernier' }));
-        read('gap', t('f26.act.readGap'), ctl ? () => ctl.readGap('inner') : undefined, { type: 'readGap', faces: 'inner', viewDeg: 0 });
-        btn('ground', t('f26.act.groundPlates'), () => D({ type: 'groundPlates' }), 'btn ghost');
-        lens('vernier', t('f26.act.scale'));
-        eye('vernier');
-        break;
-      }
-      case 'slab': {
-        const setS = (f: number) => (ctl ? ctl.slabTo(f) : D({ type: 'setSlab', f: Math.max(0, Math.min(1, Math.round(f * 100) / 100)) }));
-        if (w.plates.slabF < 1) btn('slabIn', t('f26.act.slabIn'), () => setS(1), 'btn primary');
-        if (w.plates.slabF > 0) btn('slabOut', t('f26.act.slabOut'), () => setS(0), 'btn ghost');
-        hold('sIn', `→ ${t('f26.act.slabMore', { pct: Math.round(w.plates.slabF * 100) })}`, () => void setS(get().plates.slabF + 0.05), 200);
-        hold('sOut', `← ${t('f26.act.slabLess')}`, () => void setS(get().plates.slabF - 0.05), 200);
-        break;
-      }
-      case 'feeler':
-        toggle('feeler', w.plates.feeler, 'f26.act.feelerIn', 'f26.act.feelerOut', { type: 'placeFeeler', on: !w.plates.feeler });
-        break;
-      case 'battery':
-        toggle('bat', w.plates.battery, 'f26.act.batteryOn', 'f26.act.batteryOff', { type: 'connectBattery', on: !w.plates.battery });
-        break;
-      case 'electrometer': {
-        const E = w.elec;
-        toggle('plug', E.connected, 'f26.act.plug', 'f26.act.unplug', { type: 'connectElectrometer', on: !E.connected });
-        btn('zeroE', t('f26.act.zeroElec'), () => D({ type: 'zeroElectrometer' }));
-        btn('cal', t('f26.act.calibrate'), () => D({ type: 'calibrateElectrometer' }));
-        read('q', t('f26.act.readQ'), ctl ? () => ctl.readElectrometer('Q') : undefined, { type: 'readElectrometer', qty: 'Q' });
-        read('v', t('f26.act.readV'), ctl ? () => ctl.readElectrometer('V') : undefined, { type: 'readElectrometer', qty: 'V' });
-        btn('ground', t('f26.act.groundPlates'), () => D({ type: 'groundPlates' }), 'btn ghost');
-        lens('elec01', t('f26.act.display'));
-        eye('elec01');
-        break;
-      }
-      case 'refcap':
-        toggle('ref', w.elec.refOn, 'f26.act.refOn', 'f26.act.refOff', { type: 'placeRef', on: !w.elec.refOn });
-        break;
-      case 'board':
-        break;
     }
     btn('insp', `🔍 ${t('f26.act.inspect')}`, () => {
       D({ type: 'inspect', target: id });

@@ -1,5 +1,5 @@
 /**
- * Persistencia local del intento de F26: mundo (circuito, osciloscopio, registros, placas, lecturas), libreta,
+ * Persistencia local del intento de F26: mundo (tablero LC, osciloscopio, registros, lecturas), libreta,
  * semilla, escenarios y registro de acciones encadenado. Clave propia por usuario (plataforma).
  */
 import type { F26World } from '../../simulation/f26-world/types';
@@ -39,7 +39,7 @@ export function loadF26Attempt(): SavedF26Attempt | null {
     const raw = localStorage.getItem(scopedKey(F26_SAVE_KEY));
     if (!raw) return null;
     const a = JSON.parse(raw) as SavedF26Attempt;
-    if (a.version !== 1 || !a.world?.plates || !a.world?.scope || !a.notebook?.plateRows) return null;
+    if (a.version !== 1 || !a.world?.inds || !a.world?.scope || !a.notebook?.trials) return null;
     return a;
   } catch {
     return null;

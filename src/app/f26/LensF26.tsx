@@ -1,9 +1,10 @@
 /**
  * Visor de lectura de F26: amplía lo que se acaba de leer y lo dibuja con la lectura registrada (la que produjo el
- * dominio con la técnica real). Pantallas del multímetro y del electrómetro, la escala del vernier del carro (con el
- * paralaje si lo hubo) y la pantalla del osciloscopio con las trazas del último registro: el estudiante elige el canal,
- * hace clic en la traza para poner el cursor (tensión en ese instante) o pide el instante en que la traza cruza un
- * nivel. No corrige nada: una traza recortada se ve recortada y un registro con pocas muestras se ve escalonado.
+ * dominio con la técnica real). Pantalla del multímetro LCR y pantalla del osciloscopio con las trazas del último
+ * registro: el estudiante elige el canal, hace clic en la traza para poner el cursor (tensión en ese instante), pide el
+ * período sobre n ciclos o el máximo del n-ésimo lóbulo positivo. La vista de análisis (estación E) dibuja el mismo
+ * registro en el plano v_C–i (CH1 contra CH2), sin calcular nada. No corrige nada: una traza recortada se ve recortada
+ * y un registro con pocas muestras por ciclo se ve escalonado.
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,27 +14,11 @@ import type { EyeTargetF26 } from '../../engine/f26/F26Lab3D';
 import type { F26World, ReadingF26, ScopeRun } from '../../simulation/f26-world/types';
 import { channelF26 } from '../../simulation/f26-world/world';
 
-const LENS_INSTRUMENTS: Record<F26Lens, string[]> = {
-  scope01: ['scope01', 'ch1p', 'ch2p'], dmm01: ['dmm01'], elec01: ['elec01'], vernier: ['vernier01'],
-};
+const LENS_INSTRUMENTS: Record<F26Lens, string[]> = { scope01: ['scope01'], dmm01: ['dmm01'], energy: ['scope01'] };
 
 /** Vista de lectura para lo seleccionado. */
 export function lensFor(sel: string | null): F26Lens {
-  switch (sel) {
-    case 'dmm01':
-    case 'probes01':
-      return 'dmm01';
-    case 'elec01':
-    case 'cref01':
-    case 'battery01':
-      return 'elec01';
-    case 'plates01':
-    case 'feeler01':
-    case 'slab01':
-      return 'vernier';
-    default:
-      return 'scope01';
-  }
+  return sel === 'dmm01' || sel === 'probes01' ? 'dmm01' : 'scope01';
 }
 
 /** Vista de lectura (de frente, sin paralaje) para lo seleccionado. */
@@ -42,14 +27,6 @@ export function eyeTargetFor(sel: string | null): EyeTargetF26 {
     case 'dmm01':
     case 'probes01':
       return 'dmm01';
-    case 'elec01':
-    case 'cref01':
-    case 'battery01':
-      return 'elec01';
-    case 'plates01':
-    case 'feeler01':
-    case 'slab01':
-      return 'vernier';
     case 'supply01':
       return 'supply01';
     default:
@@ -58,30 +35,9 @@ export function eyeTargetFor(sel: string | null): EyeTargetF26 {
 }
 
 /** Base de tiempo con su unidad (s, ms o µs por división). */
-const tdivText = (s: number) => (s >= 1 ? `${fmt(s, 0)} s` : s >= 1e-3 ? `${fmt(s * 1000, 0)} ms` : `${fmt(s * 1e6, 0)} µs`);
+const tdivText = (s: number) => (s >= 1 ? `${fmt(s, 0)} s` : s >= 1e-3 ? `${fmt(s * 1000, s < 0.01 ? 1 : 0)} ms` : `${fmt(s * 1e6, 0)} µs`);
 const fmt = (v: number | null | undefined, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '—');
 const decimals = (res: number) => Math.max(0, Math.min(8, Math.round(-Math.log10(res) + 0.01)));
-
-/** Escala del vernier alrededor de lo leído (mm, números cada milímetro, marcas cada 0,1 mm). */
-function ScaleSvg({ v }: { v: number }) {
-  const px = 80;
-  const ticks = [];
-  const c0 = Math.floor(v) - 3;
-  for (let i = c0 * 10; i <= (c0 + 8) * 10; i++) {
-    const x = 20 + (i / 10 - c0) * px;
-    const len = i % 10 === 0 ? 26 : i % 5 === 0 ? 18 : 11;
-    ticks.push(<line key={i} x1={x} x2={x} y1={10} y2={10 + len} stroke="currentColor" strokeWidth={i % 10 === 0 ? 1.4 : 0.8} />);
-    if (i % 10 === 0) ticks.push(<text key={`t${i}`} x={x} y={52} fontSize={11} textAnchor="middle" fill="currentColor">{i / 10} mm</text>);
-  }
-  const xi = 20 + (v - c0) * px;
-  return (
-    <svg viewBox="0 0 680 64" role="img" aria-hidden="true" className="lens-svg">
-      <rect x={0} y={8} width={680} height={32} fill="var(--lens-bg, #f3ecd8)" />
-      {ticks}
-      <polygon points={`${xi},40 ${xi - 6},60 ${xi + 6},60`} fill="#c0392b" />
-    </svg>
-  );
-}
 
 function Digital({ lines }: { lines: string[] }) {
   return <div className="lens-digital" style={{ fontFamily: 'monospace', background: '#10261a', color: '#7CFC9A', padding: '0.4rem 0.6rem', borderRadius: 6 }}>{lines.map((l) => <div key={l}>{l}</div>)}</div>;
@@ -92,8 +48,10 @@ function ReadingLine({ r }: { r: ReadingF26 }) {
   const d = decimals(r.resolution);
   let val = `${fmt(r.value, d)} ${r.unit}`;
   if (r.target) val += ` · ${t(`f26.lens.target.${r.target}`, { defaultValue: r.target })}`;
-  if (r.kind === 'trace') val += ` · ${t('f26.lens.atT', { t: fmt(r.aux, 4), ch: (r.channel ?? '').toUpperCase(), run: r.run })}`;
-  if (r.kind === 'crossing') val += ` · ${t('f26.lens.atLevel', { v: fmt(r.aux, 2), ch: (r.channel ?? '').toUpperCase(), run: r.run })}`;
+  const ch = (r.channel ?? '').toUpperCase();
+  if (r.kind === 'trace') val += ` · ${t('f26.lens.atT', { t: fmt(r.aux, 5), ch, run: r.run })}`;
+  if (r.kind === 'period') val += ` · ${t('f26.lens.cycles', { n: r.aux, ch, run: r.run })}`;
+  if (r.kind === 'peak') val += ` · ${t('f26.lens.peakAt', { t: fmt(r.aux, 5), ch, run: r.run })}`;
   return (
     <p className="lens-reading">
       <strong>{r.id}</strong> · {val} <span className="hint">({t('f26.lens.res', { res: fmt(r.resolution, d) })})</span>
@@ -108,8 +66,9 @@ const CH_COLOR: Record<string, string> = { ch1: '#f0d36e', ch2: '#6ec8f0' };
 function RunTrace({ run, w }: { run: ScopeRun; w: F26World }) {
   const { t } = useTranslation();
   const ctl = () => useF26.getState().stage?.controller;
-  const [ch, setCh] = useState<'ch1' | 'ch2'>('ch2');
-  const [level, setLevel] = useState('3,16');
+  const [ch, setCh] = useState<'ch1' | 'ch2'>('ch1');
+  const [cycles, setCycles] = useState(3);
+  const [n, setN] = useState(1);
   const P = w.params.scope;
   const span = P.divsT * run.tdiv;
   const X = (tt: number) => 8 + (tt / span) * 664;
@@ -125,11 +84,11 @@ function RunTrace({ run, w }: { run: ScopeRun; w: F26World }) {
     const tt = Math.max(0, Math.min(span, ((x - 8) / 664) * span));
     ctl()?.readCursor(ch, tt, run.id);
   };
-  const lv = Number(level.replace(',', '.'));
+  const where = (c: 'ch1' | 'ch2') => (c === 'ch1' ? t(`f26.post.${run.tips.ch1}`) : t(`f26.clampAt.${run.tips.ch2}`));
   return (
     <div>
       <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '0.3rem' }}>
-        {data.map((d) => <button key={d.c} className={`btn small${ch === d.c ? ' primary' : ''}`} aria-pressed={ch === d.c} onClick={() => setCh(d.c)}>{d.c.toUpperCase()} · {run.tips[d.c]}</button>)}
+        {data.map((d) => <button key={d.c} className={`btn small${ch === d.c ? ' primary' : ''}`} aria-pressed={ch === d.c} onClick={() => setCh(d.c)}>{d.c.toUpperCase()} · {where(d.c)}</button>)}
       </div>
       <svg viewBox="0 0 680 208" role="img" aria-label={t('f26.lens.trace', { run: run.id })} className="lens-svg" style={{ background: '#071018', cursor: 'crosshair' }} onClick={onClick}>
         {grid}
@@ -140,24 +99,51 @@ function RunTrace({ run, w }: { run: ScopeRun; w: F26World }) {
       </svg>
       <p className="hint">{t('f26.lens.run', { run: run.id, tdiv: tdivText(run.tdiv), v1: fmt(run.vdiv.ch1, 2), v2: fmt(run.vdiv.ch2, 2), n: run.ch.ch1.length })}</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', alignItems: 'center' }}>
-        <label>{t('f26.lens.level')} <input type="text" inputMode="decimal" size={6} value={level} onChange={(e) => setLevel(e.target.value)} aria-label={t('f26.lens.level')} /> V</label>
-        <button className="btn small" disabled={!Number.isFinite(lv)} onClick={() => ctl()?.readCrossing(ch, lv, run.id)}>{t('f26.lens.crossing')}</button>
+        <label>{t('f26.lens.cyclesIn')} <input type="number" min={1} max={20} value={cycles} onChange={(e) => setCycles(Math.max(1, Math.min(20, Math.round(Number(e.target.value) || 1))))} style={{ width: '3.5rem' }} /></label>
+        <button className="btn small" onClick={() => ctl()?.readPeriod(ch, cycles, run.id)}>{t('f26.lens.period')}</button>
+        <label>{t('f26.lens.lobeIn')} <input type="number" min={1} max={20} value={n} onChange={(e) => setN(Math.max(1, Math.min(20, Math.round(Number(e.target.value) || 1))))} style={{ width: '3.5rem' }} /></label>
+        <button className="btn small" onClick={() => ctl()?.readPeak(ch, n, run.id)}>{t('f26.lens.peak')}</button>
       </div>
+    </div>
+  );
+}
+
+/** Plano de fase: v_C (CH1) en x contra la tensión de la pinza (CH2) en y, punto a punto del mismo registro. */
+function PhasePlot({ run, w }: { run: ScopeRun; w: F26World }) {
+  const { t } = useTranslation();
+  const P = w.params.scope;
+  const a = channelF26(run, 'ch1');
+  const b = channelF26(run, 'ch2');
+  const n = Math.min(a.x.length, b.x.length);
+  if (n < 2) return <p className="hint">{t('f26.lens.noRun')}</p>;
+  const X = (v: number) => 140 + (v / (run.vdiv.ch1 * P.divsV)) * 260;
+  const Y = (v: number) => 140 - (v / (run.vdiv.ch2 * P.divsV)) * 260;
+  const pts: string[] = [];
+  for (let k = 0; k < n; k++) if (Number.isFinite(a.x[k]) && Number.isFinite(b.x[k])) pts.push(`${X(a.x[k]).toFixed(1)},${Y(b.x[k]).toFixed(1)}`);
+  return (
+    <div>
+      <svg viewBox="0 0 280 280" role="img" aria-label={t('f26.lens.phase', { run: run.id })} className="lens-svg" style={{ background: '#071018', maxWidth: 320 }}>
+        <line x1={10} x2={270} y1={140} y2={140} stroke="#1d3444" />
+        <line x1={140} x2={140} y1={10} y2={270} stroke="#1d3444" />
+        <polyline fill="none" stroke="#9be7a8" strokeWidth={1.2} points={pts.join(' ')} />
+        <text x={266} y={134} fontSize={11} textAnchor="end" fill="#f0d36e">v_C (CH1)</text>
+        <text x={146} y={20} fontSize={11} fill="#6ec8f0">i (CH2)</text>
+      </svg>
+      <p className="hint">{t('f26.lens.phaseHint', { run: run.id, v1: fmt(run.vdiv.ch1, 2), v2: fmt(run.vdiv.ch2, 2) })}</p>
     </div>
   );
 }
 
 function digitalLine(r: ReadingF26): string {
   const d = decimals(r.resolution);
+  const ch = (r.channel ?? '').toUpperCase();
   switch (r.kind) {
     case 'trace':
-      return `${(r.channel ?? '').toUpperCase()} ${fmt(r.value, d)} V @ ${fmt(r.aux, 4)} s`;
-    case 'crossing':
-      return `${(r.channel ?? '').toUpperCase()} t ${fmt(r.value, d)} s @ ${fmt(r.aux, 2)} V`;
-    case 'charge':
-      return `Q ${fmt(r.value, d)} nC`;
-    case 'potential':
-      return `V ${fmt(r.value, d)} V`;
+      return `${ch} ${fmt(r.value, d)} V @ ${fmt(r.aux, 5)} s`;
+    case 'period':
+      return `${ch} T ${fmt(r.value * 1000, 3)} ms (${r.aux} ciclos)`;
+    case 'peak':
+      return `${ch} pico ${fmt(r.value, d)} V @ ${fmt(r.aux, 5)} s`;
     default:
       return Number.isFinite(r.value) ? `${fmt(r.value, d)} ${r.unit}` : 'O.L';
   }
@@ -178,7 +164,6 @@ export function LensF26() {
   const inst = LENS_INSTRUMENTS[lens] ?? [];
   const last: ReadingF26 | undefined = [...w.readingOrder].reverse().map((id) => w.readings[id]).find((r) => inst.includes(r.instrumentId));
   const close = () => useF26.getState().setSettings({ lens: null });
-  const ok = !!last && Number.isFinite(last.value);
   const run = lastRun(w);
   const rec = w.recording !== null;
   return (
@@ -187,12 +172,12 @@ export function LensF26() {
         <strong>🔍 {t(`f26.lens.of.${lens}`)}</strong>
         <button className="x" aria-label={t('common.close')} onClick={close}>×</button>
       </header>
-      {lens === 'vernier' && ok && <ScaleSvg v={last!.value} />}
-      {lens !== 'vernier' && last && <Digital lines={[digitalLine(last)]} />}
+      {lens !== 'energy' && last && <Digital lines={[digitalLine(last)]} />}
       {lens === 'scope01' && run && !rec && <RunTrace key={run.id} run={run} w={w} />}
-      {lens === 'scope01' && (rec || w.scope.armed) && <p className="hint">{t(rec ? 'f26.lens.recording' : 'f26.lens.armed')}</p>}
-      {!last && <p className="hint">{t('f26.lens.none')}</p>}
-      {last && <ReadingLine r={last} />}
+      {lens === 'energy' && run && !rec && <PhasePlot key={run.id} run={run} w={w} />}
+      {lens !== 'dmm01' && (rec || w.scope.armed) && <p className="hint">{t(rec ? 'f26.lens.recording' : 'f26.lens.armed')}</p>}
+      {!last && lens !== 'energy' && <p className="hint">{t('f26.lens.none')}</p>}
+      {last && lens !== 'energy' && <ReadingLine r={last} />}
       <p className="hint">{t('f26.lens.note')}</p>
     </aside>
   );

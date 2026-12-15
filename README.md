@@ -292,6 +292,10 @@ Decimocuarta práctica de Física: carro sobre guía de colchón de aire con res
 
 Decimoquinta práctica de Física: cuerda tensa entre un excitador con palanca y vibrador y un tensor con dinamómetro, regla y riel con dos sensores ópticos calibrados con un bloque patrón, balanza con una muestra de la cuerda, generador de funciones, tubo con altavoz de clic, micrófono en una varilla, tapa, manga calefactora y termómetro, dos diapasones (uno con jinete) y registrador de hasta 16 kHz. Rapidez de un pulso y su reflejo, ondas estacionarias, rapidez del sonido según la temperatura y pulsaciones con datos propios. 40 errores `F15-Exx`, 12 escenarios y demostración automática (`#f15`). Detalle en [docs/F15.md](docs/F15.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F26 — Oscilaciones eléctricas en un circuito LC
+
+Vigésima sexta práctica de Física (spec F306): fuente con protección de sobretensión, tablero LC con las palancas S1 (carga a través de 220 Ω) y S2 (lazo capacitor–bobina), barrera de descarga de 100 Ω, zócalos para el capacitor (con presillas), un capacitor auxiliar en paralelo y la bobina (con tornillos), bandeja con dos capacitores bipolares, un electrolítico y tres bobinas, multímetro LCR, osciloscopio con punta, pinza de masa y pinza de corriente con cero y sentido. Frecuencia natural con tres pares L·C, desfase de 90° entre i y v_C, decaimiento de los picos y energía en la bobina a un cuarto de período, con datos propios. El lazo se resuelve con la solución exacta de la matriz 2 × 2. 40 errores `F26-Exx`, 12 escenarios y demostración automática (`#f26`). Detalle en [docs/F26.md](docs/F26.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).

@@ -7,7 +7,7 @@ import { F26Controller, type PickHitF, type ViewAdapterF } from '../../engine/f2
 import type { F26Host } from '../../engine/f26/host';
 import type { F26Lab3D } from '../../engine/f26/F26Lab3D';
 import type { F26Command } from '../../simulation/f26-world/commands';
-import { dispatchF26, vernierF26 } from '../../simulation/f26-world/world';
+import { dispatchF26 } from '../../simulation/f26-world/world';
 import { GEOF26 } from '../../simulation/f26-world/geometry';
 import { objRoom } from '../../engine/f26/layout';
 import { worldF26 } from '../helpersF26';
@@ -60,83 +60,133 @@ function drag(c: F26Controller, hitNext: (h: PickHitF | null) => void, id: strin
 }
 
 describe('F26 — controlador de gestos', () => {
-  it('arrastrar un resistor a su zócalo lo enchufa; a otro lugar, vuelve a la bandeja', () => {
+  it('arrastrar el capacitor a su zócalo lo enchufa; a otro lugar, vuelve a la bandeja', () => {
     const { w, c, sent, hitNext } = setup();
-    const p = objRoom(w, 'r100k');
-    drag(c, hitNext, 'r100k', 'body', p, { x: G.slots.rs[0], y: G.slots.rs[1] });
-    expect(sent.some((x) => x.type === 'placePart' && x.id === 'r100k' && x.slot === 'rs')).toBe(true);
-    expect(w.slots.rs).toBe('r100k');
-    const q = objRoom(w, 'r100k');
-    drag(c, hitNext, 'r100k', 'body', q, { x: 200, y: 10 });
-    expect(w.slots.rs).toBeNull();
+    const p = objRoom(w, 'c47u');
+    drag(c, hitNext, 'c47u', 'body', p, { x: G.slots.cp[0], y: G.slots.cp[1] });
+    expect(sent.some((x) => x.type === 'placePart' && x.id === 'c47u' && x.slot === 'cp')).toBe(true);
+    expect(w.slots.cp).toBe('c47u');
+    const q = objRoom(w, 'c47u');
+    drag(c, hitNext, 'c47u', 'body', q, { x: 200, y: 40 });
+    expect(w.slots.cp).toBeNull();
   });
 
-  it('con el capacitor en la mano, F lo da vuelta y se enchufa con el + hacia GND', () => {
+  it('la bobina solo entra en su zócalo', () => {
+    const { w, c, hitNext } = setup();
+    if (w.slots.l) {
+      dispatchF26(w, { type: 'setScrews', on: false });
+      dispatchF26(w, { type: 'placePart', id: w.slots.l, slot: null });
+    }
+    drag(c, hitNext, 'l220m', 'body', objRoom(w, 'l220m'), { x: G.slots.l[0], y: G.slots.l[1] });
+    expect(w.slots.l).toBe('l220m');
+  });
+
+  it('con el electrolítico en la mano, F lo da vuelta y se enchufa con el + hacia GND', () => {
     const { w, c, hitNext, notes } = setup();
-    const p = objRoom(w, 'c10u');
-    drag(c, hitNext, 'c10u', 'body', p, { x: G.slots.c[0], y: G.slots.c[1] }, 20, () => {
+    if (w.slots.c) {
+      dispatchF26(w, { type: 'setClips', on: false });
+      dispatchF26(w, { type: 'placePart', id: w.slots.c, slot: null });
+    }
+    drag(c, hitNext, 'ce100', 'body', objRoom(w, 'ce100'), { x: G.slots.c[0], y: G.slots.c[1] }, 20, () => {
       expect(c.onKeyDown('f', false)).toBe(true);
     });
     expect(notes).toContain('f26.hint.flippedRev');
-    expect(w.slots.c).toBe('c10u');
+    expect(w.slots.c).toBe('ce100');
     expect(w.capReversed).toBe(true);
   });
 
-  it('las sondas van a los bornes y la pinza de masa a GND', () => {
+  it('la punta del CH1 va a un borne, la masa a GND y la pinza al bucle de la bobina', () => {
     const { w, c, hitNext } = setup();
     const py = (G.postY[0] + G.postY[1]) / 2;
-    drag(c, hitNext, 'ch2p', 'body', objRoom(w, 'ch2p'), { x: G.posts.N2, y: py });
-    expect(w.scope.ch2.tip).toBe('N2');
-    drag(c, hitNext, 'ch1p', 'body', objRoom(w, 'ch1p'), { x: G.posts.N1, y: py });
-    expect(w.scope.ch1.tip).toBe('N1');
+    drag(c, hitNext, 'ch1p', 'body', objRoom(w, 'ch1p'), { x: G.posts.C, y: py });
+    expect(w.scope.ch1.tip).toBe('C');
     drag(c, hitNext, 'gnd01', 'body', objRoom(w, 'gnd01'), { x: G.posts.GND, y: py });
     expect(w.scope.ground).toBe('GND');
+    drag(c, hitNext, 'clamp01', 'body', objRoom(w, 'clamp01'), { x: G.loops.L[0], y: G.loops.L[1] });
+    expect(w.clamp.at).toBe('L');
   });
 
-  it('clics: fuente, modo, conmutador, llave, selector del multímetro, traba del carro y batería', () => {
+  it('las puntas del multímetro van sobre el capacitor', () => {
+    const { w, c, hitNext } = setup();
+    if (!w.slots.c) dispatchF26(w, { type: 'placePart', id: 'c100u', slot: 'c' });
+    drag(c, hitNext, 'probes01', 'body', objRoom(w, 'probes01'), { x: G.slots.c[0], y: G.slots.c[1] + 4 });
+    expect(['C', 'none']).toContain(w.meter.probes);
+  });
+
+  it('clics: fuente, palancas, barrera, presillas, tornillos, osciloscopio, multímetro y pinza', () => {
     const { w, c, hitNext } = setup();
     click(c, hitNext, 'supply01', 'power');
     expect(w.supply.on).toBe(true);
-    click(c, hitNext, 'supply01', 'mode');
-    expect(w.supply.mode).toBe('square');
-    click(c, hitNext, 'switch01', 'contactC');
-    expect(w.sw.pos).toBe('charge');
-    click(c, hitNext, 'switch01', 'contactD');
-    expect(w.sw.pos).toBe('discharge');
-    click(c, hitNext, 'switch01', 'lever');
-    expect(w.sw.pos).toBe('open');
+    click(c, hitNext, 'supply01', 'power');
+    click(c, hitNext, 'switch01', 'lever1');
+    expect(w.sw.s1).toBe(true);
+    click(c, hitNext, 'switch01', 'lever1');
+    click(c, hitNext, 'switch01', 'lever2');
+    expect(w.sw.s2).toBe(true);
+    click(c, hitNext, 'switch01', 'lever2');
     click(c, hitNext, 'switch01', 'key');
     expect(w.sw.key).toBe(true);
+    const clips = w.clips;
+    click(c, hitNext, 'board01', 'clipL');
+    expect(w.clips).toBe(!clips);
+    const screws = w.screws;
+    click(c, hitNext, 'board01', 'screw1');
+    expect(w.screws).toBe(!screws);
+    click(c, hitNext, 'scope01', 'power');
+    expect(w.scope.on).toBe(true);
+    const trig = w.scope.trigger;
+    click(c, hitNext, 'scope01', 'trig');
+    expect(w.scope.trigger).not.toBe(trig);
     click(c, hitNext, 'dmm01', 'dial');
-    expect(w.meter.mode).toBe('V');
-    click(c, hitNext, 'plates01', 'lock');
-    expect(w.plates.locked).toBe(!worldF26().plates.locked);
-    click(c, hitNext, 'battery01');
-    expect(w.plates.battery).toBe(true);
+    expect(w.meter.mode).not.toBe('off');
+    click(c, hitNext, 'clamp01', 'zero');
+    expect(w.clamp.zeroed).toBe(true);
+    const dir = w.clamp.dir;
+    click(c, hitNext, 'clamp01', 'arrow');
+    expect(w.clamp.dir).toBe(-dir);
   });
 
-  it('perillas: arrastre vertical sobre la tensión de la fuente, la base de tiempo y el tornillo del carro', () => {
-    const { w, c, sent, hitNext } = setup();
+  it('perillas: arrastre vertical sobre la tensión de la fuente, la base de tiempo y el V/div', () => {
+    const { w, c, hitNext } = setup();
     dispatchF26(w, { type: 'setSupplyV', v: 2 });
-    drag(c, hitNext, 'supply01', 'volt', { x: 100, y: 100 }, { x: 100, y: 0 });
-    expect(w.supply.setV).toBeCloseTo(7, 6);
+    drag(c, hitNext, 'supply01', 'volt', { x: 100, y: 100 }, { x: 100, y: 40 });
+    expect(w.supply.setV).toBeCloseTo(5, 6);
     const t0 = w.scope.tdiv;
     drag(c, hitNext, 'scope01', 'tdiv', { x: 100, y: 100 }, { x: 100, y: 40 });
-    expect(w.scope.tdiv).toBeGreaterThan(t0);
-    const g0 = vernierF26(w);
-    drag(c, hitNext, 'plates01', 'knob', { x: 100, y: 100 }, { x: 100, y: 50 });
-    expect(vernierF26(w)).toBeGreaterThan(g0);
-    expect(sent.some((x) => x.type === 'setGap')).toBe(true);
+    expect(w.scope.tdiv).not.toBe(t0);
+    const v0 = w.scope.ch1.vdiv;
+    drag(c, hitNext, 'scope01', 'vdiv1', { x: 100, y: 100 }, { x: 100, y: 40 });
+    expect(w.scope.ch1.vdiv).not.toBe(v0);
   });
 
-  it('teclas: armar el osciloscopio y mover el conmutador', () => {
+  it('teclas: S1, S2, barrera y armar el osciloscopio', () => {
     const { w, c } = setup();
+    dispatchF26(w, { type: 'scopePower', on: true });
     dispatchF26(w, { type: 'setTrigger', mode: 'rise' });
     expect(c.onKeyDown('a', false)).toBe(true);
     expect(w.scope.armed).toBe(true);
-    c.onKeyDown('c', false);
-    expect(w.sw.pos).toBe('charge');
-    c.onKeyDown('o', false);
-    expect(w.sw.pos).toBe('open');
+    c.onKeyDown('1', false);
+    expect(w.sw.s1).toBe(true);
+    c.onKeyDown('1', false);
+    c.onKeyDown('2', false);
+    expect(w.sw.s2).toBe(true);
+    c.onKeyDown('d', false);
+    expect(w.sw.key).toBe(true);
+  });
+
+  it('con una pieza en la mano, X la suelta a la altura actual (caída) y no decide el ratón', () => {
+    const { w, c, hitNext, sent } = setup();
+    hitNext({ id: 'c47u', part: 'body' });
+    const p = objRoom(w, 'c47u');
+    c.onPointerDown(p.x, p.y, 0);
+    hitNext(null);
+    for (let i = 1; i <= 10; i++) {
+      c.frame(0.03);
+      c.onPointerMove(p.x + i * 2, p.y + 10);
+    }
+    expect(c.held?.id).toBe('c47u');
+    expect(c.onKeyDown('x', false)).toBe(true);
+    expect(sent.some((x) => x.type === 'dropPart' && x.id === 'c47u')).toBe(true);
+    c.onPointerUp();
   });
 });

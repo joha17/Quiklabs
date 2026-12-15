@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { useF26 } from './store';
 import { downloadJson } from '../persistence';
 import { newSeed } from '../../simulation/core/rng';
-import { expectedCalcF26 } from '../../practices/practice-f26/expected-results';
+import { expectedCalcF26, rdF26 } from '../../practices/practice-f26/expected-results';
+import { f0LC } from '../../simulation/models/f26/equations';
 import { notebookIssuesF26 } from '../../practices/practice-f26/rubric';
 import { SIMULATED_ERRORS_F26, errKeyF26 } from '../../practices/practice-f26/error-scenarios';
 
@@ -25,17 +26,14 @@ export function ReviewScreenF26({ onBack }: { onBack: () => void }) {
   const feedback = ev.components.flatMap((c) => c.items.filter((i) => i.feedbackKey && i.ok !== true).map((i) => ({ comp: c.id, key: i.feedbackKey!, params: i.params })));
   const issues = notebookIssuesF26(w, nb);
   const ec = expectedCalcF26(w, nb);
-  // Verdad del motor: τ del circuito de cada registro, R·C verdaderos y C verdadera de las placas al leer.
-  const runs = w.runOrder.map((i) => w.runs[i]).filter(Boolean);
-  const chargeRun = runs.find((r) => r.setup.switchPos === 'charge' && r.setup.supplyMode === 'dc');
-  const tauTrue = chargeRun?.setup.trueTau ?? NaN;
-  const disRun = runs.find((r) => r.setup.switchPos === 'discharge');
-  const rcTrue = disRun ? disRun.setup.trueR * disRun.setup.trueC : NaN;
-  const reads = w.readingOrder.map((id) => w.readings[id]);
-  const airQ = reads.find((r) => r.kind === 'charge' && r.setup?.battery && (r.setup?.slabF ?? 0) < 0.02);
-  const slabQ = reads.find((r) => r.kind === 'charge' && r.setup?.battery && (r.setup?.slabF ?? 0) > 0.98);
-  const cAirTrue = (airQ?.setup?.trueCp ?? NaN) * 1e12;
-  const erTrue = slabQ && airQ ? (slabQ.setup?.trueCp ?? NaN) / (airQ.setup?.trueCp ?? NaN) : NaN;
+  // Verdad del motor: L, C y R verdaderas del registro del primer ensayo y su frecuencia amortiguada.
+  const p1 = rdF26(w, nb.trials[0]?.periodId ?? null);
+  const run1 = p1?.run !== undefined ? w.runs[p1.run] : undefined;
+  const su = run1?.setup;
+  const f0True = su ? f0LC(su.trueL, su.trueC) : NaN;
+  const fTrue = su?.trueF ?? NaN;
+  const U0True = su ? 0.5 * su.trueC * ec.V0 * ec.V0 : NaN;
+  const rTrue = su?.trueR ?? NaN;
   const committed = SIMULATED_ERRORS_F26.filter((x) => (w.evidence[x.evidenceKey] ?? 0) > 0 || issues.includes(`nb:${errKeyF26(x)}`));
   return (
     <main className="review">
@@ -93,11 +91,11 @@ export function ReviewScreenF26({ onBack }: { onBack: () => void }) {
             <table className="data">
               <thead><tr><th>{t('f26.review.qty')}</th><th>{t('f26.review.yours')}</th><th>{t('f26.review.engine')}</th></tr></thead>
               <tbody>
-                <tr><td>{t('f26.review.tau')}</td><td>{f(ec.tau, 3)} ± {f(ec.uTau, 3)} s</td><td>{f(tauTrue, 3)} s</td></tr>
-                <tr><td>{t('f26.review.rc')}</td><td>{f(ec.rc, 3)} s</td><td>{f(rcTrue, 3)} s</td></tr>
-                <tr><td>{t('f26.review.cAir')}</td><td>{f(ec.cAir, 2)} ± {f(ec.uCAir, 2)} pF</td><td>{f(cAirTrue, 2)} pF</td></tr>
-                <tr><td>{t('f26.review.cAirPred')}</td><td>{f(ec.cAirPred, 2)} ± {f(ec.uCAirPred, 2)} pF</td><td>{f(cAirTrue, 2)} pF</td></tr>
-                <tr><td>{t('f26.review.er')}</td><td>{f(ec.er, 3)} ± {f(ec.uEr, 3)}</td><td>{f(erTrue, 3)} ({t('f26.review.erSlab', { er: f(w.params.plates.er, 2) })})</td></tr>
+                <tr><td>{t('f26.review.f0')}</td><td>{f(ec.f0pred, 2)} ± {f(ec.uF0pred, 2)} Hz</td><td>{f(f0True, 2)} Hz</td></tr>
+                <tr><td>{t('f26.review.fMeas')}</td><td>{f(ec.fMeas, 2)} ± {f(ec.uFMeas, 2)} Hz</td><td>{f(fTrue, 2)} Hz</td></tr>
+                <tr><td>{t('f26.review.U0')}</td><td>{f(ec.U0 * 1000, 3)} ± {f(ec.uU0 * 1000, 3)} mJ</td><td>{f(U0True * 1000, 3)} mJ</td></tr>
+                <tr><td>{t('f26.review.ULq')}</td><td>{f(ec.ULq * 1000, 3)} mJ</td><td>—</td></tr>
+                <tr><td>{t('f26.review.Reff')}</td><td>{f(ec.Reff, 2)} ± {f(ec.uReff, 2)} Ω</td><td>{f(rTrue, 2)} Ω</td></tr>
               </tbody>
             </table>
           </div>

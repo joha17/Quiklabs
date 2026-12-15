@@ -1,7 +1,6 @@
 /**
- * Cámara orbital de F26: vistas por estación (A–F), transición suave, zoom a objeto y «vista de lectura» normal a
- * cada escala: el dial del émbolo de frente y a su altura, y de frente las pantallas del registrador y de la botonera
- * del motor (sin paralaje).
+ * Cámara orbital de F26: vistas por estación (A–F), transición suave, zoom a objeto y «vista de lectura» de frente a
+ * cada pantalla: osciloscopio, multímetro LCR y fuente (sin paralaje).
  */
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -23,8 +22,7 @@ interface Tween {
 }
 
 const OBJ_H: Record<string, number> = {
-  supply: 20, scope: 26, board: 4, switch: 8, resistor: 4, capacitor: 6, jumper: 2, multimeter: 9, probes: 3, scopeProbe: 4, groundClip: 4, plates: 14, slab: 12,
-  battery: 8, electrometer: 14, refcap: 3, feeler: 2,
+  supply: 20, scope: 26, board: 4, switch: 8, capacitor: 6, inductor: 8, multimeter: 9, probes: 3, scopeProbe: 4, groundClip: 4, clamp: 4,
 };
 
 /** Mantiene la cámara dentro de la sala y sobre la mesada (delante de ella puede bajar hasta 12 cm del suelo). */
@@ -89,7 +87,7 @@ export function CameraRigF26() {
         const w = lab.runtime.world;
         const e = eyePoint(w, target);
         // Regla y pantallas: de frente y con el ojo en la normal de la escala (sin paralaje).
-        front(e.x, e.y, e.z, target === 'vernier' ? 16 : target === 'scope01' ? 70 : 30);
+        front(e.x, e.y, e.z, target === 'scope01' ? 70 : 32);
       },
       orbit: (dAz, dPol) => {
         const c = controls.current;

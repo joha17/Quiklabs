@@ -39,7 +39,7 @@ export const DEFAULT_F26_PARAMS: F26Params = {
     humHz: 60,
   },
   clamp: { sens: 1, offset: 0.012, delayS: 0 },
-  flybackI: 0.02,
+  flybackI: 0.005,
   touchV: 2,
   safeV: 0.5,
   dropCm: 3,

@@ -20,7 +20,7 @@ test('la demostración de F26 se reproduce completa y deja el puesto cerrado', a
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   await openPanel(page);
-  await page.getByRole('button', { name: /Entrar al laboratorio: Capacitancia/ }).click();
+  await page.getByRole('button', { name: /Entrar al laboratorio: Oscilaciones eléctricas/ }).click();
   await page.waitForFunction(() => !!(window as AnyState).__f26);
   await page.evaluate(() => (window as AnyState).__f26.getState().setSettings({ quality: 'MEDIUM' }));
   await page.getByRole('button', { name: /Ver demostración/ }).click();
@@ -50,15 +50,15 @@ test('la demostración de F26 se reproduce completa y deja el puesto cerrado', a
   expect(errs).toEqual([]);
   const readings = Object.values(w.readings) as AnyState[];
   const count = (k: string) => readings.filter((r) => r.kind === k).length;
-  const kinds = ['ohm', 'volt', 'trace', 'crossing', 'gap', 'charge', 'potential'];
+  const kinds = ['cap', 'ind', 'ohm', 'volt', 'period', 'peak', 'trace'];
   console.log(`· lecturas: ${kinds.map((k) => `${k} ${count(k)}`).join(' · ')}`);
-  expect(count('ohm')).toBeGreaterThanOrEqual(2);
-  expect(count('volt')).toBeGreaterThanOrEqual(1);
-  expect(count('trace')).toBeGreaterThanOrEqual(9);
-  expect(count('crossing')).toBeGreaterThanOrEqual(4);
-  expect(count('gap')).toBeGreaterThanOrEqual(1);
-  expect(count('charge')).toBeGreaterThanOrEqual(3);
-  expect(count('potential')).toBeGreaterThanOrEqual(3);
+  expect(count('cap')).toBeGreaterThanOrEqual(1);
+  expect(count('ind')).toBeGreaterThanOrEqual(1);
+  expect(count('ohm')).toBeGreaterThanOrEqual(1);
+  expect(count('volt')).toBeGreaterThanOrEqual(2);
+  expect(count('period')).toBeGreaterThanOrEqual(3);
+  expect(count('peak')).toBeGreaterThanOrEqual(8);
+  expect(count('trace')).toBeGreaterThanOrEqual(2);
   // Ninguna lectura de la demostración lleva banderas de calidad.
   const flagged = readings.filter((r) => r.valid === false || r.qualityFlags.length > 0);
   expect(flagged.map((r) => `${r.id}:${r.qualityFlags.join('+')}`), 'lecturas válidas y sin banderas').toEqual([]);

@@ -18,8 +18,8 @@ export interface F26Host {
   onLens?(target: F26Lens | null): void;
 }
 
-/** Lo que se amplía: la pantalla del osciloscopio, la del multímetro, la del electrómetro o la escala del vernier. */
-export type F26Lens = 'scope01' | 'dmm01' | 'elec01' | 'vernier';
+/** Lo que se amplía: la pantalla del osciloscopio, la del multímetro o la vista de análisis de energía (estación E). */
+export type F26Lens = 'scope01' | 'dmm01' | 'energy';
 
 /** Los sonidos de F26 son los del sintetizador común. */
 export type F26Sound = ReactionSound;

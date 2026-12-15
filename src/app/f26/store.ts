@@ -35,7 +35,7 @@ export interface F26Settings {
   volume: number;
   showNames: boolean;
   quality: QualitySetting;
-  /** Opción docente: cuerda casi ideal y c lineal en T (curricular) o pérdidas, tolerancias y sensores reales (realista). */
+  /** Opción docente: componentes nominales e instrumentos ideales (curricular) o tolerancias, fugas, ruido y offsets (realista). */
   scientificMode: 'CURRICULAR' | 'REALISTIC';
   /** Lente de lectura abierta (instrumento cuya escala se amplía). */
   lens: string | null;
@@ -58,7 +58,7 @@ export interface F26DemoUi {
   speed: number;
 }
 
-const F26_DEMO_SEED = 20261124;
+const F26_DEMO_SEED = 20261202;
 
 export type F26Modal = null | { kind: 'ppe' } | { kind: 'submit' } | { kind: 'settings' } | { kind: 'help' } | { kind: 'restored' };
 
@@ -225,7 +225,7 @@ export const useF26 = create<F26State>()((set, get) => ({
 
   resume(saved) {
     const w = saved.world;
-    // Al restaurar: vibrador y calefactor apagados, cuerda quieta, registro cerrado, nada en la mano. El tiempo no avanzó.
+    // Al restaurar: fuente apagada, S1 y S2 abiertos, registro cerrado, nada en la mano. El tiempo no avanzó.
     sanitizeOnResumeF26(w);
     const rt = new F26Runtime(w, saved.attemptId, saved.actions);
     rt.tape = TapeRecorder.resume('f26', saved.attemptId, w.tick, saved);
