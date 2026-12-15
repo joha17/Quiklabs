@@ -101,7 +101,7 @@ export function CameraRigF21() {
           return;
         }
         // Pantallas: de frente y con el ojo en la normal (sin paralaje).
-        front(e.x, e.y, e.z, target === 'frame01' || target === 'thermo01' ? 18 : 28);
+        front(e.x, e.y, e.z, target === 'thermo01' ? 18 : target === 'frame01' ? 34 : 28);
       },
       orbit: (dAz, dPol) => {
         const c = controls.current;
