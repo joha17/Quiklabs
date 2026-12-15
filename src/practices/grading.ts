@@ -262,6 +262,46 @@ import type { F15Notebook } from './practice-f15/notebook';
 import type { F15World } from '../simulation/f15-world/types';
 import { dispatchF15, stepF15World } from '../simulation/f15-world/world';
 import { conservedTotalsF15 } from '../simulation/f15-world/conservation';
+import { newPracticeF16World, type PracticeF16Options } from './practice-f16';
+import { f16StageEvidence } from './practice-f16/evidence';
+import { evaluateF16 } from './practice-f16/rubric';
+import { sanitizeOnResumeF16 } from './practice-f16/resume';
+import type { F16Notebook } from './practice-f16/notebook';
+import type { F16World } from '../simulation/f16-world/types';
+import { dispatchF16, stepF16World } from '../simulation/f16-world/world';
+import { conservedTotalsF16 } from '../simulation/f16-world/conservation';
+import { newPracticeF17World, type PracticeF17Options } from './practice-f17';
+import { f17StageEvidence } from './practice-f17/evidence';
+import { evaluateF17 } from './practice-f17/rubric';
+import { sanitizeOnResumeF17 } from './practice-f17/resume';
+import type { F17Notebook } from './practice-f17/notebook';
+import type { F17World } from '../simulation/f17-world/types';
+import { dispatchF17, stepF17World } from '../simulation/f17-world/world';
+import { conservedTotalsF17 } from '../simulation/f17-world/conservation';
+import { newPracticeF18World, type PracticeF18Options } from './practice-f18';
+import { f18StageEvidence } from './practice-f18/evidence';
+import { evaluateF18 } from './practice-f18/rubric';
+import { sanitizeOnResumeF18 } from './practice-f18/resume';
+import type { F18Notebook } from './practice-f18/notebook';
+import type { F18World } from '../simulation/f18-world/types';
+import { dispatchF18, stepF18World } from '../simulation/f18-world/world';
+import { conservedTotalsF18 } from '../simulation/f18-world/conservation';
+import { newPracticeF19World, type PracticeF19Options } from './practice-f19';
+import { f19StageEvidence } from './practice-f19/evidence';
+import { evaluateF19 } from './practice-f19/rubric';
+import { sanitizeOnResumeF19 } from './practice-f19/resume';
+import type { F19Notebook } from './practice-f19/notebook';
+import type { F19World } from '../simulation/f19-world/types';
+import { dispatchF19, stepF19World } from '../simulation/f19-world/world';
+import { conservedTotalsF19 } from '../simulation/f19-world/conservation';
+import { newPracticeF20World, type PracticeF20Options } from './practice-f20';
+import { f20StageEvidence } from './practice-f20/evidence';
+import { evaluateF20 } from './practice-f20/rubric';
+import { sanitizeOnResumeF20 } from './practice-f20/resume';
+import type { F20Notebook } from './practice-f20/notebook';
+import type { F20World } from '../simulation/f20-world/types';
+import { dispatchF20, stepF20World } from '../simulation/f20-world/world';
+import { conservedTotalsF20 } from '../simulation/f20-world/conservation';
 import { newPracticeF21World, type PracticeF21Options } from './practice-f21';
 import { f21StageEvidence } from './practice-f21/evidence';
 import { evaluateF21 } from './practice-f21/rubric';
@@ -732,6 +772,65 @@ export const ADAPTERS: Record<GradedLab, Adapter> = {
     fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F15World).scenarios, initialTotals: (w as F15World).initialTotals }),
     conserved: (w) => conservedTotalsF15(w as F15World),
     mode: (o) => opt<PracticeF15Options>(o).mode,
+  },  f16: {
+    create: (o) => newPracticeF16World(opt<PracticeF16Options>(o)),
+    dispatch: (w, c) => void dispatchF16(w as F16World, c as never),
+    step: (w) => stepF16World(w as F16World),
+    sanitize: (w) => sanitizeOnResumeF16(w as F16World),
+    latch: (w, nb) => void f16StageEvidence(w as F16World, nb as F16Notebook),
+    evaluate: (w, s) => evaluateF16(w as F16World, s.notebook as F16Notebook),
+    // Lo inmutable del intento: semilla, parámetros (bloques, vaso, baño, sondas, barras, fuente) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F16World).scenarios, initialTotals: (w as F16World).initialTotals }),
+    conserved: (w) => conservedTotalsF16(w as F16World),
+    mode: (o) => opt<PracticeF16Options>(o).mode,
+  },
+  f17: {
+    create: (o) => newPracticeF17World(opt<PracticeF17Options>(o)),
+    dispatch: (w, c) => void dispatchF17(w as F17World, c as never),
+    step: (w) => stepF17World(w as F17World),
+    sanitize: (w) => sanitizeOnResumeF17(w as F17World),
+    latch: (w, nb) => void f17StageEvidence(w as F17World, nb as F17Notebook),
+    evaluate: (w, s) => evaluateF17(w as F17World, s.notebook as F17Notebook),
+    // Lo inmutable del intento: semilla, parámetros (cargas, sensores, papel) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F17World).scenarios, initialTotals: (w as F17World).initialTotals }),
+    conserved: (w) => conservedTotalsF17(w as F17World),
+    mode: (o) => opt<PracticeF17Options>(o).mode,
+  },
+  f18: {
+    create: (o) => newPracticeF18World(opt<PracticeF18Options>(o)),
+    dispatch: (w, c) => void dispatchF18(w as F18World, c as never),
+    step: (w) => stepF18World(w as F18World),
+    sanitize: (w) => sanitizeOnResumeF18(w as F18World),
+    latch: (w, nb) => void f18StageEvidence(w as F18World, nb as F18Notebook),
+    evaluate: (w, s) => evaluateF18(w as F18World, s.notebook as F18Notebook),
+    // Lo inmutable del intento: semilla, parámetros (componentes, instrumentos, placas) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F18World).scenarios, initialTotals: (w as F18World).initialTotals }),
+    conserved: (w) => conservedTotalsF18(w as F18World),
+    mode: (o) => opt<PracticeF18Options>(o).mode,
+  },
+  f19: {
+    create: (o) => newPracticeF19World(opt<PracticeF19Options>(o)),
+    dispatch: (w, c) => void dispatchF19(w as F19World, c as never),
+    step: (w) => stepF19World(w as F19World),
+    sanitize: (w) => sanitizeOnResumeF19(w as F19World),
+    latch: (w, nb) => void f19StageEvidence(w as F19World, nb as F19Notebook),
+    evaluate: (w, s) => evaluateF19(w as F19World, s.notebook as F19Notebook),
+    // Lo inmutable del intento: semilla, parámetros (componentes, fuente, multímetros, termopar) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F19World).scenarios, initialTotals: (w as F19World).initialTotals }),
+    conserved: (w) => conservedTotalsF19(w as F19World),
+    mode: (o) => opt<PracticeF19Options>(o).mode,
+  },
+  f20: {
+    create: (o) => newPracticeF20World(opt<PracticeF20Options>(o)),
+    dispatch: (w, c) => void dispatchF20(w as F20World, c as never),
+    step: (w) => stepF20World(w as F20World),
+    sanitize: (w) => sanitizeOnResumeF20(w as F20World),
+    latch: (w, nb) => void f20StageEvidence(w as F20World, nb as F20Notebook),
+    evaluate: (w, s) => evaluateF20(w as F20World, s.notebook as F20Notebook),
+    // Lo inmutable del intento: semilla, parámetros (cuerdas, sensores, tubo, diapasones) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F20World).scenarios, initialTotals: (w as F20World).initialTotals }),
+    conserved: (w) => conservedTotalsF20(w as F20World),
+    mode: (o) => opt<PracticeF20Options>(o).mode,
   },
   f21: {
     create: (o) => newPracticeF21World(opt<PracticeF21Options>(o)),
