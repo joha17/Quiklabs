@@ -440,6 +440,10 @@ export function createObjVisualF(o: F19Object, w0: FrameCtxF['world'], q: Qualit
       body.add(fil);
       const light = new THREE.PointLight(0xffd9a0, 0, 40, 2);
       group.add(light);
+      // Halo del filamento: una esfera aditiva dentro de la ampolla, tan brillante como la temperatura del filamento.
+      const coreMat = own(new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const core = new THREE.Mesh(sphGeo, coreMat);
+      body.add(core);
       ringR = 3;
       update = (ctx, _ob, at) => {
         const b = at(id, 'bulb');
@@ -454,6 +458,11 @@ export function createObjVisualF(o: F19Object, w0: FrameCtxF['world'], q: Qualit
         filMat.emissiveIntensity = 1 + 3 * k;
         light.intensity = k * k * 600;
         light.position.copy(S3(cx, cy, cz));
+        const rr = Math.max(0.05, ((b[1] - b[0]) / 2) * (0.35 + 0.45 * k));
+        fitSphere(core, [cx - rr, cx + rr, cy - rr, cy + rr, cz - rr, cz + rr]);
+        coreMat.opacity = Math.min(0.95, k * 1.2);
+        coreMat.color.setRGB(1, 0.55 + 0.4 * k, 0.2 + 0.6 * k * k);
+        core.visible = k > 0.01;
       };
       break;
     }

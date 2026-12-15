@@ -572,6 +572,7 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F19-6.** La segunda curva va de 1,5 a 3,5 V (no desde 1 V): con el amperímetro no ideal del escenario S07, 1 V deja menos de 0,8 V sobre el resistor de 50 Ω y la lectura en 20 V sería «rango grueso» (E08). El escenario S07 multiplica las derivaciones por 5 (con ×20 la lámpara no salía del rango grueso).
 - **F19-7.** La ruta espera 90 s a 5 V antes de leer el termopar: con el escenario S08 (R_th ×2, τ ≈ 20 s) 40 s dejaban la lectura sin estabilizar.
 - **F19-8.** El modo curricular deja los resistores en su valor rotulado y sin α, los multímetros sin error de escala ni cero y sin ruido; las resistencias de las puntas, la derivación y los cables siguen (por eso el voltímetro lee unos mV menos que la fuente, que es el error E07).
+- **F19-9.** Encender la lámpara fría directamente a 6 V con el amperímetro en mA funde su fusible: el filamento frío (≈ 3 Ω) deja pasar la corriente de arranque hasta el límite de 0,5 A, por encima de los 0,4 A del fusible. No es un error del catálogo sino física del montaje; la ruta sube la lámpara desde 1,5 V. El filamento se dibuja con un halo cuyo brillo sigue su temperatura.
 
 ## Agente al azar en todas las prácticas
 
