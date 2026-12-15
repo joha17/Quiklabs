@@ -562,6 +562,17 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F15-7.** El calefactor trabaja entre 10 y 40 °C; la ruta calienta 8 °C sobre la sala y espera 6 constantes de tiempo antes de la segunda fila.
 - **F15-8.** El tubo va en y = 46 cm: más atrás, la manga calefactora atravesaba el lateral de la campana de la sala. El generador y el registrador son altos (26 y 28 cm) para que sus pantallas y botones se vean por encima del riel de los sensores. La manga es opaca, como una real: el micrófono se ve fuera de ella.
 
+## F19 · Corriente, resistencia y ley de Ohm
+
+- **F19-1.** El identificador es `f19` (la especificación lo llama F209), como en F04–F15. Montaje original sobre la mesada: la fuente a la izquierda, la bandeja de componentes delante, la protoboard al centro, el termopar a su derecha y detrás los dos multímetros y el patrón de 1 V.
+- **F19-2.** El circuito se resuelve por análisis nodal modificado con todas las resistencias reales (contactos, cables, puntas, derivaciones, voltímetro) y gmin = 1 nS: una punta al aire lee OL y una red flotante no da NaN. La fuente pasa sola de tensión constante a corriente constante al llegar a su límite: el amperímetro en paralelo se ve como CC y fusible fundido, no como un mensaje.
+- **F19-3.** Protoboard de 24 columnas con paso de 1,5 cm (unas seis veces el real de 2,54 mm) para que los agujeros se puedan apuntar con el ratón; los componentes tienen las patas a cuatro columnas (6 cm) y la ruta los inserta en c8–c12.
+- **F19-4.** Lámpara: R₂₀ = 3,1716 Ω para que a 6 V dé 0,15 A (40 Ω) con el filamento a 2600 °C y α = 0,0045 1/K; la radiación se calibra con ese punto. La capacidad térmica del filamento es 1·10⁻⁴ J/K: con 4·10⁻⁴ las lecturas a 1,5 y 2 V seguían en transitorio tras 3 s de espera.
+- **F19-5.** «Componente caliente» al tacto es por encima de 70 °C (no 60): el resistor de 100 Ω realista a 5 V llega a unos 58 °C y tiene que poder cambiarse; el cierre exige todo por debajo de 45 °C.
+- **F19-6.** La segunda curva va de 1,5 a 3,5 V (no desde 1 V): con el amperímetro no ideal del escenario S07, 1 V deja menos de 0,8 V sobre el resistor de 50 Ω y la lectura en 20 V sería «rango grueso» (E08). El escenario S07 multiplica las derivaciones por 5 (con ×20 la lámpara no salía del rango grueso).
+- **F19-7.** La ruta espera 90 s a 5 V antes de leer el termopar: con el escenario S08 (R_th ×2, τ ≈ 20 s) 40 s dejaban la lectura sin estabilizar.
+- **F19-8.** El modo curricular deja los resistores en su valor rotulado y sin α, los multímetros sin error de escala ni cero y sin ruido; las resistencias de las puntas, la derivación y los cables siguen (por eso el voltímetro lee unos mV menos que la fuente, que es el error E07).
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:

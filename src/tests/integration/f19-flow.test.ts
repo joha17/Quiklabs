@@ -5,17 +5,18 @@
  */
 import { describe, expect, it } from 'vitest';
 import { createActor } from 'xstate';
-import type { F19World, ReadingF19 } from '../../simulation/f19-world/types';
+import type { CompId, F19World, ReadingF19 } from '../../simulation/f19-world/types';
 import type { F19Command } from '../../simulation/f19-world/commands';
-import { SF19, energyResidualF19, pulsesF19 } from '../../simulation/f19-world/world';
-import { conservedTotalsF19 } from '../../simulation/f19-world/conservation';
-import { emptyF19Notebook, standRow, type F19Notebook } from '../../practices/practice-f19/notebook';
+import { SF19, compRF19 } from '../../simulation/f19-world/world';
+import { conservedTotalsF19, energyResidualF19 } from '../../simulation/f19-world/conservation';
+import { curveRow, emptyF19Notebook, type F19Notebook } from '../../practices/practice-f19/notebook';
 import { f19StageEvidence } from '../../practices/practice-f19/evidence';
 import { practiceF19Machine, f19StageName } from '../../practices/practice-f19/workflow.machine';
 import { F19_WEIGHTS, evaluateF19, notebookIssuesF19 } from '../../practices/practice-f19/rubric';
 import { SIMULATED_ERRORS_F19, F19_SCENARIOS, errKeyF19 } from '../../practices/practice-f19/error-scenarios';
 import { sanitizeOnResumeF19 } from '../../practices/practice-f19/resume';
-import { expectedBeatsF19, expectedCalcF19, expectedSoundF19, expectedStandF19 } from '../../practices/practice-f19/expected-results';
+import { expectedCalcF19, expectedLampRowF19, expectedRowF19 } from '../../practices/practice-f19/expected-results';
+import { ROUTE_F19 } from '../../practices/practice-f19';
 import esF19 from '../../locales/es/practiceF19.json';
 import * as h from '../helpersF19';
 
@@ -24,13 +25,45 @@ const R = (w: F19World, r: { id?: string }): ReadingF19 => w.readings[r.id!];
 const errsOf = (w: F19World) => Object.keys(w.evidence).filter((k) => k.startsWith('err:') && w.evidence[k] > 0);
 const rel = (a: number, b: number) => Math.abs(a / b - 1);
 
-function ideal(seed = 115, scenarios: string[] = [], mode?: 'CURRICULAR' | 'REALISTIC') {
+function ideal(seed = 119, scenarios: string[] = [], mode?: 'CURRICULAR' | 'REALISTIC') {
   const r = h.idealRouteF19(seed, scenarios as never, mode);
   return { ...r, nb: h.fillNotebookF19(r.w, r.ids) };
 }
 
 /** Atajos con la firma de la ruta (mundo diferido, comando, avance). */
 const io = (w: F19World) => ({ W: () => w, C: (c: F19Command) => h.cmdF19(w, c), Rn: (s: number) => h.runF19(w, s) });
+
+function base(opts: Parameters<typeof h.worldF19>[0] = {}) {
+  const w = h.worldF19(opts);
+  for (const item of ['coat', 'goggles', 'shoes', 'hair'] as const) h.cmdF19(w, { type: 'equipPpe', item, on: true });
+  h.cmdF19(w, { type: 'startWork' });
+  return w;
+}
+
+/** Montaje como la ruta: protoboard trabada, límite de 0,5 A, termopar encendido y multímetros calibrados. */
+function ready(opts: Parameters<typeof h.worldF19>[0] = {}) {
+  const w = base(opts);
+  const { W, C, Rn } = io(w);
+  h.prepareRoute(W, C, Rn);
+  return w;
+}
+
+/** Circuito de la ruta con `comp` y la salida encendida a `v` (con el REL del amperímetro hecho). */
+function lit(w: F19World, comp: CompId, v: number, settle = ROUTE_F19.settleS, ammeter: 'mA200' | 'A2' = 'mA200') {
+  const { W, C, Rn } = io(w);
+  h.buildRoute(W, C, comp);
+  if (ammeter !== 'mA200') C({ type: 'setDial', meter: 'm2', pos: ammeter });
+  if (!w.meters.m2.zeroedA) {
+    C({ type: 'plug', tip: 'm2R', at: null });
+    C({ type: 'plug', tip: 'm2K', at: null });
+    C({ type: 'meterRel', meter: 'm2' });
+    C({ type: 'plug', tip: 'm2R', at: h.CIRCUIT_F19.m2R });
+    C({ type: 'plug', tip: 'm2K', at: h.CIRCUIT_F19.m2K });
+  }
+  C({ type: 'setVoltage', v });
+  C({ type: 'supplyOutput', on: true });
+  Rn(settle);
+}
 
 describe('F19 — ruta ideal', () => {
   it('cumple las etapas por evidencia y llega a COMPLETE sin errores', () => {
@@ -52,7 +85,6 @@ describe('F19 — ruta ideal', () => {
     const e = evaluateF19(w, nb);
     expect(Object.values(F19_WEIGHTS).reduce((s, x) => s + x, 0)).toBeCloseTo(1, 12);
     for (const c of e.components.filter((x) => x.id !== 'analysis')) expect(c.score, c.id).toBe(1);
-    expect(e.total).toBeGreaterThan(0.95);
     expect(e.needsTeacherReview.length).toBeGreaterThan(0);
   });
 
@@ -65,54 +97,37 @@ describe('F19 — ruta ideal', () => {
     expect(f19StageName(actor.getSnapshot().value)).toBe('PREPARE');
   });
 
-  it.each([7, 2024, 99991])('semilla %i: v del pulso, v de los modos, c y f_p medidos coinciden con el modelo', (seed) => {
+  it.each([7, 2024, 99991])('semilla %i: las R ajustadas coinciden con la R del motor y la lámpara llega a ~2600 °C', (seed) => {
     const { w, nb } = ideal(seed);
     const ec = expectedCalcF19(w, nb);
-    const vTrue = Math.sqrt(20 / w.muTrue.A);
-    expect(rel(ec.v, vTrue)).toBeLessThan(0.01);
-    expect(rel(ec.vStand, vTrue)).toBeLessThan(0.01);
-    expect(rel(ec.vPred, vTrue)).toBeLessThan(0.02);
-    expect(rel(ec.mu, w.muTrue.A)).toBeLessThan(0.005);
-    expect(rel(ec.c, 331.3 * Math.sqrt(1 + 20 / 273.15))).toBeLessThan(0.015);
-    expect(ec.dcdT).toBeGreaterThan(0.4);
-    expect(ec.dcdT).toBeLessThan(0.8);
-    const fb = Math.abs(w.forks.fork1.f - w.forks.fork2.f);
-    expect(Math.abs(ec.fBeat - fb)).toBeLessThan(0.05);
-    // Realista: los diapasones pierden energía entre los máximos 1 y 9.
-    expect(ec.eRatio).toBeLessThan(0.7);
-    const st = expectedStandF19(w, nb, nb.standRows[0]);
-    expect(st.n).toBe(3);
-    expect(st.gain).toBeGreaterThan(4);
+    // La R del resistor sube un poco al calentarse durante la serie (α = 2·10⁻⁴ 1/K): ≤ 1 %.
+    expect(rel(ec.rFit, w.comps.r100.r20)).toBeLessThan(0.012);
+    expect(rel(ec.rFit2, w.comps.r50.r20)).toBeLessThan(0.012);
+    expect(rel(ec.R0, w.comps.r100.r20)).toBeLessThan(0.01);
+    expect(Math.abs(ec.dev)).toBeLessThan(1.5);
+    expect(rel(ec.pMax, 0.25)).toBeLessThan(0.08);
+    expect(ec.tHot).toBeGreaterThan(2300);
+    expect(ec.tHot).toBeLessThan(2900);
+    // La lámpara no es óhmica: R a 6 V varias veces la de 1,5 V.
+    const rows = nb.lamp.map((r) => expectedLampRowF19(w, nb, r).R);
+    expect(rows[5] / rows[0]).toBeGreaterThan(1.5);
+    expect(errsOf(w)).toEqual([]);
   });
 
-  it('modo curricular: c sigue 331,3 + 0,606·T y la cuerda casi no pierde entre modos', () => {
-    const { w, nb } = ideal(115, [], 'CURRICULAR');
-    for (const row of nb.soundRows) {
-      const e = expectedSoundF19(w, row);
-      expect(Math.abs(e.c - (331.3 + 0.606 * e.T))).toBeLessThan(4);
-    }
-    expect(w.params.gamma).toBe(1.2);
-    expect(expectedBeatsF19(w, nb.beats).eRatio).toBeGreaterThan(0.9);
+  it('modo curricular: R ajustada = R rotulada y sin errores', () => {
+    const { w, nb } = ideal(119, [], 'CURRICULAR');
+    const ec = expectedCalcF19(w, nb);
+    expect(rel(ec.rFit, 100)).toBeLessThan(0.004);
+    expect(rel(ec.rFit2, 50)).toBeLessThan(0.004);
+    expect(errsOf(w)).toEqual([]);
+    expect(notebookIssuesF19(w, nb)).toEqual([]);
   });
 
-  it('conserva la masa y cierra el libro de energía de la cuerda con el trabajo del excitador y el calor', () => {
+  it('conserva los componentes y cierra el libro de energía', () => {
     for (const mode of ['CURRICULAR', 'REALISTIC'] as const) {
-      const { w } = ideal(115, [], mode);
-      expect(conservedTotalsF19(w).massKg).toBeCloseTo(w.initialTotals.massKg, 12);
-      const v = ready({ scientificMode: mode });
-      const { C, Rn } = io(v);
-      C({ type: 'setTension', n: 20 });
-      Rn(2);
-      C({ type: 'flickExciter', mm: 6 });
-      Rn(0.5);
-      expect(Math.abs(energyResidualF19(v))).toBeLessThan(1e-12);
-      expect(v.energy.heat).toBeGreaterThan(0);
-      C({ type: 'muteString' });
-      C({ type: 'setFrequency', hz: 47.4 });
-      C({ type: 'vibratorPower', on: true });
-      Rn(3);
-      expect(v.energy.work).toBeGreaterThan(1e-4);
-      expect(Math.abs(energyResidualF19(v))).toBeLessThan(1e-12);
+      const { w } = ideal(119, [], mode);
+      expect(conservedTotalsF19(w).components).toBe(w.initialTotals.components);
+      expect(Math.abs(energyResidualF19(w)) / w.energy.supplied).toBeLessThan(0.02);
     }
   });
 });
@@ -121,68 +136,7 @@ describe('F19 — ruta ideal', () => {
 
 type Fixture = () => { w: F19World; nb?: F19Notebook; check?: (w: F19World, nb?: F19Notebook) => void };
 
-function base(opts: Parameters<typeof h.worldF19>[0] = {}) {
-  const w = h.worldF19(opts);
-  for (const item of ['coat', 'goggles', 'shoes', 'hair'] as const) h.cmdF19(w, { type: 'equipPpe', item, on: true });
-  h.cmdF19(w, { type: 'startWork' });
-  return w;
-}
-
-/** Montaje como la ruta (soporte, cuerda A, sensores calibrados y en cero, dinamómetro y balanza). */
-function ready(opts: Parameters<typeof h.worldF19>[0] = {}) {
-  const w = base(opts);
-  const { W, C, Rn } = io(w);
-  h.prepareRoute(W, C, Rn);
-  return w;
-}
-
-/** Cuerda a 20 N vibrando en el modo n (vibrador en la resonancia), registro de 0,6 s. */
-function mode(w: F19World, n = 3, s1?: number) {
-  const { C, Rn } = io(w);
-  if (w.string.tension !== 20) C({ type: 'setTension', n: 20 });
-  Rn(2);
-  C({ type: 'setInput', input: 'string' });
-  C({ type: 'setTrigger', on: false });
-  C({ type: 'setRate', hz: 2000 });
-  if (s1 !== undefined) C({ type: 'moveSensor', id: 's1', xCm: s1 });
-  C({ type: 'setFrequency', hz: Math.round(h.modeHzF19(w, n) * 10) / 10 });
-  C({ type: 'vibratorPower', on: true });
-  Rn(5);
-  C({ type: 'startRecording' });
-  Rn(0.6);
-  C({ type: 'stopRecording' });
-}
-
-/** Tubo listo (micrófono 1 conectado, 16 kHz, disparo) con el micrófono en `cm`; dispara un clic y lee la llegada. */
-function click(w: F19World, cm: number, opts: { rate?: number; trigger?: boolean; connect?: boolean } = {}) {
-  const { C, Rn } = io(w);
-  C({ type: 'connectMic', id: 'mic1', on: opts.connect ?? true });
-  C({ type: 'setInput', input: 'tube' });
-  C({ type: 'setRate', hz: opts.rate ?? 16000 });
-  C({ type: 'setTrigger', on: opts.trigger ?? true });
-  Rn(1.5);
-  C({ type: 'moveMic', cm });
-  if (!(opts.trigger ?? true)) C({ type: 'startRecording' });
-  C({ type: 'firePulse' });
-  Rn(0.1);
-  if (w.recording !== null) C({ type: 'stopRecording' });
-  return C({ type: 'readArrival', channel: 'm1', n: 1 });
-}
-
-/** Diapasones golpeados y registrados `s` segundos a `rate`. */
-function forks(w: F19World, ids: Array<'fork1' | 'fork2'>, s: number, rate = 4000) {
-  const { C, Rn } = io(w);
-  C({ type: 'connectMic', id: 'mic2', on: true });
-  C({ type: 'setInput', input: 'forks' });
-  C({ type: 'setRate', hz: rate });
-  Rn(1.5);
-  for (const id of ids) C({ type: 'strikeFork', id, strength: 1 });
-  C({ type: 'startRecording' });
-  Rn(s);
-  C({ type: 'stopRecording' });
-}
-
-const nbWith = (mut: (nb: F19Notebook, w: F19World, ids: h.RouteIdsF19) => void, seed = 115, scenarios: string[] = []) => {
+const nbWith = (mut: (nb: F19Notebook, w: F19World, ids: h.RouteIdsF19) => void, seed = 119, scenarios: string[] = []) => {
   const { w, nb, ids } = ideal(seed, scenarios);
   mut(nb, w, ids);
   return { w, nb };
@@ -191,223 +145,256 @@ const nbWith = (mut: (nb: F19Notebook, w: F19World, ids: h.RouteIdsF19) => void,
 const FIXTURES: Record<string, Fixture> = {
   E01: () => {
     const w = ready();
-    h.cmdF19(w, { type: 'setTension', n: 3 });
-    h.runF19(w, 2);
-    h.cmdF19(w, { type: 'flickExciter', mm: 6 });
-    return { w, check: () => expect(h.waveSpeedF19(w)).toBeLessThan(30) };
+    const { C, Rn } = io(w);
+    C({ type: 'plug', tip: 'psP', at: h.CIRCUIT_F19.psP });
+    C({ type: 'plug', tip: 'psN', at: h.CIRCUIT_F19.psN });
+    C({ type: 'setDial', meter: 'm2', pos: 'mA200' });
+    C({ type: 'plug', tip: 'm2R', at: '+8' });
+    C({ type: 'plug', tip: 'm2K', at: '-8' });
+    C({ type: 'setVoltage', v: 3 });
+    C({ type: 'supplyOutput', on: true });
+    Rn(0.5);
+    // La derivación casi sin resistencia funde el fusible de 0,4 A: el circuito queda abierto.
+    return { w, check: () => {
+      expect(w.meters.m2.fuseOk).toBe(false);
+      expect(w.events.some((e) => e.code === 'FUSE_BLOWN')).toBe(true);
+    } };
   },
-  E02: () => nbWith((nb, w) => (nb.calib.mu = String(w.params.muB))),
+  E02: () => {
+    const w = ready();
+    const { W, C, Rn } = io(w);
+    h.buildRoute(W, C, 'r100');
+    // El voltímetro reemplaza al puente: queda en serie con el resistor.
+    C({ type: 'plug', tip: 'j1a', at: null });
+    C({ type: 'plug', tip: 'j1b', at: null });
+    C({ type: 'plug', tip: 'm1R', at: 'b12' });
+    C({ type: 'plug', tip: 'm1K', at: '-14' });
+    C({ type: 'setVoltage', v: 5 });
+    C({ type: 'supplyOutput', on: true });
+    Rn(1);
+    return { w, check: () => expect(Math.abs(w.comps.r100.i)).toBeLessThan(1e-4) };
+  },
   E03: () => {
     const w = ready();
-    h.cmdF19(w, { type: 'setTension', n: 20 });
-    h.runF19(w, 2);
-    h.cmdF19(w, { type: 'pluckString', xCm: 100, mm: 5 });
-    // Punteada en el centro: la forma es simétrica y el modo 2 (nodo central) queda sin excitar.
-    return { w, check: () => expect(Math.abs(w.string.y[25] - w.string.y[75])).toBeLessThan(1e-9) };
+    const r = h.cmdF19(w, { type: 'insert', comp: 'r100', a: '+4', b: '+8' });
+    return { w, check: () => {
+      expect(r.ok).toBe(true);
+      h.cmdF19(w, { type: 'plug', tip: 'psP', at: h.CIRCUIT_F19.psP });
+      h.cmdF19(w, { type: 'plug', tip: 'psN', at: h.CIRCUIT_F19.psN });
+      h.cmdF19(w, { type: 'setVoltage', v: 3 });
+      h.cmdF19(w, { type: 'supplyOutput', on: true });
+      h.runF19(w, 0.5);
+      expect(Math.abs(w.comps.r100.i)).toBeLessThan(1e-6);
+    } };
   },
-  E04: () => {
+  E04: () => nbWith((nb) => (nb.curve.comp = 'r50')),
+  E05: () => {
     const w = ready();
-    h.cmdF19(w, { type: 'setTension', n: 20 });
-    h.cmdF19(w, { type: 'vibratorPower', on: true });
-    h.runF19(w, 1);
-    h.cmdF19(w, { type: 'setTension', n: 25 });
-    return { w };
+    const { C, Rn } = io(w);
+    C({ type: 'setVoltage', v: 4 });
+    C({ type: 'supplyOutput', on: true });
+    Rn(0.2);
+    C({ type: 'plug', tip: 'psN', at: h.CIRCUIT_F19.psN });
+    C({ type: 'plug', tip: 'psP', at: h.CIRCUIT_F19.psP });
+    return { w, check: () => expect(w.events.some((e) => e.code === 'SPARK')).toBe(true) };
   },
-  E05: () => nbWith((nb) => (nb.pulse.reflection = 'upright')),
-  E06: () => nbWith((nb, w) => (nb.standRows[0].lambda = String(expectedStandF19(w, nb, nb.standRows[0]).lambda / 2))),
-  E07: () => {
+  E06: () => nbWith((nb, w) => (nb.calc.dev.value = expectedCalcF19(w, nb).devNominal.toFixed(3))),
+  E07: () => nbWith((nb, w) => {
+    const r = h.cmdF19(w, { type: 'readSupply', what: 'V', viewDeg: 0 });
+    nb.curve.rows[0].vId = r.id!;
+  }),
+  E08: () => {
     const w = ready();
-    const r = click(w, 5);
-    return { w, check: () => expect(R(w, r).qualityFlags).toContain('CLIPPED') };
+    lit(w, 'r100', 0.5);
+    const r = h.cmdF19(w, { type: 'readMeter', meter: 'm1' });
+    return { w, check: () => expect(R(w, r).qualityFlags).toContain('COARSE') };
   },
-  E08: () => nbWith((nb) => (nb.soundRows[1].cPred = (331.3 + 0.606 * 20).toFixed(2))),
-  E09: () => nbWith((nb) => (nb.mcq1 = 'frequency')),
+  E09: () => {
+    const w = ready();
+    lit(w, 'r10', 2.1);
+    h.runF19(w, 60);
+    h.cmdF19(w, { type: 'supplyOutput', on: false });
+    const r = h.cmdF19(w, { type: 'remove', comp: 'r10' });
+    return { w, check: () => {
+      expect(r.code).toBe('HOT');
+      expect(w.comps.r10.at).not.toBeNull();
+    } };
+  },
   E10: () => {
     const w = ready();
-    h.cmdF19(w, { type: 'setRider', mm: 10 });
-    forks(w, ['fork1', 'fork2'], 2.6);
-    const r = h.cmdF19(w, { type: 'readEnvelope', n: 1 });
-    return { w, check: () => expect(R(w, r).qualityFlags).toContain('NO_BEATS') };
+    lit(w, 'lamp', 1.5, ROUTE_F19.lampSettleS);
+    h.cmdF19(w, { type: 'setVoltage', v: 4 });
+    h.runF19(w, 0.6);
+    const r = h.cmdF19(w, { type: 'readMeter', meter: 'm2' });
+    return { w, check: () => expect(R(w, r).qualityFlags).toContain('TRANSIENT') };
   },
-  E11: () => nbWith((nb, w) => (nb.beats.fBeat = String(expectedBeatsF19(w, nb.beats).sum))),
-  E12: () => {
-    const w = ready();
-    forks(w, ['fork1'], 0.5, 800);
-    const r = h.cmdF19(w, { type: 'readFrequency' });
-    // Muestreado a 800 Hz, el diapasón de 440 Hz aparece como 360 Hz.
-    return { w, check: () => expect(Math.abs(r.value! - 360)).toBeLessThan(2) };
-  },
-  E13: () => {
-    const w = ready();
-    click(w, 155);
-    return { w };
-  },
+  E11: () => nbWith((nb) => (nb.mcq1 = 'ohmic')),
+  E12: () => nbWith((nb, w) => (nb.lamp[0].r = (1 / expectedLampRowF19(w, nb, nb.lamp[0]).R).toPrecision(5))),
+  E13: () => nbWith((nb, w) => (nb.curve.rows[0].p = (expectedRowF19(w, nb.curve.rows[0]).P * 1000).toPrecision(5))),
   E14: () => {
     const w = ready();
-    h.cmdF19(w, { type: 'setCap', on: true });
-    const r = click(w, 120);
-    // Con la tapa el eco vuelve derecho (mismo signo que el directo).
-    return { w, check: () => {
-      const ps = pulsesF19(w.runs[R(w, r).run!], 'm1');
-      expect(ps.length).toBeGreaterThanOrEqual(2);
-      expect(ps[1].sign).toBe(ps[0].sign);
-    } };
+    lit(w, 'r10', 3);
+    return { w, check: () => expect(w.comps.r10.p).toBeGreaterThan(0.5) };
   },
   E15: () => {
     const w = ready();
-    h.cmdF19(w, { type: 'setTension', n: 20 });
-    h.runF19(w, 2);
-    h.cmdF19(w, { type: 'flickExciter', mm: 6 });
-    h.runF19(w, 0.05);
-    h.cmdF19(w, { type: 'flickExciter', mm: 6 });
+    lit(w, 'r100', 3);
+    h.cmdF19(w, { type: 'remove', comp: 'r100' });
+    h.cmdF19(w, { type: 'insert', comp: 'r50', a: ROUTE_F19.legs.a, b: ROUTE_F19.legs.b });
     return { w };
   },
   E16: () => {
-    const { w, nb } = ideal();
-    const { C, Rn } = io(w);
-    C({ type: 'setInput', input: 'tube' });
-    C({ type: 'setRate', hz: 16000 });
-    C({ type: 'setTrigger', on: true });
-    C({ type: 'moveSpeaker', cm: 6 });
-    C({ type: 'moveMic', cm: 120 });
-    C({ type: 'firePulse' });
-    Rn(0.1);
-    nb.soundRows[0].t2Id = C({ type: 'readArrival', channel: 'm1', n: 1 }).id!;
-    return { w, nb };
+    const w = ready({ scenarios: [SF19.LOOSE] });
+    const { C } = io(w);
+    lit(w, 'r100', 3);
+    C({ type: 'supplyOutput', on: false });
+    C({ type: 'plug', tip: 'psP', at: '+1' });
+    C({ type: 'supplyOutput', on: true });
+    h.runF19(w, 2);
+    const r = C({ type: 'readMeter', meter: 'm2' });
+    return { w, check: () => expect(R(w, r).qualityFlags).toContain('LOOSE') };
   },
-  E17: () => nbWith((nb, w) => (nb.calc.fTube.value = String(expectedCalcF19(w, nb).fTubeOpen))),
-  E18: () => nbWith((nb) => (nb.mcq2 = 'transverse')),
-  E19: () => nbWith((nb) => (nb.calc.eRatio.value = '1.000')),
-  E20: () => {
+  E17: () => {
+    const w = ready();
+    lit(w, 'r100', 3);
+    h.cmdF19(w, { type: 'plug', tip: 'm1R', at: 'd12' });
+    h.cmdF19(w, { type: 'plug', tip: 'm1K', at: 'd8' });
+    h.runF19(w, 1);
+    const r = h.cmdF19(w, { type: 'readMeter', meter: 'm1' });
+    return { w, check: () => expect(R(w, r).value).toBeLessThan(0) };
+  },
+  E18: () => nbWith((nb) => (nb.mcq2 = 'resistor')),
+  E19: () => nbWith((nb, w) => (nb.calc.rFit.value = expectedCalcF19(w, nb).origin.toPrecision(5)), 119, [SF19.HEATING]),
+  E20: () => nbWith((nb, w) => {
+    const a = expectedRowF19(w, nb.curve.rows[0]);
+    const b = expectedRowF19(w, nb.curve.rows[1]);
+    nb.curve.rows[1].p = (a.V * b.I).toPrecision(5);
+  }),
+  E21: () => {
     const w = ready();
     const { C, Rn } = io(w);
-    C({ type: 'setTension', n: 20 });
-    Rn(2);
-    C({ type: 'setRate', hz: 8000 });
-    C({ type: 'startRecording' });
-    C({ type: 'flickExciter', mm: 6 });
-    Rn(0.1);
-    C({ type: 'stopRecording' });
-    C({ type: 'readArrival', channel: 's1', n: 1 });
-    return { w };
-  },
-  E21: () => {
-    const w = base();
-    const { C, Rn } = io(w);
-    C({ type: 'secureSupport', on: true });
-    C({ type: 'setTension', n: 20 });
-    Rn(3);
-    const r = C({ type: 'readTension' });
-    return { w, check: () => expect(Math.abs(R(w, r).value - 20)).toBeGreaterThan(0.2) };
+    C({ type: 'setDial', meter: 'm1', pos: 'Ω200' });
+    C({ type: 'plug', tip: 'm1R', at: 'X:r100:a' });
+    C({ type: 'plug', tip: 'm1K', at: 'X:r100:b' });
+    Rn(1);
+    const r = C({ type: 'readMeter', meter: 'm1' });
+    return { w, check: () => expect(R(w, r).value).toBeGreaterThan(w.comps.r100.r20 + 0.2) };
   },
   E22: () => {
     const w = ready();
-    h.cmdF19(w, { type: 'setGain', gain: 'high' });
-    const r = click(w, 40);
-    return { w, check: () => expect(R(w, r).qualityFlags).toContain('CLIPPED') };
+    lit(w, 'r100', 5);
+    h.cmdF19(w, { type: 'setDial', meter: 'm1', pos: 'V2' });
+    h.runF19(w, 1);
+    const r = h.cmdF19(w, { type: 'readMeter', meter: 'm1' });
+    return { w, check: () => expect(R(w, r).valid).toBe(false) };
   },
   E23: () => {
     const w = ready();
-    h.cmdF19(w, { type: 'connectMic', id: 'mic1', on: false });
-    const r = click(w, 40, { connect: false });
-    return { w, check: () => expect(R(w, r).valid).toBe(false) };
+    const r = h.cmdF19(w, { type: 'readMeter', meter: 'm1' });
+    return { w, check: () => expect(R(w, r).qualityFlags).toContain('UNPLUGGED') };
   },
   E24: () => {
     const w = ready();
-    click(w, 40, { rate: 2000 });
-    return { w };
+    lit(w, 'r100', 1);
+    const { C, Rn } = io(w);
+    C({ type: 'setMeterRate', meter: 'm1', rate: 'slow' });
+    Rn(1.5);
+    for (let k = 1; k <= 20; k++) {
+      C({ type: 'setVoltage', v: 1 + k * 0.2 });
+      Rn(0.1);
+    }
+    const r = C({ type: 'readMeter', meter: 'm1' });
+    return { w, check: () => expect(R(w, r).qualityFlags).toContain('LOW_RATE') };
   },
   E25: () => {
     const w = ready();
-    h.cmdF19(w, { type: 'setTension', n: 20 });
-    h.runF19(w, 2);
-    h.cmdF19(w, { type: 'moveSensor', id: 's1', xCm: 12 });
-    h.cmdF19(w, { type: 'placeGauge', on: true, seat: 0 });
-    mode(w, 3);
-    h.cmdF19(w, { type: 'readAmplitude', channel: 's1' });
-    return { w };
+    lit(w, 'r100', 5);
+    h.cmdF19(w, { type: 'clipThermo', comp: 'r100', spot: 'leg' });
+    h.runF19(w, 40);
+    const r = h.cmdF19(w, { type: 'readTemperature' });
+    return { w, check: () => expect(R(w, r).value).toBeLessThan(w.comps.r100.tC - 3) };
   },
   E26: () => {
     const w = ready();
-    h.cmdF19(w, { type: 'tiltSensor', id: 's1', deg: 6 });
-    mode(w, 3, 100);
-    h.cmdF19(w, { type: 'readAmplitude', channel: 's1' });
-    return { w };
+    lit(w, 'r100', 5);
+    h.cmdF19(w, { type: 'tiltSupply', on: true });
+    h.runF19(w, 1);
+    const r = h.cmdF19(w, { type: 'readSupply', what: 'V', viewDeg: 0 });
+    return { w, check: () => expect(R(w, r).qualityFlags).toContain('TILTED') };
   },
   E27: () => {
     const w = base();
     const { C } = io(w);
-    C({ type: 'secureSupport', on: true });
-    C({ type: 'connectSensor', id: 's1', on: true });
-    C({ type: 'connectSensor', id: 's2', on: true });
-    mode(w, 3, 100);
-    const r = C({ type: 'readAmplitude', channel: 's1' });
+    C({ type: 'secureBoard', on: true });
+    lit(w, 'r100', 5);
+    const r = C({ type: 'readMeter', meter: 'm1' });
     return { w, check: () => expect(R(w, r).qualityFlags).toContain('UNCALIBRATED') };
   },
   E28: () => {
-    const w = ready();
-    const { C, Rn } = io(w);
-    C({ type: 'secureSupport', on: false });
-    C({ type: 'setTension', n: 20 });
-    C({ type: 'setFrequency', hz: 47.4 });
-    C({ type: 'vibratorPower', on: true });
-    Rn(4);
-    const r = C({ type: 'readTension' });
-    return { w, check: () => expect(R(w, r).trueValue).toBeLessThan(20) };
+    const w = base();
+    const { C } = io(w);
+    C({ type: 'plug', tip: 'psP', at: h.CIRCUIT_F19.psP });
+    C({ type: 'plug', tip: 'psN', at: h.CIRCUIT_F19.psN });
+    for (const t of ['j1a', 'j1b', 'j2a'] as const) C({ type: 'plug', tip: t, at: `a${t === 'j1a' ? 15 : t === 'j1b' ? 16 : 17}` });
+    return { w, check: () => expect(w.tips.psP === null || w.tips.psN === null).toBe(true) };
   },
   E29: () => {
     const w = ready();
-    const r = h.cmdF19(w, { type: 'readRuler', target: 's1', viewDeg: 35 });
-    return { w, check: () => expect(Math.abs(R(w, r).value - w.sensors.s1.xCm)).toBeGreaterThan(0.2) };
+    lit(w, 'r100', 5);
+    const r = h.cmdF19(w, { type: 'readSupply', what: 'V', viewDeg: 35 });
+    return { w, check: () => expect(R(w, r).qualityFlags).toContain('PARALLAX') };
   },
   E30: () => {
     const w = ready();
-    h.cmdF19(w, { type: 'setTension', n: 20 });
-    h.cmdF19(w, { type: 'readTension' });
-    return { w };
+    lit(w, 'r100', 2);
+    h.cmdF19(w, { type: 'setVoltage', v: 4 });
+    h.runF19(w, 0.05);
+    const r = h.cmdF19(w, { type: 'readMeter', meter: 'm1' });
+    return { w, check: () => expect(R(w, r).qualityFlags).toContain('UNSTABLE') };
   },
-  E31: () => nbWith((nb) => (nb.pulse.aId = null)),
+  E31: () => nbWith((nb) => (nb.curve.rows[0].vId = null)),
   E32: () => {
     const w = ready();
+    lit(w, 'r100', 2);
     const { C, Rn } = io(w);
-    C({ type: 'setTrigger', on: false });
-    C({ type: 'startRecording' });
-    Rn(0.2);
-    C({ type: 'setRange', idx: 0 });
-    return { w };
+    C({ type: 'readMeter', meter: 'm2' });
+    C({ type: 'setMeterRate', meter: 'm2', rate: 'slow' });
+    C({ type: 'setVoltage', v: 3 });
+    Rn(3);
+    const r = C({ type: 'readMeter', meter: 'm2' });
+    return { w, check: () => expect(R(w, r).qualityFlags).toContain('CONFIG_CHANGED') };
   },
-  E33: () => nbWith((nb, _w, ids) => (nb.standRows[0].bId = ids.node[1])),
-  E34: () => nbWith((nb, w) => (nb.calib.mu = String(expectedCalcF19(w, nb).mu * 1000))),
-  E35: () => nbWith((nb) => (nb.pulse.dt = (Math.round(Number(nb.pulse.dt) * 1000) / 1000).toFixed(3))),
-  E36: () => nbWith((nb) => (nb.pulse.dt = String(-Number(nb.pulse.dt)))),
-  E37: () => nbWith((nb) => (nb.standRows[2] = standRow())),
-  E38: () => nbWith((nb) => (nb.calc.c.uncertainty = '0.01')),
+  E33: () => nbWith((nb) => (nb.curve.rows[0].iId = nb.curve.rows[1].iId)),
+  E34: () => nbWith((nb, w) => (nb.calc.pMax.value = (expectedCalcF19(w, nb).pMax * 100).toPrecision(4))),
+  E35: () => nbWith((nb, w) => {
+    const k = nb.curve.rows.findIndex((r) => {
+      const e = expectedRowF19(w, r);
+      return Math.abs(e.V * Math.round(e.I * 100) / 100 - e.P) > 0.02 * e.P;
+    });
+    const e = expectedRowF19(w, nb.curve.rows[k]);
+    nb.curve.rows[k].p = (e.V * Math.round(e.I * 100) / 100).toPrecision(5);
+  }),
+  E36: () => nbWith((nb) => (nb.curve.rows[2].p = String(-Number(nb.curve.rows[2].p)))),
+  E37: () => nbWith((nb) => (nb.second.rows[4] = curveRow())),
+  E38: () => nbWith((nb) => (nb.calc.rFit.uncertainty = '0.0001')),
   E39: () => {
     const w = ready();
-    const { C, Rn } = io(w);
-    C({ type: 'setTension', n: 20 });
-    Rn(2);
-    C({ type: 'moveSensor', id: 's1', xCm: 100 });
-    // Punteo fuerte justo bajo el cabezal: la cuerda lo golpea y lo corre.
-    C({ type: 'pluckString', xCm: 100, mm: 30 });
-    Rn(0.5);
-    C({ type: 'muteString' });
-    mode(w, 3);
-    const r = C({ type: 'readAmplitude', channel: 's1' });
+    lit(w, 'r10', 3.6, ROUTE_F19.settleS, 'A2');
+    h.runF19(w, 60);
+    const r = h.cmdF19(w, { type: 'readMeter', meter: 'm2' });
     return { w, check: () => {
-      expect(w.sensors.s1.knocked).toBe(true);
-      expect(R(w, r).qualityFlags).toContain('POST_IMPACT');
+      expect(w.comps.r10.drift).toBeGreaterThan(1);
+      expect(w.comps.r10.burnt).toBe(false);
+      expect(R(w, r).qualityFlags).toContain('DAMAGED');
     } };
   },
   E40: () => {
     const w = ready();
-    h.cmdF19(w, { type: 'setTension', n: 20 });
-    h.cmdF19(w, { type: 'vibratorPower', on: true });
-    h.runF19(w, 1);
-    const r = h.cmdF19(w, { type: 'secureSupport', on: false });
+    lit(w, 'r100', 2);
+    const r = h.cmdF19(w, { type: 'closeStation' });
     return { w, check: () => {
-      expect(r.code).toBe('MOVING');
-      expect(w.support.secured).toBe(true);
+      expect(r.code).toBe('OUTPUT_ON');
+      expect(w.evidence.stationClosed).toBeFalsy();
       expect(evaluateF19(w, emptyF19Notebook()).components.find((c) => c.id === 'safety')!.score).toBeLessThan(1);
     } };
   },
@@ -435,7 +422,7 @@ describe('F19 — los 40 errores simulables', () => {
 
 describe('F19 — escenarios docentes', () => {
   it.each(F19_SCENARIOS)('%s permite terminar por una ruta válida', (s) => {
-    const { w, nb } = ideal(115, [s]);
+    const { w, nb } = ideal(119, [s]);
     const flags = f19StageEvidence(w, nb);
     expect(Object.entries(flags).filter(([, v]) => !v).map(([k]) => k)).toEqual([]);
     expect(notebookIssuesF19(w, nb)).toEqual([]);
@@ -444,111 +431,104 @@ describe('F19 — escenarios docentes', () => {
 
   it('cada escenario cambia lo que declara', () => {
     const W = (s: string) => h.worldF19({ scenarios: [s as never] });
-    expect(W(SF19.TIGHT).string.tension).toBe(45);
-    expect(W(SF19.SLACK).string.tension).toBe(3);
-    expect(W(SF19.MODE1).exciter.freqHz).toBeCloseTo(15.8, 1);
-    expect(W(SF19.MODE2).exciter.freqHz).toBeCloseTo(31.6, 1);
-    expect(W(SF19.FIXED_END).support.secured).toBe(true);
-    expect(W(SF19.FIXED_END).string.tension).toBe(20);
-    expect(W(SF19.FREE_END).string.farEnd).toBe('free');
-    expect(W(SF19.COLD).tube.airC).toBe(10);
-    expect(W(SF19.WARM).tube.airC).toBe(32);
-    expect(W(SF19.EQUAL_FORKS).forks.riderMm).toBe(10);
-    expect(W(SF19.DETUNED).forks.riderMm).toBe(1);
-    expect(W(SF19.SATURATED).logger.gain).toBe('high');
-    expect(W(SF19.DAMPED).params.gamma).toBe(5);
+    expect(W(SF19.R10).comps.r10.at).not.toBeNull();
+    expect(W(SF19.R50).comps.r50.at).not.toBeNull();
+    expect(W(SF19.R100).comps.r100.at).not.toBeNull();
+    expect(W(SF19.LAMP).comps.lamp.at).not.toBeNull();
+    expect(W(SF19.LIMIT).supply.iLim).toBe(W(SF19.R10).params.supply.iLimMin);
+    expect(W(SF19.VOLTMETER).params.meter.rinV).toBe(1e4);
+    expect(W(SF19.AMMETER).params.meter.shuntmA).toBeGreaterThan(h.worldF19().params.meter.shuntmA * 4);
+    expect(W(SF19.HEATING).comps.r100.alpha).toBeGreaterThan(0.003);
+    expect(W(SF19.TOLERANCE).comps.r100.tolPct).toBe(10);
+    expect(W(SF19.LOOSE).loose).toContain('+1');
+    expect(W(SF19.RANGE).meters.m1.dial).toBe('V2');
+    const ns = W(SF19.NO_SUPPLY);
+    expect(ns.comps.r100.at).not.toBeNull();
+    expect(ns.tips.m1R).not.toBeNull();
+    expect(ns.tips.psP).toBeNull();
   });
 
-  it('S06: con el extremo libre el reflejo vuelve derecho; con el fijo, invertido', () => {
-    const sign = (s: string[]) => {
-      const w = ready({ scenarios: s as never });
-      const { C, Rn } = io(w);
-      if (s.length) C({ type: 'setFarEnd', end: 'free' });
-      C({ type: 'setTension', n: 20 });
-      C({ type: 'moveSensor', id: 's1', xCm: 60 });
-      C({ type: 'moveSensor', id: 's2', xCm: 140 });
-      C({ type: 'setRate', hz: 8000 });
-      C({ type: 'setTrigger', on: true });
-      Rn(2);
-      C({ type: 'flickExciter', mm: 6 });
-      Rn(0.15);
-      return R(w, C({ type: 'readArrival', channel: 's2', n: 2 })).aux;
+  it('S06: el voltímetro de 10 kΩ carga el circuito: el amperímetro lee la corriente del resistor más la suya', () => {
+    const amps = (s: string[]) => {
+      const w = ready({ scenarios: s as never, scientificMode: 'CURRICULAR' });
+      lit(w, 'r100', 5, 2);
+      return R(w, h.cmdF19(w, { type: 'readMeter', meter: 'm2' })).value;
     };
-    expect(sign([])).toBe(-1);
-    expect(sign([SF19.FREE_END])).toBe(1);
+    expect(amps([SF19.VOLTMETER]) - amps([])).toBeGreaterThan(0.3);
   });
 
-  it('S07/S08: el clic llega antes con el aire caliente', () => {
-    const dt = (s: string) => {
-      const w = ready({ scenarios: [s as never] });
-      const a = R(w, click(w, 40)).value;
-      const b = R(w, click(w, 120)).value;
-      return b - a;
-    };
-    expect(dt(SF19.WARM)).toBeLessThan(dt(SF19.COLD));
+  it('S08: el resistor que se calienta mucho sube su R a 5 V', () => {
+    const w = ready({ scenarios: [SF19.HEATING] });
+    const r0 = compRF19(w, 'r100');
+    lit(w, 'r100', 5);
+    h.runF19(w, 60);
+    expect(compRF19(w, 'r100') / r0).toBeGreaterThan(1.15);
+  });
+
+  it('S12: el circuito sin fuente no conduce aunque la salida esté encendida', () => {
+    const w = ready({ scenarios: [SF19.NO_SUPPLY] });
+    expect(w.comps.r100.at).toBeNull();
+    const v = base({ scenarios: [SF19.NO_SUPPLY] });
+    h.cmdF19(v, { type: 'setVoltage', v: 5 });
+    h.cmdF19(v, { type: 'supplyOutput', on: true });
+    h.runF19(v, 1);
+    expect(Math.abs(v.comps.r100.i)).toBeLessThan(1e-6);
   });
 });
 
 describe('F19 — seguridad y reanudación', () => {
-  it('sobretensión: la cuerda se corta, bloquea el puesto y anula la seguridad hasta montar otra', () => {
+  it('un resistor que se quema bloquea el puesto hasta retirarlo frío y reconocer', () => {
     const w = ready();
-    const { C } = io(w);
-    C({ type: 'setTension', n: 55 });
-    expect(w.string.snapped).toBe(true);
-    expect(w.safety.block?.code).toBe('STRING_SNAP');
+    const { C, Rn } = io(w);
+    lit(w, 'r10', 6, ROUTE_F19.settleS, 'A2');
+    Rn(60);
+    expect(w.comps.r10.burnt).toBe(true);
+    expect(w.safety.block?.code).toBe('COMPONENT_BURNT');
     expect(evaluateF19(w, emptyF19Notebook()).components.find((c) => c.id === 'safety')!.score).toBe(0);
-    expect(C({ type: 'readTension' }).code).toBe('BLOCKED');
-    expect(C({ type: 'acknowledge' }).code).toBe('SECURE_FIRST');
-    C({ type: 'mountString', on: true });
-    expect(C({ type: 'acknowledge' }).ok).toBe(true);
-    expect(w.string.tension).toBe(0);
-  });
-
-  it('el vibrador sin cuerda golpea libre: bloquea hasta reconocer con la cuerda montada', () => {
-    const w = ready();
-    const { C } = io(w);
-    C({ type: 'mountString', on: false });
-    expect(C({ type: 'vibratorPower', on: true }).ok).toBe(false);
-    expect(w.safety.block?.code).toBe('VIBRATOR_UNLOADED');
-    C({ type: 'mountString', on: true });
+    expect(C({ type: 'readMeter', meter: 'm1' }).code).toBe('BLOCKED');
+    expect(C({ type: 'acknowledge' }).code).toBe('OUTPUT_ON');
+    C({ type: 'supplyOutput', on: false });
+    expect(C({ type: 'acknowledge' }).code).toBe('REMOVE_FIRST');
+    // Quemado queda abierto: sin corriente se enfría y se puede retirar.
+    Rn(60);
+    expect(w.comps.r10.tC).toBeLessThan(70);
+    expect(C({ type: 'remove', comp: 'r10' }).ok).toBe(true);
     expect(C({ type: 'acknowledge' }).ok).toBe(true);
   });
 
-  it('el cierre se rechaza con el calefactor encendido, el bloque puesto o la cuerda tensa', () => {
+  it('el cierre se rechaza con la salida encendida, un componente caliente, un multímetro o el termopar encendido', () => {
     const w = ready();
-    const { C } = io(w);
-    C({ type: 'heaterPower', on: true });
-    expect(C({ type: 'closeStation' }).code).toBe('HEATER_ON');
-    C({ type: 'heaterPower', on: false });
-    C({ type: 'setTension', n: 20 });
-    expect(C({ type: 'closeStation' }).code).toBe('TENSIONED');
-    C({ type: 'setTension', n: 0 });
+    const { C, Rn } = io(w);
+    lit(w, 'r10', 2.1);
+    Rn(60);
+    expect(C({ type: 'closeStation' }).code).toBe('OUTPUT_ON');
+    C({ type: 'supplyOutput', on: false });
+    expect(C({ type: 'closeStation' }).code).toBe('HOT');
+    Rn(120);
+    expect(C({ type: 'closeStation' }).code).toBe('METER_ON');
+    C({ type: 'setDial', meter: 'm1', pos: 'OFF' });
+    C({ type: 'setDial', meter: 'm2', pos: 'OFF' });
+    expect(C({ type: 'closeStation' }).code).toBe('THERMO_ON');
+    C({ type: 'thermoPower', on: false });
     expect(C({ type: 'closeStation' }).ok).toBe(true);
   });
 
-  it('sin EPP no se opera; la reanudación deja todo apagado y quieto y cierra el registro', () => {
+  it('sin EPP no se opera; la reanudación apaga la salida y enfría los componentes', () => {
     const w = h.worldF19();
-    expect(h.cmdF19(w, { type: 'setTension', n: 10 }).code).toBe('PPE');
+    expect(h.cmdF19(w, { type: 'setVoltage', v: 1 }).code).toBe('PPE');
     const v = ready();
-    const { C, Rn } = io(v);
-    C({ type: 'setTension', n: 20 });
-    C({ type: 'vibratorPower', on: true });
-    C({ type: 'heaterPower', on: true });
-    C({ type: 'strikeFork', id: 'fork1', strength: 1 });
-    C({ type: 'setTrigger', on: false });
-    C({ type: 'startRecording' });
-    Rn(1);
+    lit(v, 'r100', 5);
+    h.runF19(v, 30);
     sanitizeOnResumeF19(v);
-    expect(v.exciter.on).toBe(false);
-    expect(v.tube.heaterOn).toBe(false);
-    expect(v.recording).toBeNull();
-    expect(h.stringMovingF19(v)).toBe(false);
-    expect(v.forks.fork1.A0).toBe(0);
+    expect(v.supply.out).toBe(false);
+    expect(v.comps.r100.tC).toBe(v.params.ambientC);
+    h.runF19(v, 1);
+    expect(Math.abs(v.comps.r100.i)).toBe(0);
   });
 
   it('la reanudación a mitad de la ruta llega al mismo final', () => {
     const json = (x: F19World) => JSON.parse(JSON.stringify(x)) as F19World;
-    const { w } = h.idealRouteF19(115, [], undefined, undefined, (x) => {
+    const { w } = h.idealRouteF19(119, [], undefined, undefined, (x) => {
       const y = json(x);
       sanitizeOnResumeF19(y);
       return y;

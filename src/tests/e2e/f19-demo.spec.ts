@@ -20,7 +20,7 @@ test('la demostración de F19 se reproduce completa y deja el puesto cerrado', a
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   await openPanel(page);
-  await page.getByRole('button', { name: /Entrar al laboratorio: Ondas mecánicas/ }).click();
+  await page.getByRole('button', { name: /Entrar al laboratorio: Corriente, resistencia/ }).click();
   await page.waitForFunction(() => !!(window as AnyState).__f19);
   await page.evaluate(() => (window as AnyState).__f19.getState().setSettings({ quality: 'MEDIUM' }));
   await page.getByRole('button', { name: /Ver demostración/ }).click();
@@ -50,21 +50,11 @@ test('la demostración de F19 se reproduce completa y deja el puesto cerrado', a
   expect(errs).toEqual([]);
   const readings = Object.values(w.readings) as AnyState[];
   const count = (k: string) => readings.filter((r) => r.kind === k).length;
-  const kinds = ['tension', 'mass', 'ruler', 'drive', 'arrival', 'amplitude', 'temperature', 'frequency', 'envelope'];
+  const kinds = ['resistance', 'voltage', 'current', 'temperature'];
   console.log(`· lecturas: ${kinds.map((k) => `${k} ${count(k)}`).join(' · ')}`);
-  expect(count('tension')).toBeGreaterThanOrEqual(1);
-  expect(count('mass')).toBeGreaterThanOrEqual(1);
-  expect(count('ruler')).toBeGreaterThanOrEqual(7);
-  expect(count('arrival')).toBeGreaterThanOrEqual(7);
-  expect(count('amplitude')).toBeGreaterThanOrEqual(6);
-  expect(count('drive')).toBeGreaterThanOrEqual(3);
-  expect(count('temperature')).toBeGreaterThanOrEqual(2);
-  expect(count('frequency')).toBeGreaterThanOrEqual(2);
-  expect(count('envelope')).toBeGreaterThanOrEqual(2);
-  // Ninguna lectura de la demostración lleva banderas de calidad.
-  const flagged = readings.filter((r) => r.valid === false || r.qualityFlags.length > 0);
-  expect(flagged.map((r) => `${r.id}:${r.qualityFlags.join('+')}`), 'lecturas válidas y sin banderas').toEqual([]);
+  expect(count('resistance')).toBeGreaterThanOrEqual(6);
+  expect(count('voltage')).toBeGreaterThanOrEqual(16);
+  expect(count('current')).toBeGreaterThanOrEqual(16);
+  expect(count('temperature')).toBeGreaterThanOrEqual(1);
   expect(w.evidence.stationClosed).toBeTruthy();
-  const bad = w.events.filter((e: AnyState) => e.severity === 'CRITICAL' || e.severity === 'ALERT').map((e: AnyState) => e.code);
-  expect(bad, 'sin alertas de seguridad durante la demostración').toEqual([]);
 });

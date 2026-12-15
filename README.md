@@ -292,6 +292,10 @@ Decimocuarta práctica de Física: carro sobre guía de colchón de aire con res
 
 Decimoquinta práctica de Física: cuerda tensa entre un excitador con palanca y vibrador y un tensor con dinamómetro, regla y riel con dos sensores ópticos calibrados con un bloque patrón, balanza con una muestra de la cuerda, generador de funciones, tubo con altavoz de clic, micrófono en una varilla, tapa, manga calefactora y termómetro, dos diapasones (uno con jinete) y registrador de hasta 16 kHz. Rapidez de un pulso y su reflejo, ondas estacionarias, rapidez del sonido según la temperatura y pulsaciones con datos propios. 40 errores `F15-Exx`, 12 escenarios y demostración automática (`#f15`). Detalle en [docs/F15.md](docs/F15.md); se habilita desde el registro de laboratorios, sin migración.
 
+
+## Física F19 — Corriente, resistencia y ley de Ohm
+
+Decimonovena práctica de Física: protoboard con traba, fuente de 0–12 V con límite de corriente y agujas, resistores de 10, 50 y 100 Ω y una lámpara de 6 V en una bandeja con pinzas de prueba, dos multímetros con selector, REL, calibración y fusible, patrón de 1 V, termopar de pinza, cables y puentes. Continuidad y resistencia de cada componente, curvas I–V de dos resistores con su potencia y temperatura, y la curva no óhmica de la lámpara, con datos propios. 40 errores `F19-Exx`, 12 escenarios y demostración automática (`#f19`). Detalle en [docs/F19.md](docs/F19.md); se habilita desde el registro de laboratorios, sin migración.
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).

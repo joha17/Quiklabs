@@ -2,9 +2,9 @@
  * F19 — diseño físico (§6, regla dimensional): ninguna pieza atraviesa a otra. Las cajas de colisión salen del MISMO
  * perfil que dibuja la escena (`geometry.ts`), así que estas pruebas validan también lo que se ve:
  * - al crear el mundo, en cada escenario, semilla y modo;
- * - después de cada comando y de cada paso de la ruta ideal (pulso, modos, clic, diapasones, bloque puesto y quitado);
- * - en los extremos de cada movimiento (sensores en los topes del riel, bloque en cada asiento, varilla del micrófono
- *   adentro y afuera, altavoz atrás, tapa puesta, extremo libre, cuerda cortada).
+ * - después de cada comando y de cada paso de la ruta ideal (armado, cambios de componente, termopar, cierre);
+ * - en los extremos: componentes en los bordes de la protoboard, todas las puntas enchufadas a la vez, termopar en
+ *   cada componente, puntas en los bornes del patrón y en las pinzas de la bandeja.
  */
 import { describe, expect, it } from 'vitest';
 import type { F19Command } from '../../simulation/f19-world/commands';
@@ -12,9 +12,11 @@ import { stepF19World } from '../../simulation/f19-world/world';
 import { overlapsF19, solidsF19 } from '../../simulation/f19-world/geometry';
 import { F19_SCENARIOS } from '../../practices/practice-f19/error-scenarios';
 import { BENCH_F19 } from '../../practices/practice-f19/definition';
+import { COMP_IDS, TIP_IDS, type CompId } from '../../simulation/f19-world/types';
+import { traySocket } from '../../simulation/f19-world/geometry';
 import * as h from '../helpersF19';
 
-const SEEDS = [115, 20261121, 7];
+const SEEDS = [119, 20261125, 7];
 
 describe('F19 — contactos y AABB', () => {
   it.each([undefined, ...F19_SCENARIOS])('al crear el mundo (%s) no hay interpenetraciones y todo queda sobre la mesada', (s) => {
@@ -56,42 +58,40 @@ describe('F19 — contactos y AABB', () => {
     expect(bad.slice(0, 5)).toEqual([]);
   });
 
-  it('extremos: sensores en los topes, bloque en cada asiento, micrófono, altavoz, tapa, extremo libre y cuerda cortada', () => {
+  it('extremos: componentes en cada borde de la protoboard, todas las puntas enchufadas a la vez, bornes, pinzas y termopar', () => {
     const w = h.worldF19();
     const C = (c: F19Command) => h.cmdF19(w, c);
     for (const item of ['coat', 'goggles', 'shoes', 'hair'] as const) C({ type: 'equipPpe', item, on: true });
     C({ type: 'startWork' });
-    C({ type: 'secureSupport', on: true });
-    for (const [a, b] of [[10, 190], [10, 16], [184, 190], [95, 101]]) {
-      C({ type: 'moveSensor', id: 's1', xCm: a });
-      C({ type: 'moveSensor', id: 's2', xCm: b });
-      expect(overlapsF19(w), `sensores ${a} ${b}`).toEqual([]);
+    C({ type: 'secureBoard', on: true });
+    // Componentes en las primeras y últimas columnas, arriba y abajo.
+    const spots: Array<[CompId, string, string]> = [['r10', 'a1', 'a5'], ['r50', 'j20', 'j24'], ['r100', 'f1', 'f5'], ['lamp', 'e20', 'e24']];
+    for (const [c, a, b] of spots) {
+      expect(C({ type: 'insert', comp: c, a, b }).ok, `${c} ${a}-${b}`).toBe(true);
+      expect(overlapsF19(w), `${c} ${a}-${b}`).toEqual([]);
     }
-    for (const [seat, s1, s2] of [[0, 12, 100], [1, 60, 188]]) {
-      C({ type: 'moveSensor', id: 's1', xCm: s1 });
-      C({ type: 'moveSensor', id: 's2', xCm: s2 });
-      expect(C({ type: 'placeGauge', on: true, seat }).ok, `asiento ${seat}`).toBe(true);
-      expect(overlapsF19(w), `bloque ${seat}`).toEqual([]);
-      C({ type: 'placeGauge', on: false });
-    }
-    for (const cm of [2, 40, 120, 160]) {
-      C({ type: 'moveMic', cm });
-      for (const back of [0, 10]) {
-        C({ type: 'moveSpeaker', cm: back });
-        for (const cap of [false, true]) {
-          C({ type: 'setCap', on: cap });
-          expect(overlapsF19(w), `mic ${cm} altavoz ${back} tapa ${cap}`).toEqual([]);
-        }
+    // Todas las puntas a la vez en agujeros libres, cerca de los componentes.
+    const holes = ['b1', 'b5', 'i20', 'i24', 'g1', 'g5', 'd20', 'd24', '+1', '-1', '+24', '-24'];
+    TIP_IDS.forEach((t, k) => {
+      expect(C({ type: 'plug', tip: t, at: holes[k] }).ok, `${t} ${holes[k]}`).toBe(true);
+    });
+    expect(overlapsF19(w), 'todas las puntas').toEqual([]);
+    // Termopar en cada componente (cuerpo y pata).
+    C({ type: 'thermoPower', on: true });
+    for (const c of COMP_IDS) {
+      for (const spot of ['body', 'leg'] as const) {
+        C({ type: 'clipThermo', comp: c, spot });
+        expect(overlapsF19(w), `termopar ${c} ${spot}`).toEqual([]);
       }
     }
-    C({ type: 'setCap', on: false });
-    C({ type: 'placeSample', on: true });
-    expect(overlapsF19(w), 'muestra en la balanza').toEqual([]);
-    C({ type: 'setFarEnd', end: 'free' });
-    expect(overlapsF19(w), 'extremo libre').toEqual([]);
-    C({ type: 'setFarEnd', end: 'fixed' });
-    C({ type: 'setTension', n: 60 });
-    expect(w.string.snapped).toBe(true);
-    expect(overlapsF19(w), 'cuerda cortada').toEqual([]);
+    C({ type: 'clipThermo', comp: null });
+    // Puntas a los bornes del patrón y a las pinzas de la bandeja (con los componentes de vuelta en ella).
+    for (const t of TIP_IDS) C({ type: 'plug', tip: t, at: null });
+    for (const c of COMP_IDS) C({ type: 'remove', comp: c });
+    C({ type: 'plug', tip: 'm1R', at: 'REF+' });
+    C({ type: 'plug', tip: 'm1K', at: 'REF-' });
+    C({ type: 'plug', tip: 'm2R', at: traySocket('lamp', 'a') });
+    C({ type: 'plug', tip: 'm2K', at: traySocket('lamp', 'b') });
+    expect(overlapsF19(w), 'bornes y pinzas').toEqual([]);
   });
 });

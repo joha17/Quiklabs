@@ -82,8 +82,8 @@ export function createF19World(spec: F19WorldSpec, seed: number, params: F19Para
   const p: F19Params = structuredClone(params);
   if (has(SF19.VOLTMETER)) p.meter.rinV = 1e4;
   if (has(SF19.AMMETER)) {
-    p.meter.shuntmA *= 20;
-    p.meter.shuntA2 *= 20;
+    p.meter.shuntmA *= 5;
+    p.meter.shuntA2 *= 5;
   }
   if (has(SF19.HEATING)) {
     p.resistor.alpha = 0.0039;
@@ -928,7 +928,9 @@ function readMeter(w: F19World, id: MeterId): F19DispatchResult {
   const q = m.shown ?? truth;
   if (m.shown === null || m.shownT0 < w.changedT - 1e-9) flags.push('UNSTABLE');
   if (m.rate === 'slow' && m.shownSpread > SPREAD) flags.push('LOW_RATE');
-  let { v, ol } = meterShowF19(w, id, q);
+  const shown = meterShowF19(w, id, q);
+  const ol = shown.ol;
+  let v = shown.v;
   if (Number.isFinite(v) && !ol && p.noiseFactor > 0 && fn !== 'OHM') v = quant(v + gaussF19(w) * p.meter.noiseCounts * S.res * 0.5 * p.noiseFactor, S.res);
   if (ol) {
     flags.push('CLIPPED');

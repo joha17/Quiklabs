@@ -26,11 +26,11 @@ export function newPracticeF19World(opts: PracticeF19Options): F19World {
 /** Ruta: tensiones de la fuente (V) para cada curva, espera tras cada cambio (s) y calentamiento antes de leer el termopar (s). */
 export const ROUTE_F19 = {
   curve: { comp: 'r100' as const, volts: [1, 2, 3, 4, 5] },
-  second: { comp: 'r50' as const, volts: [1, 1.5, 2, 2.5, 3.5] },
+  second: { comp: 'r50' as const, volts: [1.5, 2, 2.5, 3, 3.5] },
   lamp: { volts: [1.5, 2, 3, 4, 5, 6] },
   settleS: 0.6,
   lampSettleS: 3,
-  heatS: 40,
+  heatS: 90,
   legs: { a: 'c8', b: 'c12' },
 };
 

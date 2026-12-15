@@ -1,140 +1,140 @@
 /**
- * F19 — ciencia (§17, matriz «Unitarias»): oráculos de la especificación (T = 20 N y μ = 5 g/m ⇒ v = 63,246 m/s y
- * f₁ = 15,811 Hz; c(20 °C) = 343,42 m/s; 440 y 444 Hz ⇒ 4 Hz), y el motor contra ellos: rapidez del pulso, polaridad
- * del reflejo, resonancias de la cuerda, retardo del clic en el tubo, pulsaciones, balance de energía e incertidumbre.
+ * F19 — ciencia: oráculos de la especificación (§8), ecuaciones e incertidumbres, solucionador nodal, fuente CV→CC,
+ * calentamiento de resistores y del filamento, y conservación de energía y carga en la ruta ideal.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  beatFreq, beatFromMaxima, harmonicFixed, harmonicFree, lambdaFixed, lambdaOf, linearDensity, nodesFixed, soundSpeedIdeal, soundSpeedLinear, speedFromTimes,
-  tubeOpenClosed, tubeOpenOpen, waveSpeed,
-} from '../../simulation/models/f19/equations';
-import { uMu, uRatio, uSampleTime, uSqrtSpeed } from '../../simulation/models/f19/uncertainty';
-import { F19_REFERENCE as R } from '../../simulation/models/f19/reference';
-import { energyResidualF19, stringEnergyF19 } from '../../simulation/f19-world/conservation';
-import { fork2Hz } from '../../simulation/f19-world/geometry';
-import type { F19Command } from '../../simulation/f19-world/commands';
-import type { F19Params } from '../../simulation/f19-world/types';
-import * as h from '../helpersF19';
+import { F19_REFERENCE } from '../../simulation/models/f19/reference';
+import { deviationPct, linearFit, ohmCurrent, powerOf, resistanceAtT, resistanceOf, tempFromR } from '../../simulation/models/f19/equations';
+import { uDigital, uPower, uResistance } from '../../simulation/models/f19/uncertainty';
+import { solveNet, vAcross } from '../../simulation/f19-world/circuit';
+import { chargeResidualF19, energyResidualF19 } from '../../simulation/f19-world/conservation';
+import { compRF19, lampKRad } from '../../simulation/f19-world/world';
+import { ROUTE_F19 } from '../../practices/practice-f19';
+import { CIRCUIT_F19, buildRouteRaw, cmdF19, idealRouteF19, runF19, worldF19 } from './f19-science.helpers';
 
-const rel = (a: number, b: number) => Math.abs(a - b) / Math.abs(b);
-
-/** Mundo montado y calibrado (EPP, tensor trabado, sensores calibrados y en cero) a 20 N. */
-function bench(mode: F19Params['scientificMode'] = 'CURRICULAR', scenarios: string[] = []) {
-  const w = h.worldF19({ scientificMode: mode, scenarios: scenarios as never });
-  const C = (c: F19Command) => h.cmdF19(w, c);
-  const run = (s: number) => h.runF19(w, s);
-  for (const item of ['coat', 'goggles', 'shoes', 'hair'] as const) C({ type: 'equipPpe', item, on: true });
-  C({ type: 'startWork' });
-  h.prepareRoute(() => w, C, run);
-  const ids = h.emptyRouteIdsF19();
-  h.calibrateRoute(() => w, C, run, ids);
-  return { w, C, run, ids };
-}
-
-describe('F19 — oráculos de la especificación', () => {
-  it('cuerda: v = √(T/μ), f₁ = v/2L y f₃', () => {
-    const S = R.string;
-    expect(rel(waveSpeed(S.T, S.mu), S.v)).toBeLessThan(1e-4);
-    expect(rel(harmonicFixed(1, S.v, S.L), S.f1)).toBeLessThan(1e-4);
-    expect(rel(harmonicFixed(3, S.v, S.L), S.f3)).toBeLessThan(1e-4);
-    expect(lambdaFixed(4, 2)).toBeCloseTo(1, 12);
-    expect(harmonicFree(1, 4, 1)).toBeCloseTo(1, 12);
-    expect(linearDensity(5, 1)).toBeCloseTo(0.005, 12);
-    expect(nodesFixed(3, 2).map((x) => Math.round(x * 1000) / 1000).sort()).toEqual([0.667, 1.333]);
+describe('F19 · oráculos', () => {
+  it('100 Ω a 5 V y a 2,5 V', () => {
+    for (const o of [F19_REFERENCE.r100at5, F19_REFERENCE.r100at2p5]) {
+      expect(ohmCurrent(o.V, o.R)).toBeCloseTo(o.I, 10);
+      expect(powerOf(o.V, o.I)).toBeCloseTo(o.P, 10);
+      expect(resistanceOf(o.V, o.I)).toBeCloseTo(o.R, 10);
+    }
   });
 
-  it('sonido: c(20 °C) lineal y con √T, λ a 440 Hz, tubo abierto y tapado', () => {
-    expect(rel(soundSpeedLinear(R.sound.tc), R.sound.c)).toBeLessThan(1e-4);
-    expect(rel(soundSpeedIdeal(20), 343.2)).toBeLessThan(1e-3);
-    expect(rel(lambdaOf(R.sound.c, R.sound.f), R.sound.lambda)).toBeLessThan(1e-3);
-    expect(rel(tubeOpenOpen(R.sound.c, R.tube.L), R.tube.f1)).toBeLessThan(1e-3);
-    expect(tubeOpenClosed(R.sound.c, R.tube.L)).toBeCloseTo(tubeOpenOpen(R.sound.c, R.tube.L) / 2, 9);
+  it('filamento: R₀ = 3,172 Ω, R = 40 Ω ⇒ T ≈ 2600 °C, y la inversa', () => {
+    const L = F19_REFERENCE.lamp;
+    const T = tempFromR(L.R, L.R0, L.alpha);
+    expect(Math.abs(T - L.T)).toBeLessThan(5);
+    expect(resistanceAtT(L.R0, L.alpha, T)).toBeCloseTo(L.R, 8);
   });
 
-  it('pulsaciones: |f₁ − f₂| y N/Δt', () => {
-    expect(beatFreq(R.beats.f1, R.beats.f2)).toBeCloseTo(R.beats.fb, 12);
-    expect(beatFromMaxima(0.1, 0.1 + 8 * R.beats.Tb, 8)).toBeCloseTo(R.beats.fb, 9);
-    expect(speedFromTimes(0.8, 0.0126)).toBeCloseTo(63.49, 1);
+  it('ecuaciones devuelven NaN fuera de dominio', () => {
+    expect(ohmCurrent(1, 0)).toBeNaN();
+    expect(resistanceOf(1, 0)).toBeNaN();
+    expect(tempFromR(10, 0, 0.004)).toBeNaN();
+    expect(deviationPct(101, 100)).toBeCloseTo(1, 10);
   });
 
-  it('entradas inválidas dan NaN, nunca un número', () => {
-    for (const v of [waveSpeed(-1, 0.005), waveSpeed(20, 0), harmonicFixed(0, 60, 2), speedFromTimes(1, 0), lambdaOf(343, 0), beatFromMaxima(1, 1, 3)]) expect(v).toBeNaN();
+  it('ajuste V–I de puntos exactos da la pendiente R', () => {
+    const I = [0.01, 0.02, 0.03, 0.04, 0.05];
+    const fit = linearFit(I, I.map((i) => 100 * i));
+    expect(fit!.b).toBeCloseTo(100, 8);
   });
 
-  it('incertidumbre: u(μ), u(v) por √(T/μ), u(Δd/Δt) y la del muestreo son positivas y crecen con sus entradas', () => {
-    const a = uMu(0.005, 5, 0.003, 1, 0.0003);
-    expect(a).toBeGreaterThan(0);
-    expect(uMu(0.005, 5, 0.03, 1, 0.0003)).toBeGreaterThan(a);
-    expect(uSqrtSpeed(63.2, 20, 0.1, 0.005, 0.00002)).toBeGreaterThan(0);
-    expect(uRatio(343, 0.8, 0.001, 0.00233, 0.00002)).toBeGreaterThan(0);
-    expect(uSampleTime(16000)).toBeCloseTo(1 / (16000 * Math.sqrt(12)), 12);
+  it('incertidumbres: digital, R y P', () => {
+    expect(uDigital(1, 0.001, 0)).toBeCloseTo(0.001 / Math.sqrt(12), 12);
+    const uR = uResistance(100, 5, 0.01, 0.05, 0.0001);
+    expect(uR).toBeCloseTo(100 * Math.hypot(0.01 / 5, 0.0001 / 0.05), 8);
+    const uP = uPower(0.25, 5, 0.01, 0.05, 0.0001);
+    expect(uP).toBeCloseTo(0.25 * Math.hypot(0.01 / 5, 0.0001 / 0.05), 8);
   });
 });
 
-describe('F19 — el motor frente al modelo', () => {
-  it('el pulso viaja a √(T/μ) (< 1 %) y el reflejo en el extremo fijo vuelve invertido', () => {
-    const { w, C, run, ids } = bench();
-    h.pulseRoute(() => w, C, run, ids);
-    const a = w.readings[ids.arrA];
-    const b = w.readings[ids.arrB];
-    const r = w.readings[ids.refl];
-    const dx = (w.readings[ids.x2].value - w.readings[ids.x1].value) / 100;
-    const v = dx / (b.value - a.value);
-    expect(rel(v, Math.sqrt(w.string.tension / w.muTrue.A))).toBeLessThan(0.01);
-    expect(a.aux).toBe(1);
-    expect(r.aux).toBe(-1);
+describe('F19 · solucionador nodal', () => {
+  it('divisor de tensión y corriente de la fuente', () => {
+    const s = solveNet({ ground: 'g', v: { p: 'p', n: 'g', v: 10, tag: 'V' }, i: [], r: [{ a: 'p', b: 'm', r: 100, tag: 'a' }, { a: 'm', b: 'g', r: 300, tag: 'b' }] });
+    expect(s.ok).toBe(true);
+    expect(vAcross(s, 'm', 'g')).toBeCloseTo(7.5, 5);
+    expect(s.iV).toBeCloseTo(0.025, 6);
   });
 
-  it('las resonancias de la cuerda están en n·v/2L: vientre ≫ nodo en los modos 3, 4 y 5', () => {
-    const { w, C, run, ids } = bench();
-    h.standingRoute(() => w, C, run, ids);
-    for (let i = 0; i < 3; i++) {
-      const A = w.readings[ids.anti[i]].value;
-      const B = w.readings[ids.node[i]].value;
-      expect(A, `modo ${i + 3}`).toBeGreaterThan(1);
-      expect(A / Math.max(B, 1e-3), `modo ${i + 3}`).toBeGreaterThan(5);
-      expect(rel(w.readings[ids.drive[i]].value, harmonicFixed(i + 3, Math.sqrt(20 / w.muTrue.A), 2))).toBeLessThan(0.01);
-    }
+  it('un nodo flotante queda definido (gmin) y sin NaN', () => {
+    const s = solveNet({ ground: 'g', v: { p: 'p', n: 'g', v: 5, tag: 'V' }, i: [], r: [{ a: 'p', b: 'g', r: 10, tag: 'a' }, { a: 'x', b: 'y', r: 10, tag: 'f' }] });
+    for (const v of Object.values(s.V)) expect(Number.isFinite(v)).toBe(true);
+  });
+});
+
+describe('F19 · circuito del laboratorio', () => {
+  it('curricular: 100 Ω a 5 V lee I ≈ 50 mA y V/I ≈ 100 Ω con el circuito de la ruta', () => {
+    const w = worldF19({ scientificMode: 'CURRICULAR' });
+    buildRouteRaw(w, 'r100');
+    cmdF19(w, { type: 'setVoltage', v: 5 });
+    cmdF19(w, { type: 'supplyOutput', on: true });
+    runF19(w, 1);
+    const v = w.readings[cmdF19(w, { type: 'readMeter', meter: 'm1' }).id!];
+    const i = w.readings[cmdF19(w, { type: 'readMeter', meter: 'm2' }).id!];
+    // La fuente fija 5 V en sus bornes: el amperímetro y los cables se llevan unas decenas de mV (F19-E07).
+    expect(v.value).toBeLessThan(5);
+    expect(Math.abs(v.value - 5)).toBeLessThan(0.1);
+    expect(Math.abs(i.value - 50)).toBeLessThan(1);
+    expect(Math.abs((v.value / i.value) * 1000 - 100)).toBeLessThan(0.5);
+    expect(v.qualityFlags.filter((f) => f !== 'UNCALIBRATED')).toEqual([]);
   });
 
-  it('el retardo del clic da c(T) (< 0,5 %) a la temperatura de la sala y con el aire calentado', () => {
-    const { w, C, run, ids } = bench();
-    h.soundRoute(() => w, C, run, ids);
-    for (let i = 0; i < 2; i++) {
-      const dd = (w.readings[ids.d2[i]].value - w.readings[ids.d1[i]].value) / 100;
-      const dt = w.readings[ids.t2[i]].value - w.readings[ids.t1[i]].value;
-      const T = w.readings[ids.temp[i]].value;
-      expect(rel(dd / dt, soundSpeedLinear(T)), `fila ${i}`).toBeLessThan(0.005);
-    }
-    expect(w.readings[ids.temp[1]].value).toBeGreaterThan(w.readings[ids.temp[0]].value + 5);
+  it('amperímetro en paralelo: la fuente pasa a corriente constante con su límite', () => {
+    const w = worldF19({ scientificMode: 'CURRICULAR' });
+    for (const item of ['coat', 'goggles', 'shoes', 'hair'] as const) cmdF19(w, { type: 'equipPpe', item, on: true });
+    cmdF19(w, { type: 'startWork' });
+    cmdF19(w, { type: 'secureBoard', on: true });
+    cmdF19(w, { type: 'setCurrentLimit', a: 0.2 });
+    cmdF19(w, { type: 'plug', tip: 'psP', at: CIRCUIT_F19.psP });
+    cmdF19(w, { type: 'plug', tip: 'psN', at: CIRCUIT_F19.psN });
+    cmdF19(w, { type: 'setDial', meter: 'm2', pos: 'A2' });
+    cmdF19(w, { type: 'plug', tip: 'm2R', at: '+8' });
+    cmdF19(w, { type: 'plug', tip: 'm2K', at: '-8' });
+    cmdF19(w, { type: 'setVoltage', v: 5 });
+    cmdF19(w, { type: 'supplyOutput', on: true });
+    runF19(w, 0.5);
+    expect(w.supply.mode).toBe('CC');
+    expect(w.events.some((e) => e.code === 'AMMETER_PARALLEL')).toBe(true);
   });
 
-  it('las pulsaciones tienen la frecuencia de la diferencia de los diapasones (< 2 %)', () => {
-    const { w, C, run, ids } = bench();
-    h.beatsRoute(() => w, C, run, ids);
-    const f1 = w.readings[ids.f1].value;
-    const f2 = w.readings[ids.f2].value;
-    expect(rel(f1, 440)).toBeLessThan(0.002);
-    expect(rel(f2, fork2Hz(w))).toBeLessThan(0.002);
-    const ta = w.readings[ids.envA].value;
-    const tb = w.readings[ids.envB].value;
-    const N = 8;
-    expect(rel(N / (tb - ta), Math.abs(f2 - f1))).toBeLessThan(0.02);
+  it('el resistor se calienta hacia su equilibrio y su R sube con α', () => {
+    const w = worldF19();
+    buildRouteRaw(w, 'r100');
+    cmdF19(w, { type: 'setVoltage', v: 5 });
+    cmdF19(w, { type: 'supplyOutput', on: true });
+    const r0 = compRF19(w, 'r100');
+    runF19(w, 60);
+    const c = w.comps.r100;
+    expect(c.tC).toBeGreaterThan(40);
+    expect(c.tC).toBeLessThan(70);
+    expect(compRF19(w, 'r100')).toBeGreaterThan(r0);
   });
 
-  it('el libro de energía de la cuerda cierra al redondeo con trabajo del excitador y calor (modo realista)', () => {
-    const { w, C, run } = bench('REALISTIC');
-    C({ type: 'pluckString', xCm: 37, mm: 4 });
-    for (let k = 0; k < 20; k++) {
-      run(0.1);
-      expect(Math.abs(energyResidualF19(w)), `t ${w.timeS}`).toBeLessThan(1e-9 + 1e-6 * Math.abs(stringEnergyF19(w)));
-    }
-    C({ type: 'muteString' });
-    C({ type: 'setFrequency', hz: 40 });
-    C({ type: 'vibratorPower', on: true });
-    for (let k = 0; k < 20; k++) {
-      run(0.1);
-      expect(Math.abs(energyResidualF19(w))).toBeLessThan(1e-9 + 1e-6 * Math.abs(stringEnergyF19(w)));
-    }
+  it('lámpara a 6 V: ~0,15 A y filamento cerca de 2600 °C; R crece con V', () => {
+    const w = worldF19({ scientificMode: 'CURRICULAR' });
+    buildRouteRaw(w, 'lamp');
+    cmdF19(w, { type: 'setVoltage', v: 1.5 });
+    cmdF19(w, { type: 'supplyOutput', on: true });
+    runF19(w, ROUTE_F19.lampSettleS);
+    const rLow = compRF19(w, 'lamp');
+    cmdF19(w, { type: 'setVoltage', v: 6 });
+    runF19(w, ROUTE_F19.lampSettleS);
+    const L = w.comps.lamp;
+    expect(Math.abs(Math.abs(L.i) - 0.15)).toBeLessThan(0.012);
+    expect(Math.abs(L.tC - 2600)).toBeLessThan(150);
+    expect(compRF19(w, 'lamp')).toBeGreaterThan(rLow * 2);
+    expect(lampKRad(w.params)).toBeGreaterThan(0);
+  });
+});
+
+describe('F19 · conservación', () => {
+  it('energía entregada ≈ disipada + almacenada y carga que sale = carga que vuelve', () => {
+    const { w } = idealRouteF19(119);
+    const supplied = w.energy.supplied;
+    expect(supplied).toBeGreaterThan(1);
+    expect(Math.abs(energyResidualF19(w)) / supplied).toBeLessThan(0.02);
+    expect(Math.abs(chargeResidualF19(w))).toBeLessThan(1e-6 * Math.max(1, w.charge.out));
   });
 });

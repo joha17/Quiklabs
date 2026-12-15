@@ -86,7 +86,10 @@
       "secure": "La protoboard está suelta: trábala antes de cablear o cada enchufe la correrá.",
       "cc": "La fuente pasó a corriente constante: algo está casi en cortocircuito o el límite es muy bajo. Apaga la salida y revisa el circuito.",
       "parallel": "El amperímetro está en paralelo con un componente o con la fuente. Ponlo en serie antes de encender.",
-      "hot": "Un resistor está muy caliente: baja la tensión o apaga la salida y deja que se enfríe."
+      "hot": "Un resistor está muy caliente: baja la tensión o apaga la salida y deja que se enfríe.",
+      "tip": "Lleva la punta a un agujero, a un borne o a una pinza de prueba; suéltala lejos para desenchufarla.",
+      "comp": "Lleva el componente sobre la protoboard: sus patas caen en dos agujeros de la misma fila, a 1,5 cm. Suéltalo fuera para devolverlo a su pinza.",
+      "clip": "Lleva la pinza del termopar al cuerpo de un componente (o a una pata)."
     },
     "lens": {
       "title": "Visor de lectura",
