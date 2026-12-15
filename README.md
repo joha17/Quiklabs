@@ -320,6 +320,10 @@ Primera práctica de Física III: brújula, inclinómetro con selector de sitio,
 
 Vigésima segunda práctica de Física: fuente de corriente con amperímetro y cables de seguridad, balanza con un portaimanes de pares de imanes, soporte con brazo y portaplacas, seis placas con conductores de 1 a 8 cm, regla, teslámetro con sonda Hall, electroimán con goniómetro, varilla y espira sobre un sensor de fuerza y torque. F contra I, L y B en la balanza, B del entrehierro por dos caminos, fuerza sobre la varilla y torque sobre la espira según el ángulo, con datos propios. 40 errores `F22-Exx`, 12 escenarios y demostración automática (`#f22`). Detalle en [docs/F22.md](docs/F22.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F23 — Inducción electromagnética: imán en movimiento y bobina
+
+Práctica de Física III (spec F303): carril con codificador, carro con imán de NdFeB, guarda y clip, bobinas de 200 y 400 vueltas en dos asientos (una maciza), registrador con voltímetro diferencial, caja de carga y óhmetro. Ley de Faraday con picos y áreas propios, dependencia con la rapidez, el número de vueltas y la polaridad, y ley de Lenz con el frenado del carro y el balance de energía. 40 errores `F23-Exx`, 12 escenarios y demostración automática (`#f23`). Detalle en [docs/F23.md](docs/F23.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).

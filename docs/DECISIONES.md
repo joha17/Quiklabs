@@ -660,6 +660,21 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F22-12.** La evidencia de las etapas se fija después de cada comando (en la app, la repetición y las pruebas), porque al cerrar se quitan los cables y el montaje listo ya no se ve en el estado final.
 - **F22-13.** Escenarios: S03 reduce los rangos de la sonda (0,1 T) y del sensor (0,1 N); S04 estrecha la región uniforme a ±0,5 cm; S05 triplica los tiempos de estabilización; S08 debilita los imanes un 8 %; S10 deja el cable azul flojo y reduce a la mitad las pérdidas térmicas; S11 empieza con la placa montada y la salida encendida a 1,2 A; S12 da a la sonda una escala de 1,05.
 
+## F23 · Inducción electromagnética: imán en movimiento y bobina
+
+- **F23-1.** La especificación la llama F303; el id de la plataforma es `f23` (Física III ocupa f21–f30), como F201 → f11 y F205 → f15.
+- **F23-2.** El imán se modela como una cadena de 16 dipolos a lo largo de sus 5 cm y el flujo se integra sobre el devanado grueso (forma cerrada en el eje, Gauss–Legendre en el radio). Un dipolo único exagera el campo cerca de la bobina (el imán mide casi lo mismo que ella); la cadena converge al cilindro uniformemente magnetizado.
+- **F23-3.** Parámetros no dados por la especificación (hipotéticos en `params.ts`): imán Ø 2,5 × 5 cm de NdFeB (m = 24,4 A·m², 184 g), bobinas de r 3,8–5,8 cm y 6 cm de largo con A = 200 vueltas (0,25 Ω, 2,8 mH) y B = 400 vueltas (0,99 Ω, 11,3 mH; R y L crecen como N²).
+- **F23-4.** La bobina C (400 vueltas, maciza) no tiene paso: solo se monta en el asiento del extremo y sirve para el error de forzar el imán contra ella (E31) y para el de montarla alrededor del carril (E16).
+- **F23-5.** La guarda del imán es un interbloqueo: sin ella no se puede levantar el imán (E18). Con la guarda puesta sobre el carro, el flujo baja al 4 % (E34, `KEEPER_ON`).
+- **F23-6.** La prueba de Lenz usa la bobina B con 1 Ω y una pasada libre: la mano lleva el carro hasta 140 cm a 1 m/s, lo suelta y se miden las rapideces en las marcas a ±20 cm de la bobina. La bobina B (más vueltas) frena más que la A, así la pérdida de energía cinética se mide con holgura frente a la del roce.
+- **F23-7.** El área de un lóbulo se toma entre los cruces por cero de la señal, así es el cambio total de Λ (con un umbral de 3 % salía un 5 % baja). El aviso de muestreo (E39, `LOW_RATE`) cuenta solo el núcleo del lóbulo (muestras por encima del 10 % del pico) y pide al menos 12.
+- **F23-8.** Al soltar el carro casi quieto (< 1 cm/s), la mano lo deja en reposo; la energía cinética restante la absorbe la mano en el libro. Sin roce (modo curricular, S09) el residuo de la mano lo dejaba rodando para siempre y el voltímetro no se podía poner en cero.
+- **F23-9.** S03 «rango reducido» deja solo ±0,2 y ±2 V y arranca en ±0,2 V: el estudiante debe cambiar de rango. Con ±0,2 y ±1 V la bobina B y la doble rapidez (≈ 1,1 V) no se podían medir sin recortar.
+- **F23-10.** Durante el bloqueo por imán despedido se permite arrastrar el carro (para detenerlo) además de las acciones de recuperación: sin eso no se podía volver a poner el imán con el carro rodando.
+- **F23-11.** La demostración graba la ruta ideal sobre una copia del mundo y la reproduce en el mundo real despachando cada comando en su tick exacto (`runtime.preStep`); el mundo se congela mientras la cámara cambia de estación. Así la demostración da exactamente las mismas lecturas que las pruebas, con cualquier velocidad o fps.
+- **F23-12.** La rúbrica acredita la comparación de rapidez por el pico (k = ε/v) y las de bobina y polaridad por el área (Λ), que no depende de la rapidez de la mano.
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:

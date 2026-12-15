@@ -318,6 +318,14 @@ import type { F22Notebook } from './practice-f22/notebook';
 import type { F22World } from '../simulation/f22-world/types';
 import { dispatchF22, stepF22World } from '../simulation/f22-world/world';
 import { conservedTotalsF22 } from '../simulation/f22-world/conservation';
+import { newPracticeF23World, type PracticeF23Options } from './practice-f23';
+import { f23StageEvidence } from './practice-f23/evidence';
+import { evaluateF23 } from './practice-f23/rubric';
+import { sanitizeOnResumeF23 } from './practice-f23/resume';
+import type { F23Notebook } from './practice-f23/notebook';
+import type { F23World } from '../simulation/f23-world/types';
+import { dispatchF23, stepF23World } from '../simulation/f23-world/world';
+import { conservedTotalsF23 } from '../simulation/f23-world/conservation';
 import type { PlantWorld } from '../simulation/plant-world/types';
 import { conservedPlant, dispatchPlant, stepPlantWorld } from '../simulation/plant-world/world';
 import type { PhotoWorld } from '../simulation/photo-world/types';
@@ -863,6 +871,18 @@ export const ADAPTERS: Record<GradedLab, Adapter> = {
     fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F22World).scenarios, initialTotals: (w as F22World).initialTotals }),
     conserved: (w) => conservedTotalsF22(w as F22World),
     mode: (o) => opt<PracticeF22Options>(o).mode,
+  },
+  f23: {
+    create: (o) => newPracticeF23World(opt<PracticeF23Options>(o)),
+    dispatch: (w, c) => void dispatchF23(w as F23World, c as never),
+    step: (w) => stepF23World(w as F23World),
+    sanitize: (w) => sanitizeOnResumeF23(w as F23World),
+    latch: (w, nb) => void f23StageEvidence(w as F23World, nb as F23Notebook),
+    evaluate: (w, s) => evaluateF23(w as F23World, s.notebook as F23Notebook),
+    // Lo inmutable del intento: semilla, parámetros (imán, carro, bobinas, registrador) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F23World).scenarios, initialTotals: (w as F23World).initialTotals }),
+    conserved: (w) => conservedTotalsF23(w as F23World),
+    mode: (o) => opt<PracticeF23Options>(o).mode,
   },
 };
 

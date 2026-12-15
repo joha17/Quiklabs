@@ -622,6 +622,16 @@
           "B, F/IL y el momento magnético se contrastan con TUS lecturas de la balanza, del sensor y del teslámetro, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: la balanza tarada y estable, la corriente leída en el amperímetro, la sonda en cero y la fuente apagada al cambiar el montaje."
         ]
+      },
+      "f23": {
+        "title": "Inducción electromagnética: imán en movimiento y bobina",
+        "subtitle": "Lleva un imán de neodimio en un carro a través de una bobina de 200 o 400 vueltas, registra la fem y la posición, compara rapidez, polaridad y número de vueltas, y cierra el circuito con una carga para ver cómo la ley de Lenz frena el carro.",
+        "duration": "60–95 min",
+        "points": [
+          "La fem sale del flujo real del imán (una cadena de dipolos) a través del devanado: un cero olvidado, un rango chico o un muestreo lento cambian lo que mides.",
+          "k, el flujo enlazado y los cocientes se contrastan con TUS picos, TUS áreas y TUS rapideces, no con una tabla ideal.",
+          "Con el circuito cerrado el carro frena de verdad: la energía eléctrica que calculas con ∫V² dt debe cuadrar con la energía cinética que perdió."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",

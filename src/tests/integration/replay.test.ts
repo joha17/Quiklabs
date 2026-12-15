@@ -184,6 +184,10 @@ vi.mock('../../simulation/f22-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f22-world/world')>();
   return { ...m, dispatchF22: wrap(m.dispatchF22) };
 });
+vi.mock('../../simulation/f23-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f23-world/world')>();
+  return { ...m, dispatchF23: wrap(m.dispatchF23) };
+});
 vi.mock('../../simulation/f12-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f12-world/world')>();
   return { ...m, dispatchF12: wrap(m.dispatchF12) };
@@ -1409,6 +1413,25 @@ describe('repetición determinista — Física F22', () => {
         return out.w;
       }, sanitizeOnResumeF22);
       const { graded } = await verify('f22', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F23', () => {
+  for (const seed of [20261129, 123]) {
+    it(`F23 semilla ${seed}: orientación, circuito y resistencias, tres pasadas, doble rapidez, imán invertido, bobina de 400 vueltas, Lenz con carga y reanudación`, async () => {
+      const hf = await import('../helpersF23');
+      const { sanitizeOnResumeF23 } = await import('../../practices/practice-f23/resume');
+      const { newPracticeF23World } = await import('../../practices/practice-f23');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f23', opts, () => newPracticeF23World(opts), (w, resume) => {
+        const out = hf.idealRouteF23(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF23(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF23);
+      const { graded } = await verify('f23', r, nb);
       expect(graded.evaluation.total).toBeGreaterThan(0.85);
     }, 300000);
   }
