@@ -292,6 +292,54 @@ Decimocuarta práctica de Física: carro sobre guía de colchón de aire con res
 
 Decimoquinta práctica de Física: cuerda tensa entre un excitador con palanca y vibrador y un tensor con dinamómetro, regla y riel con dos sensores ópticos calibrados con un bloque patrón, balanza con una muestra de la cuerda, generador de funciones, tubo con altavoz de clic, micrófono en una varilla, tapa, manga calefactora y termómetro, dos diapasones (uno con jinete) y registrador de hasta 16 kHz. Rapidez de un pulso y su reflejo, ondas estacionarias, rapidez del sonido según la temperatura y pulsaciones con datos propios. 40 errores `F15-Exx`, 12 escenarios y demostración automática (`#f15`). Detalle en [docs/F15.md](docs/F15.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F16 — Calorimetría, equilibrio térmico y conducción
+
+Decimosexta práctica de Física: plancha con baño y termómetro de referencia, baño de hielo, dos sondas con medidor, calorímetro de doble pared con vaso, tapa y agitador, balanza, probeta, bloques de aluminio y cobre con su pinza, dos barras en soportes con traba, fuente de calor, tres termopares, regla y registrador. Capacidad del calorímetro, calor específico por mezclas, balance de energía con pérdidas y retardo de la conducción en dos metales con datos propios. 40 errores `F16-Exx`, 12 escenarios y demostración automática (`#f16`). Detalle en [docs/F16.md](docs/F16.md); se habilita desde el registro de laboratorios, sin migración.
+
+## Física F17 — Cargas, ley de Coulomb y campo eléctrico
+
+Decimoséptima práctica de Física: generador de carga con varilla de carga y de tierra, riel de Coulomb con la esfera A sobre un sensor de fuerza en voladizo (traba, pesa patrón y pantalla a tierra) y la esfera B en un carro con regla, tablero con tres cuentas fuente, carga de prueba en una sonda de campo y electrómetro, y papel conductor con dos electrodos, fuente y multímetro. Ley de Coulomb (ke y el exponente de r), superposición por componentes y equipotenciales con datos propios. 40 errores `F17-Exx`, 12 escenarios y demostración automática (`#f17`). Detalle en [docs/F17.md](docs/F17.md); se habilita desde el registro de laboratorios, sin migración.
+
+## Física F18 — Capacitancia, dieléctricos y circuitos RC
+
+Decimoctava práctica de Física: fuente-generador de continua y onda cuadrada, protoboard con conmutador de carga y descarga, llave de descarga y módulos enchufables (resistores, puente, electrolítico y cerámico), multímetro, osciloscopio de dos canales, capacitor de placas con carro, vernier y lámina dieléctrica, galga, batería y electrómetro con capacitor patrón. Carga y descarga de un RC, constante de tiempo, onda cuadrada y capacitancia de placas paralelas con y sin dieléctrico a V fija y a Q fija, con datos propios. 45 errores `F18-Exx`, 12 escenarios y demostración automática (`#f18`). Detalle en [docs/F18.md](docs/F18.md); se habilita desde el registro de laboratorios, sin migración.
+
+
+## Física F19 — Corriente, resistencia y ley de Ohm
+
+Decimonovena práctica de Física: protoboard con traba, fuente de 0–12 V con límite de corriente y agujas, resistores de 10, 50 y 100 Ω y una lámpara de 6 V en una bandeja con pinzas de prueba, dos multímetros con selector, REL, calibración y fusible, patrón de 1 V, termopar de pinza, cables y puentes. Continuidad y resistencia de cada componente, curvas I–V de dos resistores con su potencia y temperatura, y la curva no óhmica de la lámpara, con datos propios. 40 errores `F19-Exx`, 12 escenarios y demostración automática (`#f19`). Detalle en [docs/F19.md](docs/F19.md); se habilita desde el registro de laboratorios, sin migración.
+## Física F20 — Circuitos de corriente directa: serie, paralelo y mixtos
+
+Vigésima práctica de Física: protoboard de 840 agujeros con pinza, bandeja de resistores, puentes, interruptor y bombillo, hoja del esquema de una red de ocho resistores, fuente con límite de corriente y agujas analógicas, multímetro con REL y fusible y dos sensores de corriente en línea. Mapa de la placa, serie y paralelo con sensores calibrados, red mixta con R_eq, KCL y KVL, y una rama abierta con datos propios. 46 errores `F20-Exx`, 12 escenarios y demostración automática (`#f20`). Detalle en [docs/F20.md](docs/F20.md); se habilita desde el registro de laboratorios, sin migración.
+
+## Física F21 — Cartografía de campos magnéticos
+
+Primera práctica de Física III: brújula, inclinómetro con selector de sitio, imán de barra con su bandeja y armadura, tablero cuadriculado con pórtico y sonda Hall, bloque de acero, teslámetro de dos canales con funda de mu-metal, y una bobina cuadrada que el estudiante enrolla lado por lado con fuente CC/CV, inversor, amperímetro y termómetro en el alambre. Campo terrestre por tres componentes, mapa y eje del imán, superposición con la brújula y B contra I y N en el centro de la bobina, con datos propios. 40 errores `F21-Exx`, 12 escenarios y demostración automática (`#f21`). Detalle en [docs/F21.md](docs/F21.md); se habilita desde el registro de laboratorios, sin migración.
+
+## Física F22 — Fuerza magnética sobre conductores
+
+Vigésima segunda práctica de Física: fuente de corriente con amperímetro y cables de seguridad, balanza con un portaimanes de pares de imanes, soporte con brazo y portaplacas, seis placas con conductores de 1 a 8 cm, regla, teslámetro con sonda Hall, electroimán con goniómetro, varilla y espira sobre un sensor de fuerza y torque. F contra I, L y B en la balanza, B del entrehierro por dos caminos, fuerza sobre la varilla y torque sobre la espira según el ángulo, con datos propios. 40 errores `F22-Exx`, 12 escenarios y demostración automática (`#f22`). Detalle en [docs/F22.md](docs/F22.md); se habilita desde el registro de laboratorios, sin migración.
+
+## Física F23 — Inducción electromagnética: imán en movimiento y bobina
+
+Práctica de Física III (spec F303): carril con codificador, carro con imán de NdFeB, guarda y clip, bobinas de 200 y 400 vueltas en dos asientos (una maciza), registrador con voltímetro diferencial, caja de carga y óhmetro. Ley de Faraday con picos y áreas propios, dependencia con la rapidez, el número de vueltas y la polaridad, y ley de Lenz con el frenado del carro y el balance de energía. 40 errores `F23-Exx`, 12 escenarios y demostración automática (`#f23`). Detalle en [docs/F23.md](docs/F23.md); se habilita desde el registro de laboratorios, sin migración.
+
+## Física F24 — Generador eléctrico: inducción en una espira giratoria
+
+Física III, sesión 4 (spec F304): rotor con bobina de 0,002 m² en cartuchos de 50, 100 y 200 vueltas, imanes con entrehierro angosto o ancho, anillos y escobillas con protección térmica, manivela con engranaje 5:1, freno y torquímetro, cárter con traba, interbloqueo y pasador de bloqueo, caja de carga con prensas, pinza de corriente, voltímetro de verdadero valor eficaz, tacómetro óptico y analizador de v, i, τ y ω. La fem frente a ω, N y B, la caída en bornes con carga, el par de Lenz y el balance de energía con datos propios. 40 errores `F24-Exx`, 12 escenarios y demostración automática (`#f24`). Detalle en [docs/F24.md](docs/F24.md); se habilita desde el registro de laboratorios, sin migración.
+
+## Física F25 — Inductancia: establecimiento y extinción de corriente en RL
+
+Quinta práctica de Física III (especificación F305): fuente de continua con límite de corriente, tablero con conmutador de carga y descarga y zócalos para la sonda de corriente, el resistor en serie, la bobina y el diodo de supresión, resistores de potencia, bobinas de 0,30 H, 0,15 H y de núcleo saturable, multímetro y osciloscopio de dos canales con sonda diferencial y sonda de corriente. Ascenso y extinción de la corriente, τ = L/R_tot con la resistencia del bobinado, inductancia y energía ½LI², y la chispa al abrir el lazo sin ruta de descarga, con datos propios. 40 errores `F25-Exx`, 12 escenarios y demostración automática (`#f25`). Detalle en [docs/F25.md](docs/F25.md); se habilita desde el registro de laboratorios, sin migración.
+
+## Física F26 — Oscilaciones eléctricas en un circuito LC
+
+Vigésima sexta práctica de Física (spec F306): fuente con protección de sobretensión, tablero LC con las palancas S1 (carga a través de 220 Ω) y S2 (lazo capacitor–bobina), barrera de descarga de 100 Ω, zócalos para el capacitor (con presillas), un capacitor auxiliar en paralelo y la bobina (con tornillos), bandeja con dos capacitores bipolares, un electrolítico y tres bobinas, multímetro LCR, osciloscopio con punta, pinza de masa y pinza de corriente con cero y sentido. Frecuencia natural con tres pares L·C, desfase de 90° entre i y v_C, decaimiento de los picos y energía en la bobina a un cuarto de período, con datos propios. El lazo se resuelve con la solución exacta de la matriz 2 × 2. 40 errores `F26-Exx`, 12 escenarios y demostración automática (`#f26`). Detalle en [docs/F26.md](docs/F26.md); se habilita desde el registro de laboratorios, sin migración.
+
+## Física F27 — Circuito RLC serie: resonancia y amortiguamiento
+
+Práctica de Física III (F307): protoboard didáctico con zócalos en serie y en paralelo, módulos enchufables (resistores, bobina de 100 mH, capacitores y un electrolítico), generador de funciones con salida de 50 Ω o baja impedancia, osciloscopio de dos canales con puntas ×1/×10, pinza de masa, disparo y cursores, medidor LCR con compensación en corto, multímetro y llave de descarga. f₀ predicha con el LCR, barrido de V_R y fase, Q del ancho de banda y del timbre tras un escalón, y permutación de L y C con datos propios. 46 errores `F27-Exx`, 12 escenarios y demostración automática (`#f27`). Detalle en [docs/F27.md](docs/F27.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Física F29 — Reflexión, refracción y espejos
 
 Práctica de Física III: fuente de rayos con rendija y filtros, plataforma con disco transportador y traba, espejo plano y bloque semicircular de vidrio que se centran, alinean y atornillan, fotómetro con cabezal en un brazo y lector con dos rangos, y banco óptico con espejos cóncavo y convexo, diafragma, media pantalla y objeto luminoso. Ley de reflexión, índice por Snell y por el ángulo crítico, pérdida por reflexión (Fresnel) y ecuación de espejos con datos propios. 46 errores `F29-Exx`, 12 escenarios y demostración automática (`#f29`). Detalle en [docs/F29.md](docs/F29.md); se habilita desde el registro de laboratorios, sin migración.
