@@ -262,6 +262,14 @@ import type { F15Notebook } from './practice-f15/notebook';
 import type { F15World } from '../simulation/f15-world/types';
 import { dispatchF15, stepF15World } from '../simulation/f15-world/world';
 import { conservedTotalsF15 } from '../simulation/f15-world/conservation';
+import { newPracticeF20World, type PracticeF20Options } from './practice-f20';
+import { f20StageEvidence } from './practice-f20/evidence';
+import { evaluateF20 } from './practice-f20/rubric';
+import { sanitizeOnResumeF20 } from './practice-f20/resume';
+import type { F20Notebook } from './practice-f20/notebook';
+import type { F20World } from '../simulation/f20-world/types';
+import { dispatchF20, stepF20World } from '../simulation/f20-world/world';
+import { conservedTotalsF20 } from '../simulation/f20-world/conservation';
 import type { PlantWorld } from '../simulation/plant-world/types';
 import { conservedPlant, dispatchPlant, stepPlantWorld } from '../simulation/plant-world/world';
 import type { PhotoWorld } from '../simulation/photo-world/types';
@@ -724,6 +732,18 @@ export const ADAPTERS: Record<GradedLab, Adapter> = {
     fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F15World).scenarios, initialTotals: (w as F15World).initialTotals }),
     conserved: (w) => conservedTotalsF15(w as F15World),
     mode: (o) => opt<PracticeF15Options>(o).mode,
+  },
+  f20: {
+    create: (o) => newPracticeF20World(opt<PracticeF20Options>(o)),
+    dispatch: (w, c) => void dispatchF20(w as F20World, c as never),
+    step: (w) => stepF20World(w as F20World),
+    sanitize: (w) => sanitizeOnResumeF20(w as F20World),
+    latch: (w, nb) => void f20StageEvidence(w as F20World, nb as F20Notebook),
+    evaluate: (w, s) => evaluateF20(w as F20World, s.notebook as F20Notebook),
+    // Lo inmutable del intento: semilla, parámetros (cuerdas, sensores, tubo, diapasones) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F20World).scenarios, initialTotals: (w as F20World).initialTotals }),
+    conserved: (w) => conservedTotalsF20(w as F20World),
+    mode: (o) => opt<PracticeF20Options>(o).mode,
   },
 };
 

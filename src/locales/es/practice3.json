@@ -552,6 +552,16 @@
           "v, c y la frecuencia de las pulsaciones se contrastan con TUS llegadas, TUS modos y TUS máximos de la envolvente, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas con disparo, sensores calibrados con el bloque patrón, el aire estable y el puesto cerrado con todo en reposo."
         ]
+      },
+      "f20": {
+        "title": "Circuitos de corriente directa: serie, paralelo y mixtos",
+        "subtitle": "Arma resistores en una protoboard de 840 agujeros con una fuente limitada en corriente, mide con un multímetro y dos sensores de corriente en línea, comprueba las leyes de Kirchhoff en serie, en paralelo y en una red mixta de ocho resistores, y localiza una rama abierta.",
+        "duration": "75–110 min",
+        "points": [
+          "El circuito es real: cada pata está en un agujero, un puente mal puesto une nodos, un amperímetro en paralelo es un corto y un resistor sobrecargado se calienta y se quema.",
+          "R_eq, las corrientes de rama y los residuos de Kirchhoff se contrastan con TUS lecturas del multímetro y de los sensores, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: el óhmetro en piezas aisladas, los sensores en cero y calibrados, la fuente limitada y el puesto cerrado con la fuente apagada."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",
