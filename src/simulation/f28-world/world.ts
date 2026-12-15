@@ -333,8 +333,8 @@ export function railLightF28(w: F28World): { lux: number; irr: number; direct: n
   const r = sensorDistanceM(w);
   const { pols, filter } = opticsInBeam(w);
   const tp = polarizerTransmissionF28(w, pols);
-  let direct = 0;
-  let directW = 0;
+  let direct: number;
+  let directW: number;
   if (w.rail.source === 'bulb') {
     const P = bulbRadiantF28(w) * p.bulb.glassT;
     const T = w.rail.filamentK;

@@ -74,7 +74,7 @@ export function fillNotebookF28(w: F28World, ids: RouteIdsF28, nb: F28Notebook =
     q1: 'El ángulo de cada línea solo depende de d y de λ (d·sen θ = mλ); la iluminancia en el riel depende de la potencia de la lámpara, de la distancia al filamento y de la respuesta del ojo (V(λ)).',
     q2: 'El cero del codificador y el cero de oscuridad: sin ellos todos los ángulos quedan corridos y las cuentas arrastran la oscuridad. En el riel, medir r desde el filamento y no desde la carcasa.',
     q3: 'El mayor residual vino del fondo de la sala en las distancias grandes y del ancho instrumental de las líneas (rendija de 100 µm) al buscar el mínimo de cada línea de Fraunhofer.',
-    q4: 'La ley 1/r² vale solo lejos de la fuente comparado con su tamaño: con el panel de 15 cm a 10 cm no vale. Para el Sol, 1 m en el aula no cambia nada: el cociente es 1 hasta la décima cifra.',
+    q4: 'La ley 1/r² vale solo lejos de la fuente comparado con su tamaño: con el panel de 15 cm a menos de unos 20 cm no vale. Para el Sol, 1 m en el aula no cambia nada: el cociente es 1 hasta la décima cifra.',
   };
   nb.closure = 'Obturador cerrado y simulador apagado, lámpara de Hg apagada y fría antes de retirarla, fuente del riel en cero y apagada, polarizadores y filtro en la bandeja, tapa del sensor puesta, instrumentos apagados; sin incidentes.';
   return nb;

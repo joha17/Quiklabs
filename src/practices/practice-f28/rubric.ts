@@ -203,7 +203,7 @@ export function evaluateF28(w: F28World, nb: F28Notebook): Evaluation {
     item('f28.lines', linesOk && !['E26', 'E33'].some(has), 4, `f28fb.${['E26', 'E33'].find(has) ?? 'lines'}`),
     item('f28.distance', distOk && !['E30', 'E36', 'E37', 'E28'].some(has), 4, `f28fb.${['E36', 'E30', 'E37', 'E28'].find(has) ?? 'distance'}`),
     item('f28.slope', close(C.slope.value, ec.slope, 0.02, 0.02) && near(ec.slope, -2, 0.08), 3, 'f28fb.slope'),
-    item('f28.power', close(C.Prad.value, ec.Prad, 0.03) && close(C.K.value, ec.K, 0.03) && close(nb.irr.K, ec.K, 0.03) && !has('E22'), 3, `f28fb.${has('E22') ? 'E22' : 'power'}`),
+    item('f28.prad', close(C.Prad.value, ec.Prad, 0.03) && close(C.K.value, ec.K, 0.03) && close(nb.irr.K, ec.K, 0.03) && !has('E22'), 3, `f28fb.${has('E22') ? 'E22' : 'prad'}`),
     item('f28.panel', panelOk && close(C.panelRatio.value, ec.panelRatio, 0.03), 2, 'f28fb.panel'),
     item('f28.malus', malusOk && filtOk && close(C.malus60.value, ec.malus60, 0.03, 0.01) && !has('E33'), 3, `f28fb.${has('E33') ? 'E33' : 'malus'}`),
     item('f28.solar', close(C.solarRatio.value, 1, 0.001) && !has('E21'), 2, 'f28fb.E21'),

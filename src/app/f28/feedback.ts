@@ -65,12 +65,15 @@ export function f28EventFeedback(e: SimEvent, mode: F28Mode, sink: Sink): void {
   const dec: Record<string, number> = { deg: 2, um: 0, cm: 1, v: 1, lx: 0, g: 0, max: 0, n: 0, res: 2 };
   if (e.code === 'LIGHT_READ' && typeof params.v === 'number') params.v = String(params.v).replace('.', ',');
   for (const [k, d] of Object.entries(dec)) if (typeof params[k] === 'number') params[k] = fmtNum(params[k] as number, d);
-  for (const k of ['src', 'what', 'profile', 'mode', 'color'] as const) {
-    if (typeof params[k] === 'string') {
-      const key = `f28.word.${params[k]}`;
+  const word = (x: string) => {
+    for (const key of [`f28.word.${x}`, `f28.obj.${x}`]) {
       const tr = t(key);
-      if (tr !== key) params[k] = tr;
+      if (tr !== key) return tr;
     }
+    return x;
+  };
+  for (const k of ['src', 'what', 'profile', 'mode', 'color'] as const) {
+    if (typeof params[k] === 'string') params[k] = (params[k] as string).split(', ').map(word).join(', ');
   }
   const key = err ? `f28fb.${err}` : `f28.ev.${e.code}`;
   const text = t(key, params);
