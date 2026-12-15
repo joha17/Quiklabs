@@ -178,7 +178,7 @@ export function compSolids(w: F19World, c: CompId): Solid[] {
 export function tipSolid(w: F19World, t: TipId): Solid {
   const p = tipPlace(w, t);
   const T = G.tip;
-  const obj = t.startsWith('ps') ? 'leads' : t.startsWith('m1') ? 'mm1' : t.startsWith('m2') ? 'mm2' : `jumper${t[1]}`;
+  const obj = t.startsWith('ps') ? 'leads' : t.startsWith('m1') ? 'mm1' : t.startsWith('m2') ? 'mm2' : 'jumpers';
   if (!p.at) return { obj, part: `tip:${t}`, b: [p.x - T.half, p.x + T.half, p.y - T.half, p.y + T.half, 0, 0.8] };
   if (p.at === 'S+' || p.at === 'S-') {
     // Bornes horizontales de la fuente: las puntas se apilan hacia adelante.

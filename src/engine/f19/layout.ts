@@ -1,10 +1,10 @@
 /**
  * Geometría visual de F19 (cm de la sala, z = 0 en la cara de la mesada). La escena, la cámara y el controlador leen
- * las MISMAS medidas que el dominio (`GEOF19`): la cuerda va de la abrazadera del excitador a la del tensor, los
- * cabezales corren por el riel, la varilla del micrófono entra por la boca derecha del tubo.
+ * las MISMAS medidas que el dominio (`GEOF19`): agujeros de la protoboard, bornes, pinzas de la bandeja, perillas y
+ * agujas de la fuente, selectores y pantallas de los multímetros.
  */
 import type { F19World } from '../../simulation/f19-world/types';
-import { GEOF19, gaugeS, micX, sensorX, speakerFaceX, stringX } from '../../simulation/f19-world/geometry';
+import { GEOF19, legsOf, tipPlace } from '../../simulation/f19-world/geometry';
 import { buildObjectsF19 } from '../../practices/practice-f19/definition';
 
 export const DEG = Math.PI / 180;
@@ -14,34 +14,28 @@ export type P3 = { x: number; y: number; z: number };
 
 /** Poses de partida (lugar de cada pieza). */
 const HOME: Record<string, P3> = Object.fromEntries(buildObjectsF19().map((o) => [o.id, { x: o.pose.x, y: o.pose.y, z: o.pose.z }]));
-export const homeOf = (id: string): P3 => HOME[id] ?? { x: G.gauge.asideX, y: G.gauge.asideY, z: 0 };
+export const homeOf = (id: string): P3 => HOME[id] ?? { x: 200, y: 20, z: 0 };
 
-/** Lo que se lee de frente: la regla (en cada sensor, en el extremo o en la varilla del micrófono) y las pantallas. */
-export type EyeKeyF19 = 'ruler:s1' | 'ruler:s2' | 'ruler:length' | 'ruler:mic' | 'generator01' | 'logger01' | 'dyn01' | 'balance01' | 'thermo01';
+/** Lo que se lee de frente: las agujas de la fuente, la pantalla de cada multímetro y la del termopar. */
+export type EyeKeyF19 = 'needleV' | 'needleA' | 'mm1' | 'mm2' | 'thermo01' | 'board01';
 
 /** Punto que se mira de frente para leer cada escala o pantalla. */
-export function eyePoint(w: F19World, target: EyeKeyF19 | string): P3 {
+export function eyePoint(_w: F19World, target: EyeKeyF19 | string): P3 {
+  const S = G.supply;
+  const M = G.meters;
   switch (target) {
-    case 'ruler:s1':
-      return { x: sensorX(w, 's1'), y: G.ruler.y0, z: G.ruler.h };
-    case 'ruler:s2':
-      return { x: sensorX(w, 's2'), y: G.ruler.y0, z: G.ruler.h };
-    case 'ruler:length':
-      return { x: stringX(G.len), y: G.ruler.y0, z: G.ruler.h };
-    case 'ruler:mic':
-      return { x: G.tube.x1 + 2, y: G.tube.y - 1, z: G.tube.z };
-    case 'generator01':
-      return { x: (G.generator.x0 + G.generator.x1) / 2, y: G.generator.y0, z: 19.5 };
-    case 'logger01':
-      return { x: (G.logger.x0 + G.logger.x1) / 2, y: G.logger.y0, z: 21.7 };
-    case 'dyn01':
-      return { x: (G.far.dyn0 + G.far.dyn1) / 2, y: G.axisY - G.far.dynR, z: G.axisZ };
-    case 'balance01':
-      return { x: (G.balance.x0 + G.balance.x1) / 2, y: G.balance.y0, z: G.balance.h * 0.5 };
+    case 'needleV':
+      return { x: (S.needleV.x0 + S.needleV.x1) / 2, y: S.y0, z: (S.needleV.z0 + S.needleV.z1) / 2 };
+    case 'needleA':
+      return { x: (S.needleA.x0 + S.needleA.x1) / 2, y: S.y0, z: (S.needleA.z0 + S.needleA.z1) / 2 };
+    case 'mm1':
+      return { x: (M.m1.x0 + M.m1.x1) / 2, y: M.y0, z: (M.lcd[0] + M.lcd[1]) / 2 };
+    case 'mm2':
+      return { x: (M.m2.x0 + M.m2.x1) / 2, y: M.y0, z: (M.lcd[0] + M.lcd[1]) / 2 };
     case 'thermo01':
-      return { x: (G.thermo.x0 + G.thermo.x1) / 2, y: G.thermo.y0, z: G.tube.z + G.tube.r + 3 };
+      return { x: (G.thermo.x0 + G.thermo.x1) / 2, y: G.thermo.y0, z: G.thermo.h * 0.6 };
     default:
-      return { x: G.x0 + G.len / 2, y: G.axisY, z: G.axisZ };
+      return { x: (G.board.x0 + G.board.x1) / 2, y: (G.board.y0 + G.board.y1) / 2, z: G.board.h };
   }
 }
 
@@ -50,23 +44,15 @@ export function objRoom(w: F19World, id: string): P3 {
   const o = w.objects[id];
   if (!o) return { x: 0, y: 0, z: 0 };
   if (o.support === 'hand') return o.pose;
-  switch (id) {
-    case 'sens1':
-      return { x: sensorX(w, 's1'), y: G.axisY, z: G.axisZ + G.sensor.gap };
-    case 'sens2':
-      return { x: sensorX(w, 's2'), y: G.axisY, z: G.axisZ + G.sensor.gap };
-    case 'gauge01':
-      return w.gaugeIn ? { x: stringX(gaugeS(w)), y: G.gauge.y0 + 3, z: G.gauge.z0 } : { x: G.gauge.asideX + 2, y: G.gauge.asideY + 3, z: 0 };
-    case 'spool01':
-      return w.balance.sampleOn ? { x: (G.balance.x0 + G.balance.x1) / 2, y: (G.balance.y0 + G.balance.y1) / 2, z: G.balance.h } : { x: G.spool.x, y: G.spool.y, z: 0 };
-    case 'speaker01':
-      return { x: speakerFaceX(w) - G.speaker.w / 2, y: G.tube.y, z: G.speaker.z0 };
-    case 'mic01':
-      return { x: micX(w), y: G.tube.y, z: G.tube.z - G.mic1.r };
-    case 'cap01':
-      return w.tube.capped ? { x: G.tube.x1, y: G.tube.y, z: G.tube.z - G.tube.r } : { x: G.cap.asideX + G.tube.r, y: G.cap.asideY + G.tube.r, z: 0 };
-    case 'string01':
-      return { x: G.x0 + G.len / 2, y: G.axisY, z: G.axisZ };
+  if (id === 'r10' || id === 'r50' || id === 'r100' || id === 'lamp') {
+    const l = legsOf(w, id);
+    return { x: (l.a.x + l.b.x) / 2, y: (l.a.y + l.b.y) / 2, z: l.z };
   }
   return { x: o.pose.x, y: o.pose.y, z: o.pose.z };
+}
+
+/** Punta de un cable (para el cursor de la demostración y el dibujo del cable). */
+export function tipRoom(w: F19World, t: Parameters<typeof tipPlace>[1]): P3 {
+  const p = tipPlace(w, t);
+  return { x: p.x, y: p.y, z: p.z };
 }

@@ -1,20 +1,18 @@
 /**
- * Vistas 3D procedurales de F19: excitador con palanca y abrazadera, cuerda (un tramo por segmento, sigue el
- * desplazamiento real del dominio), tensor con dinamómetro, perilla, poste, base y traba, regla impresa y riel con los
- * dos sensores (carro, brazo, cabezal, índice), bloque patrón, balanza con la muestra, carrete, generador y registrador
- * con pantallas y botones, tubo transparente con altavoz, micrófono en su varilla, tapa, manga calefactora y
- * termómetro, diapasones sobre sus cajas con el jinete, micrófono de las pulsaciones y mazo.
+ * Vistas 3D procedurales de F19: protoboard con sus agujeros, buses y trabas; fuente con dos agujas, perillas, botón
+ * de salida, bornes y pata; bandeja con pinzas de prueba; resistores con sus bandas de colores y la lámpara en su
+ * zócalo (el cuerpo se pone rojo si se recalienta y el filamento brilla según su temperatura); multímetros con
+ * pantalla, selector, botones, fusible y tomas; patrón de 1 V; lector del termopar con su pinza; cables y puentes que
+ * van de cada toma a su punta.
  *
  * Regla dimensional: cada pieza se dibuja con las cajas de colisión del dominio (`solidsF19`), así lo que se ve es lo
  * que choca y la prueba de contactos vale también para el dibujo. Las vistas SOLO leen el estado; cada pieza funcional
  * tiene colisionadores invisibles (`userData {objId, part}`) con las mismas cajas.
  */
 import * as THREE from 'three';
-import type { F19Object, F19World } from '../../simulation/f19-world/types';
-import { GEOF19, solidsF19, type Box, type Solid } from '../../simulation/f19-world/geometry';
-import {
-  balanceDisplayF19, channelF19, dynDisplayF19, forkAmpF19, recordingF19, sensorDisplayF19, thermoDisplayF19,
-} from '../../simulation/f19-world/world';
+import { DIAL, type CompId, type F19Object, type F19World, type TipId } from '../../simulation/f19-world/types';
+import { GEOF19, holeX, solidsF19, tipPlace, type Box, type Solid } from '../../simulation/f19-world/geometry';
+import { meterDisplayF19, needleF19, thermoDisplayF19 } from '../../simulation/f19-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
 import type { FrameCtxF } from './F19Lab3D';
@@ -55,22 +53,28 @@ function fitCyl(m: THREE.Object3D, b: Box) {
   m.scale.set(Math.max(1e-3, (b[1] - b[0]) / 2), Math.max(1e-3, b[5] - b[4]), Math.max(1e-3, (b[3] - b[2]) / 2));
 }
 
-/** Cilindro con el eje a lo largo de x de la sala (émbolo, vástago). */
+/** Cilindro con el eje a lo largo de x de la sala (cuerpo del resistor). */
 function fitCylX(m: THREE.Object3D, b: Box) {
   m.position.set((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, -(b[2] + b[3]) / 2);
   m.rotation.set(0, 0, Math.PI / 2);
   m.scale.set(Math.max(1e-3, (b[5] - b[4]) / 2), Math.max(1e-3, b[1] - b[0]), Math.max(1e-3, (b[3] - b[2]) / 2));
 }
 
-/** Cilindro con el eje a lo largo de y de la sala (disco de la excéntrica). */
+/** Cilindro con el eje a lo largo de y de la sala (perillas, bornes de la fuente). */
 function fitCylY(m: THREE.Object3D, b: Box) {
   m.position.set((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, -(b[2] + b[3]) / 2);
   m.rotation.set(Math.PI / 2, 0, 0);
   m.scale.set(Math.max(1e-3, (b[1] - b[0]) / 2), Math.max(1e-3, b[3] - b[2]), Math.max(1e-3, (b[5] - b[4]) / 2));
 }
 
-type Shape = 'box' | 'cyl' | 'cylX' | 'cylY';
-const FIT: Record<Shape, (m: THREE.Object3D, b: Box) => void> = { box: fitBox, cyl: fitCyl, cylX: fitCylX, cylY: fitCylY };
+/** Esfera de radio unidad dentro de la caja (bombillo). */
+function fitSphere(m: THREE.Object3D, b: Box) {
+  m.position.set((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, -(b[2] + b[3]) / 2);
+  m.scale.set(Math.max(1e-3, (b[1] - b[0]) / 2), Math.max(1e-3, (b[5] - b[4]) / 2), Math.max(1e-3, (b[3] - b[2]) / 2));
+}
+
+type Shape = 'box' | 'cyl' | 'cylX' | 'cylY' | 'sphere';
+const FIT: Record<Shape, (m: THREE.Object3D, b: Box) => void> = { box: fitBox, cyl: fitCyl, cylX: fitCylX, cylY: fitCylY, sphere: fitSphere };
 
 function shadowed<O extends THREE.Object3D>(o: O): O {
   o.traverse((c) => {
@@ -92,7 +96,7 @@ function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
   return { tex, g, redraw: () => (tex.needsUpdate = true) };
 }
 
-/** Pieza estirada entre dos puntos de la escena (biela, cable). Geometría: cilindro de alto unidad. */
+/** Pieza estirada entre dos puntos de la escena (cable). Geometría: cilindro de alto unidad. */
 function stretch(m: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3) {
   const d = b.clone().sub(a);
   const len = Math.max(0.01, d.length());
@@ -103,14 +107,32 @@ function stretch(m: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3) {
 
 const S3 = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
 
+/** Código de colores (dígito → color) de los resistores. */
+const BAND: string[] = ['#111111', '#7a4a1e', '#d0281e', '#ee7a12', '#f2d021', '#2e9d57', '#2f63d1', '#7b3fb5', '#8a8f95', '#f4f4f4'];
+const GOLD = '#c8a23a';
+const SILVER = '#c4ccd3';
+function bandsOf(nominal: number, tolPct: number): string[] {
+  const exp = Math.floor(Math.log10(nominal)) - 1;
+  const d = Math.round(nominal / 10 ** exp);
+  const mult = exp >= 0 ? BAND[exp] : exp === -1 ? GOLD : SILVER;
+  return [BAND[Math.floor(d / 10)], BAND[d % 10], mult, tolPct <= 5 ? GOLD : SILVER];
+}
 
-/** Botones del registrador sobre su frente: [parte, x0, rótulo]. Tomas sobre la tapa: [parte, x]. */
-const LOGGER_BTNS: Array<[string, number, string]> = [
-  ['rec', 94, 'REC'], ['trig', 98.6, 'TRIG'], ['rate', 103.2, 'Hz'], ['range', 107.8, 'RNG'], ['gain', 112.4, 'GAIN'], ['input', 117, 'IN'], ['zero', 121.6, '0'],
-];
-const LOGGER_PLUGS: Array<[string, number]> = [['plugS1', 98], ['plugS2', 106], ['plugM1', 114], ['plugM2', 122]];
+/** Lugar de las tomas de cada aparato (cables): bornes de la fuente y tomas de los multímetros. */
+function jackOf(t: TipId): { x: number; y: number; z: number } {
+  const S = G.supply;
+  const M = G.meters;
+  if (t === 'psP') return { x: S.postP.x, y: S.y0 - S.postLen, z: S.postP.z };
+  if (t === 'psN') return { x: S.postN.x, y: S.y0 - S.postLen, z: S.postN.z };
+  const m = t.startsWith('m1') ? M.m1 : M.m2;
+  return { x: m.x0 + (t.endsWith('K') ? 3 : 7), y: M.y0 - 0.4, z: M.jackZ };
+}
 
-export function createObjVisualF(o: F19Object, _w0: FrameCtxF['world'], q: QualityLevel, _ghost?: () => { id: string; x: number; y: number; z: number } | null): ObjHandleF {
+const TIP_COLOR: Record<TipId, 'red' | 'black' | 'jumper'> = {
+  psP: 'red', psN: 'black', m1R: 'red', m1K: 'black', m2R: 'red', m2K: 'black', j1a: 'jumper', j1b: 'jumper', j2a: 'jumper', j2b: 'jumper', j3a: 'jumper', j3b: 'jumper',
+};
+
+export function createObjVisualF(o: F19Object, w0: FrameCtxF['world'], q: QualityLevel, _ghost?: () => { id: string; x: number; y: number; z: number } | null): ObjHandleF {
   const mats = materials(q);
   const seg = q === 'LOW' ? 14 : q === 'MEDIUM' ? 22 : 32;
   const group = new THREE.Group();
@@ -121,14 +143,19 @@ export function createObjVisualF(o: F19Object, _w0: FrameCtxF['world'], q: Quali
     return m;
   };
   const cylGeo = own(new THREE.CylinderGeometry(1, 1, 1, seg));
+  const sphGeo = own(new THREE.SphereGeometry(1, seg, Math.max(8, seg / 2)));
   const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
   const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45 }));
+  const black = mats.blackPlastic;
   const brass = own(new THREE.MeshStandardMaterial({ color: 0xb8913a, metalness: 0.8, roughness: 0.3 }));
   const copper = own(new THREE.MeshStandardMaterial({ color: 0xb06a3b, metalness: 0.7, roughness: 0.35 }));
-  const alu = own(new THREE.MeshStandardMaterial({ color: 0xb9c2ca, metalness: 0.75, roughness: 0.35 }));
-  const greyCase = own(new THREE.MeshStandardMaterial({ color: 0x5b6670, roughness: 0.55 }));
-  const heaterMat = own(new THREE.MeshStandardMaterial({ color: 0x8a4b2a, roughness: 0.6 }));
-  const wireMat = own(new THREE.MeshStandardMaterial({ color: 0xd8dde2, metalness: 0.9, roughness: 0.25 }));
+  const legMat = own(new THREE.MeshStandardMaterial({ color: 0xd8dde2, metalness: 0.9, roughness: 0.25 }));
+  const caseGrey = own(new THREE.MeshStandardMaterial({ color: 0x5b6670, roughness: 0.55 }));
+  const boardMat = own(new THREE.MeshStandardMaterial({ color: 0xf3f1ea, roughness: 0.6 }));
+  const cableRed = own(new THREE.MeshStandardMaterial({ color: 0xc62f28, roughness: 0.5 }));
+  const cableBlack = own(new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.5 }));
+  const cableJumper = own(new THREE.MeshStandardMaterial({ color: 0x2f7fd1, roughness: 0.5 }));
+  const cableMat = { red: cableRed, black: cableBlack, jumper: cableJumper };
   const body = new THREE.Group();
   group.add(body);
 
@@ -140,7 +167,7 @@ export function createObjVisualF(o: F19Object, _w0: FrameCtxF['world'], q: Quali
     return mesh;
   };
   const fitB = (part: string, mat: THREE.Material, obj = id) => fit(new THREE.Mesh(unitBox, mat), part, 'box', obj) as THREE.Mesh;
-  const fitC = (part: string, mat: THREE.Material, shape: Shape = 'cyl', obj = id) => fit(new THREE.Mesh(cylGeo, mat), part, shape, obj) as THREE.Mesh;
+  const fitC = (part: string, mat: THREE.Material, shape: Shape = 'cyl', obj = id) => fit(new THREE.Mesh(shape === 'sphere' ? sphGeo : cylGeo, mat), part, shape, obj) as THREE.Mesh;
 
   // Colisionadores: uno por caja del dominio de este objeto (más los botones propios).
   const hitMat = mats.hit;
@@ -171,6 +198,17 @@ export function createObjVisualF(o: F19Object, _w0: FrameCtxF['world'], q: Quali
     body.add(m);
     return s;
   };
+  /** Rótulo plano sobre una cara superior (z = `z`), entre x0..x1 e y0..y1 (arriba del lienzo = fondo de la mesada). */
+  const topLabel = (W: number, H: number, x0: number, x1: number, y0: number, y1: number, z: number, draw: (g: CanvasRenderingContext2D) => void, transparent = false) => {
+    const s = canvasTex(W, H, draw);
+    own(s.tex);
+    const m = new THREE.Mesh(own(new THREE.PlaneGeometry(x1 - x0, y1 - y0)), own(new THREE.MeshStandardMaterial({ map: s.tex, roughness: 0.7, transparent, depthWrite: !transparent })));
+    m.rotation.x = -Math.PI / 2;
+    m.position.copy(S3((x0 + x1) / 2, (y0 + y1) / 2, z + 0.02));
+    m.receiveShadow = true;
+    body.add(m);
+    return s;
+  };
   /** Botón o perilla sobre el frente: cilindro con el eje a lo largo de y. */
   const button = (mat: THREE.Material, x: number, y: number, z: number, r: number, d = 0.8) => {
     const m = shadowed(new THREE.Mesh(cylGeo, mat));
@@ -180,309 +218,381 @@ export function createObjVisualF(o: F19Object, _w0: FrameCtxF['world'], q: Quali
     body.add(m);
     return m;
   };
+  /** Cable flexible de `n` tramos entre dos puntos de la sala, con arco hacia arriba. */
+  const cable = (mat: THREE.Material, n = q === 'LOW' ? 6 : 10, r = 0.13) => {
+    const geo = own(new THREE.CylinderGeometry(r, r, 1, 6));
+    const parts: THREE.Mesh[] = [];
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.castShadow = true;
+      group.add(m);
+      parts.push(m);
+    }
+    return (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }, arch = 0.35) => {
+      const d = Math.hypot(b.x - a.x, b.y - a.y);
+      const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - d * 0.08, z: Math.max(a.z, b.z) + Math.max(2, d * arch) };
+      const pt = (u: number) => {
+        const k = 1 - u;
+        return S3(k * k * a.x + 2 * k * u * c.x + u * u * b.x, k * k * a.y + 2 * k * u * c.y + u * u * b.y, k * k * a.z + 2 * k * u * c.z + u * u * b.z);
+      };
+      for (let i = 0; i < n; i++) stretch(parts[i], pt(i / n), pt((i + 1) / n));
+    };
+  };
+  /** Punta de un cable: cuerpo aislado del color del cable y aguja metálica que entra en el agujero. */
+  const tipMeshes: Array<{ t: TipId; sleeve: THREE.Mesh; pin: THREE.Mesh }> = [];
+  const tips = (ts: TipId[]) => {
+    for (const t of ts) {
+      const sleeve = new THREE.Mesh(cylGeo, cableMat[TIP_COLOR[t]]);
+      const pin = new THREE.Mesh(cylGeo, legMat);
+      body.add(shadowed(sleeve));
+      body.add(pin);
+      tipMeshes.push({ t, sleeve, pin });
+    }
+  };
+  const updateTips = (all: (obj: string, part: string) => Box | null) => {
+    for (const m of tipMeshes) {
+      const b = all(id, `tip:${m.t}`);
+      if (!b) continue;
+      // Sobre la protoboard la aguja entra en el agujero y el cuerpo queda arriba; en un borne, la pinza lo abraza.
+      fitCyl(m.sleeve, [b[0], b[1], b[2], b[3], b[4] + (b[5] - b[4]) * 0.35, b[5] + 0.9]);
+      fitCyl(m.pin, [b[0] + 0.2, b[1] - 0.2, b[2] + 0.2, b[3] - 0.2, b[4] - 0.4, b[4] + (b[5] - b[4]) * 0.35]);
+    }
+  };
+  /** Extremo superior de una punta (donde nace el cable). */
+  const tipTop = (w: F19World, t: TipId) => {
+    const p = tipPlace(w, t);
+    return { x: p.x, y: p.y, z: (p.at ? p.z : 0) + G.tip.h + 0.9 };
+  };
 
   let update: (ctx: FrameCtxF, ob: F19Object, at: (obj: string, part: string) => Box | null) => void = () => undefined;
   let ringR = 6;
-  const T = G.tube;
 
   switch (o.kind) {
-    case 'exciter': {
-      fitB('body', mats.plasticBlue);
-      fitB('lever', red);
-      fitB('arm', mats.steel);
-      fitB('clamp', mats.darkMetal);
-      ringR = 12;
-      break;
-    }
-    case 'string': {
-      // Un tramo de alambre por segmento del dominio (radio visual mayor que el real para que se vea).
-      const N = _w0.string.y.length - 1;
-      const geo = own(new THREE.CylinderGeometry(0.09, 0.09, 1, 6));
-      const parts: THREE.Mesh[] = [];
-      for (let i = 0; i < N; i++) {
-        const m = new THREE.Mesh(geo, wireMat);
-        m.castShadow = true;
-        body.add(m);
-        parts.push(m);
-      }
-      const coil = fitC('coil', wireMat, 'cyl');
-      const dx = G.len / N;
-      ringR = 8;
-      update = (ctx) => {
-        const s = ctx.world.string;
-        const on = s.mounted && !s.snapped;
-        coil.visible = !on;
-        for (let i = 0; i < N; i++) {
-          const m = parts[i];
-          m.visible = on;
-          if (!on) continue;
-          // Exageración visual ×1: la cuerda se dibuja en su lugar real (mm de desplazamiento → cm de la sala).
-          const a = S3(G.x0 + i * dx, G.axisY, G.axisZ + s.y[i] * 100);
-          const b = S3(G.x0 + (i + 1) * dx, G.axisY, G.axisZ + s.y[i + 1] * 100);
-          stretch(m, a, b);
+    case 'board': {
+      const B = G.board;
+      fitB('board', boardMat);
+      const lockL = fitB('lockL', red);
+      const lockR = fitB('lockR', red);
+      // Cara superior impresa: agujeros, filas a–j, buses + y − con sus líneas, números de columna.
+      const W = 1024;
+      const H = Math.round((W * (B.y1 - B.y0)) / (B.x1 - B.x0));
+      const px = (x: number) => ((x - B.x0) / (B.x1 - B.x0)) * W;
+      const py = (y: number) => ((B.y1 - y) / (B.y1 - B.y0)) * H;
+      const k = W / (B.x1 - B.x0);
+      topLabel(W, H, B.x0, B.x1, B.y0, B.y1, B.h, (g) => {
+        g.fillStyle = '#f3f1ea';
+        g.fillRect(0, 0, W, H);
+        g.fillStyle = '#d9d5c8';
+        g.fillRect(0, py(15.5) - 0.4 * k, W, 0.8 * k);
+        for (const [row, col] of [['+', '#c62f28'], ['-', '#2f63d1']] as const) {
+          g.strokeStyle = col;
+          g.lineWidth = 3;
+          const y = py(B.rows[row]) + (row === '+' ? -0.75 : 0.75) * k;
+          g.beginPath();
+          g.moveTo(px(B.x0 + 1), y);
+          g.lineTo(px(B.x1 - 1), y);
+          g.stroke();
+          g.fillStyle = col;
+          g.font = `bold ${Math.round(0.9 * k)}px sans-serif`;
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(row === '+' ? '+' : '−', px(B.x0 + 1), py(B.rows[row]));
         }
-      };
-      break;
-    }
-    case 'support': {
-      fitB('post', mats.darkMetal);
-      fitB('base', mats.darkMetal);
-      fitC('knob', mats.blackPlastic, 'cylX');
-      fitC('screw', mats.steel, 'cylX');
-      fitB('clamp', mats.steel);
-      fitC('rod', mats.chrome, 'cyl');
-      const lock = fitB('lock', red);
-      ringR = 12;
+        g.fillStyle = '#2b2f33';
+        for (const row of Object.keys(B.rows)) {
+          for (let c = 1; c <= B.cols; c++) {
+            const s = 0.42 * k;
+            g.fillRect(px(holeX(c)) - s / 2, py(B.rows[row]) - s / 2, s, s);
+          }
+          if (row !== '+' && row !== '-') {
+            g.fillStyle = '#6b6f73';
+            g.font = `${Math.round(0.65 * k)}px sans-serif`;
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.fillText(row, px(B.x0 + 1), py(B.rows[row]));
+            g.fillStyle = '#2b2f33';
+          }
+        }
+        g.fillStyle = '#6b6f73';
+        g.font = `${Math.round(0.6 * k)}px sans-serif`;
+        for (let c = 1; c <= B.cols; c += c === 1 ? 4 : 5) {
+          g.fillText(String(c), px(holeX(c)), py(B.rows.a) - 0.95 * k);
+          g.fillText(String(c), px(holeX(c)), py(B.rows.j) + 0.95 * k);
+        }
+      });
+      ringR = 24;
       update = (ctx) => {
-        lock.material = ctx.world.support.secured ? green : red;
+        lockL.material = ctx.world.board.secured ? green : red;
+        lockR.material = ctx.world.board.secured ? green : red;
       };
       break;
     }
-    case 'dynamometer': {
-      fitC('body', mats.plasticYellow, 'cylX');
-      const F = G.far;
-      const scr = screen(256, 96, F.dyn0 + 2, F.dyn1 - 2, G.axisY - F.dynR, G.axisZ - 1, G.axisZ + 1, () => undefined);
+    case 'supply': {
+      const S = G.supply;
+      fitB('body', caseGrey);
+      fitB('needleV', black);
+      fitB('needleA', black);
+      fitC('knobV', black, 'cylY');
+      fitC('knobI', black, 'cylY');
+      const outBtn = fitB('out', red);
+      fitC('postP', red, 'cylY');
+      fitC('postN', black, 'cylY');
+      fitB('foot', mats.darkMetal);
+      const face = (x0: number, x1: number, z0: number, z1: number) => screen(256, 128, x0 + 0.4, x1 - 0.4, S.y0 - 0.3, z0 + 0.3, z1 - 0.3, () => undefined);
+      const fv = face(S.needleV.x0, S.needleV.x1, S.needleV.z0, S.needleV.z1);
+      const fa = face(S.needleA.x0, S.needleA.x1, S.needleA.z0, S.needleA.z1);
+      // Rótulos del frente.
+      const lab = screen(512, 64, S.x0 + 1, S.x1 - 1, S.y0, 6.8, 8.6, (g) => {
+        g.fillStyle = '#5b6670';
+        g.fillRect(0, 0, 512, 64);
+        g.fillStyle = '#e8edf1';
+        g.font = 'bold 26px sans-serif';
+        g.textBaseline = 'middle';
+        g.textAlign = 'center';
+        const X = (x: number) => ((x - S.x0 - 1) / (S.x1 - S.x0 - 2)) * 512;
+        g.fillText('V', X(S.knobV.x), 32);
+        g.fillText('I lím', X(S.knobI.x), 32);
+        g.fillText('SALIDA', X((S.out.x0 + S.out.x1) / 2), 32);
+        g.fillText('+', X(S.postP.x), 32);
+        g.fillText('−', X(S.postN.x), 32);
+      });
+      void lab;
       let acc = 1;
-      ringR = 7;
-      update = (ctx) => {
-        acc += ctx.dt;
-        if (acc < 0.15) return;
-        acc = 0;
-        lcd(scr.g, 256, 96, ctx.world.string.mounted ? `${dynDisplayF19(ctx.world).toFixed(1)} N` : '-.- N', '#13212e', '#dfe8c8');
-        scr.redraw();
-      };
-      break;
-    }
-    case 'ruler': {
-      const R = G.ruler;
-      fitB('scale', mats.wood);
-      fitB('railBeam', alu);
-      fitB('postL', alu);
-      fitB('postR', alu);
-      // Escala impresa: cero en la abrazadera del excitador, milímetros, números cada 10 cm.
-      const s = canvasTex(4096, 128, (g) => drawScale(g, 4096, 128, R.x1 - R.x0, G.x0 - R.x0, 0, 200));
-      own(s.tex);
-      const strip = new THREE.Mesh(own(new THREE.PlaneGeometry(R.x1 - R.x0, R.y1 - R.y0)), own(new THREE.MeshStandardMaterial({ map: s.tex, roughness: 0.8 })));
-      strip.rotation.x = -Math.PI / 2;
-      strip.position.copy(S3((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2, R.h + 0.02));
-      strip.receiveShadow = true;
-      body.add(strip);
-      ringR = 14;
-      break;
-    }
-    case 'sensor': {
-      fitB('carriage', alu);
-      fitB('arm', alu);
-      const head = fitB('head', mats.blackPlastic);
-      fitB('index', red);
-      ringR = 4;
-      const sid = id === 'sens1' ? 's1' : 's2';
-      update = (ctx) => {
-        const s = ctx.world.sensors[sid];
-        head.material = s.knocked ? red : mats.blackPlastic;
-      };
-      break;
-    }
-    case 'gauge': {
-      fitB('block', brass);
-      fitB('post', mats.darkMetal);
-      ringR = 4;
-      break;
-    }
-    case 'balance': {
-      fitB('body', mats.enamel);
-      fitC('pan', mats.steel);
-      const B = G.balance;
-      const scr = screen(256, 96, B.x0 + 4, B.x1 - 4, B.y0, 1.2, B.h - 1.2, () => undefined);
-      let acc = 1;
-      ringR = 14;
-      update = (ctx) => {
-        acc += ctx.dt;
-        if (acc < 0.15) return;
-        acc = 0;
-        lcd(scr.g, 256, 96, `${balanceDisplayF19(ctx.world).toFixed(2)} g`, '#0f2a1a', '#7ef0a0');
-        scr.redraw();
-      };
-      break;
-    }
-    case 'spool': {
-      fitC('reel', mats.wood);
-      fitB('sample', copper);
-      ringR = 7;
-      break;
-    }
-    case 'generator': {
-      const Gn = G.generator;
-      fitB('body', greyCase);
-      const scr = screen(384, 160, Gn.x0 + 2, Gn.x0 + 20, Gn.y0, 16, 23, () => undefined);
-      const pw = button(red, Gn.x0 + 5, Gn.y0, 13.5, 1.2);
-      const kf = button(mats.blackPlastic, Gn.x1 - 7, Gn.y0, 21, 2.2, 1.4);
-      const ka = button(mats.blackPlastic, Gn.x1 - 7, Gn.y0, 15.5, 2.2, 1.4);
-      extraHit('power', () => [Gn.x0 + 3.5, Gn.x0 + 6.5, Gn.y0 - 1, Gn.y0, 12, 15]);
-      extraHit('freq', () => [Gn.x1 - 9.5, Gn.x1 - 4.5, Gn.y0 - 1.5, Gn.y0, 18.5, 23.5]);
-      extraHit('amp', () => [Gn.x1 - 9.5, Gn.x1 - 4.5, Gn.y0 - 1.5, Gn.y0, 13, 18]);
-      extraHit('display', () => [Gn.x0 + 2, Gn.x0 + 20, Gn.y0 - 0.4, Gn.y0, 16, 23]);
-      let acc = 1;
-      ringR = 18;
-      update = (ctx) => {
-        const e = ctx.world.exciter;
-        pw.material = e.on ? green : red;
-        kf.rotation.y = (e.freqHz / Math.max(1, ctx.world.params.freqMax)) * Math.PI * 1.5;
-        ka.rotation.y = (e.ampMm / Math.max(0.01, ctx.world.params.ampMaxMm)) * Math.PI * 1.5;
-        acc += ctx.dt;
-        if (acc < 0.15) return;
-        acc = 0;
-        drawGenerator(scr.g, ctx.world);
-        scr.redraw();
-      };
-      break;
-    }
-    case 'logger': {
-      const Lg = G.logger;
-      fitB('body', mats.blackPlastic);
-      const scr = screen(512, 320, Lg.x0 + 2, Lg.x1 - 2, Lg.y0, 17, 26.4, () => undefined);
-      const btn: Record<string, THREE.Mesh> = {};
-      for (const [part, x] of LOGGER_BTNS) {
-        btn[part] = button(part === 'rec' ? red : mats.steel, x + 1.6, Lg.y0, 14, 1.3);
-        extraHit(part, () => [x + 0.2, x + 3, Lg.y0 - 1, Lg.y0, 12.6, 15.4]);
-      }
-      const plugs: Record<string, THREE.Mesh> = {};
-      for (const [part, x] of LOGGER_PLUGS) {
-        const m = shadowed(new THREE.Mesh(cylGeo, mats.darkMetal));
-        m.scale.set(1.1, 1.2, 1.1);
-        m.position.copy(S3(x, Lg.y1 - 4, Lg.h + 0.6));
-        body.add(m);
-        plugs[part] = m;
-        extraHit(part, () => [x - 1.6, x + 1.6, Lg.y1 - 5.6, Lg.y1 - 2.4, Lg.h, Lg.h + 2.4]);
-      }
-      let acc = 1;
-      ringR = 20;
+      ringR = 22;
       update = (ctx) => {
         const w = ctx.world;
-        const on: Record<string, boolean> = {
-          plugS1: w.sensors.s1.connected, plugS2: w.sensors.s2.connected, plugM1: w.mics.mic1.connected, plugM2: w.mics.mic2.connected,
-        };
-        for (const [part] of LOGGER_PLUGS) plugs[part].material = on[part] ? green : mats.darkMetal;
-        btn.trig.material = w.logger.trigger ? green : mats.steel;
-        btn.rec.material = recordingF19(w) ? green : red;
+        outBtn.material = w.supply.out ? green : red;
         acc += ctx.dt;
         if (acc < 0.1) return;
         acc = 0;
-        drawLogger(scr.g, w);
-        scr.redraw();
+        drawNeedle(fv.g, needleF19(w, 'V'), w.params.supply.needleV, 'V', w.supply.mode === 'CC' && w.supply.out ? 'CC' : '');
+        fv.redraw();
+        drawNeedle(fa.g, needleF19(w, 'I'), w.params.supply.needleA, 'A', `lím ${w.supply.iLim.toFixed(2)} A`);
+        fa.redraw();
       };
       break;
     }
-    case 'tube': {
-      fitC('body', mats.glass, 'cylX');
-      for (const cx of T.cradle) fitB(`cradle${cx}`, mats.wood);
-      // Escala impresa sobre la mesada, delante del tubo: cero en la boca izquierda.
-      const L = T.x1 - T.x0;
-      const s = canvasTex(4096, 128, (g) => drawScale(g, 4096, 128, L + 20, 0, 0, L + 20));
-      own(s.tex);
-      const strip = new THREE.Mesh(own(new THREE.PlaneGeometry(L + 20, 3)), own(new THREE.MeshStandardMaterial({ map: s.tex, roughness: 0.8 })));
-      strip.rotation.x = -Math.PI / 2;
-      strip.position.copy(S3(T.x0 + (L + 20) / 2, T.y - T.r - 3, 0.05));
-      body.add(strip);
-      ringR = 16;
+    case 'tray': {
+      const T = G.tray;
+      fitB('tray', mats.wood);
+      topLabel(512, Math.round((512 * (T.y1 - T.y0)) / (T.x1 - T.x0)), T.x0, T.x1, T.y0, T.y1, T.h, (g) => {
+        const W = 512;
+        const H = Math.round((512 * (T.y1 - T.y0)) / (T.x1 - T.x0));
+        g.fillStyle = '#c8a27a';
+        g.fillRect(0, 0, W, H);
+        g.fillStyle = '#3b2a1a';
+        g.font = 'bold 16px sans-serif';
+        g.textAlign = 'center';
+        const X = (x: number) => ((x - T.x0) / (T.x1 - T.x0)) * W;
+        const Y = (y: number) => ((T.y1 - y) / (T.y1 - T.y0)) * H;
+        for (const [c, txt] of [['r10', '10 Ω'], ['r50', '50 Ω'], ['r100', '100 Ω'], ['lamp', '6 V']] as const) {
+          g.fillText(txt, X(T.slots[c]), Y(T.y1 - 2));
+          for (const s of [-1, 1]) {
+            g.fillStyle = '#7a7f85';
+            g.fillRect(X(T.slots[c] + (s * G.comp.span) / 2) - 5, Y(T.socketY) - 5, 10, 10);
+            g.fillStyle = '#3b2a1a';
+          }
+        }
+      });
+      ringR = 18;
       break;
     }
-    case 'speaker': {
-      if (id === 'speaker01') {
-        fitB('rail', alu);
-        fitB('box', mats.blackPlastic);
-        const cone = shadowed(new THREE.Mesh(own(new THREE.CircleGeometry(4.5, seg)), mats.darkMetal));
-        cone.rotation.y = Math.PI / 2;
-        body.add(cone);
-        ringR = 10;
-        update = (_ctx, _ob, at) => {
-          const b = at('speaker01', 'box');
-          if (b) cone.position.copy(S3(b[1] + 0.05, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2 + 1));
-        };
-      }
-      break;
-    }
-    case 'mic': {
-      if (id === 'mic01') {
-        fitC('capsule', mats.steel, 'cylX');
-        fitC('rod', mats.chrome, 'cylX');
-        fitB('holder', mats.darkMetal);
-        ringR = 5;
-      } else {
-        fitC('stand', mats.blackPlastic);
-        fitC('capsule', mats.steel);
-        ringR = 5;
-      }
-      break;
-    }
-    case 'cap': {
-      fitC('cap', mats.blackPlastic, 'cylX');
-      ringR = 6;
-      break;
-    }
-    case 'heater': {
-      fitC('sleeve', heaterMat, 'cylX');
-      const box = fitB('box', greyCase);
-      const Hb = G.heater.box;
-      const led = button(red, Hb.x0 + 3, Hb.y0, 3, 0.8, 0.5);
-      ringR = 10;
-      update = (ctx) => {
-        led.material = ctx.world.tube.heaterOn ? green : red;
-        void box;
+    case 'resistor': {
+      fitB('legA', legMat);
+      fitB('legB', legMat);
+      const glow = own(new THREE.MeshStandardMaterial({ color: 0xd9c9a3, roughness: 0.6, emissive: 0x000000 }));
+      const bodyM = fitC('body', glow, 'cylX');
+      const c = w0.comps[id as CompId];
+      const bandMats = bandsOf(c.nominal, c.tolPct).map((col) => own(new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: 0.5 })));
+      const bands = bandMats.map((m) => {
+        const b = new THREE.Mesh(cylGeo, m);
+        body.add(b);
+        return b;
+      });
+      ringR = 3;
+      update = (ctx, _ob, at) => {
+        const s = ctx.world.comps[id as CompId];
+        const b = at(id, 'body');
+        if (b) {
+          const len = b[1] - b[0];
+          [0.22, 0.36, 0.5, 0.78].forEach((f, i) => {
+            const x = b[0] + len * f;
+            fitCylX(bands[i], [x - len * 0.05, x + len * 0.05, b[2] - 0.02, b[3] + 0.02, b[4] - 0.02, b[5] + 0.02]);
+            bands[i].visible = true;
+          });
+        }
+        // Recalentado: el cuerpo se pone rojo sobre 100 °C; quemado, negro.
+        const hot = Math.max(0, Math.min(1, (s.tC - 100) / 120));
+        glow.emissive.setRGB(hot * 0.6, hot * 0.08, 0);
+        glow.color.set(s.burnt ? 0x2a2420 : 0xd9c9a3);
+        bodyM.visible = !!b;
       };
       break;
     }
-    case 'thermometer': {
-      fitB('display', mats.enamel);
-      const Th = G.thermo;
-      const z0 = T.z + T.r + G.heater.t + 0.1;
-      const scr = screen(256, 112, Th.x0 + 0.6, Th.x1 - 0.6, Th.y0, z0 + 0.8, z0 + Th.h - 0.8, () => undefined);
+    case 'lamp': {
+      fitB('legA', legMat);
+      fitB('legB', legMat);
+      fitB('base', brass);
+      const bulb = fitC('bulb', mats.glass, 'sphere');
+      void bulb;
+      const filMat = own(new THREE.MeshStandardMaterial({ color: 0x555555, emissive: 0x000000, roughness: 0.4 }));
+      const fil = new THREE.Mesh(cylGeo, filMat);
+      body.add(fil);
+      const light = new THREE.PointLight(0xffd9a0, 0, 40, 2);
+      group.add(light);
+      ringR = 3;
+      update = (ctx, _ob, at) => {
+        const b = at(id, 'bulb');
+        if (!b) return;
+        const cx = (b[0] + b[1]) / 2;
+        const cy = (b[2] + b[3]) / 2;
+        const cz = (b[4] + b[5]) / 2;
+        fitCylX(fil, [cx - 0.5, cx + 0.5, cy - 0.06, cy + 0.06, cz - 0.06, cz + 0.06]);
+        const T = ctx.world.comps.lamp.tC;
+        const k = Math.max(0, Math.min(1, (T - 700) / 1900));
+        filMat.emissive.setRGB(k, k * k * 0.75, k * k * k * 0.35);
+        filMat.emissiveIntensity = 1 + 3 * k;
+        light.intensity = k * k * 600;
+        light.position.copy(S3(cx, cy, cz));
+      };
+      break;
+    }
+    case 'meter': {
+      const M = G.meters;
+      const m = id === 'mm1' ? M.m1 : M.m2;
+      const mid = id === 'mm1' ? 'm1' : 'm2';
+      const yellow = own(new THREE.MeshStandardMaterial({ color: id === 'mm1' ? 0xf2c230 : 0xe8a23a, roughness: 0.55 }));
+      fitB('body', yellow);
+      const lcdS = screen(256, 112, m.x0 + 1.2, m.x1 - 1.2, M.y0, M.lcd[0], M.lcd[1], () => undefined);
+      const dialFace = screen(256, 160, m.x0 + 0.6, m.x1 - 0.6, M.y0 - 0.02, M.dialZ - M.dialR - 1.6, M.dialZ + M.dialR + 1.4, () => undefined);
+      const cx = m.x0 + 7;
+      const knob = button(black, cx, M.y0, M.dialZ, M.dialR * 0.62, 1.2);
+      const pointer = new THREE.Mesh(unitBox, own(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })));
+      body.add(pointer);
+      const relB = button(mats.steel, m.x0 + 3, M.y0, M.btnZ, 0.7);
+      const calB = button(mats.steel, m.x0 + 7, M.y0, M.btnZ, 0.7);
+      const rateB = button(mats.steel, m.x0 + 11, M.y0, M.btnZ, 0.7);
+      void relB;
+      void calB;
+      void rateB;
+      const fuse = button(green, m.x1 - 1.6, M.y0, M.dialZ - 2.4, 0.55, 0.5);
+      button(black, m.x0 + 3, M.y0, M.jackZ, 0.55, 0.4);
+      button(red, m.x0 + 7, M.y0, M.jackZ, 0.55, 0.4);
+      screen(256, 48, m.x0 + 1, m.x1 - 1, M.y0 - 0.01, M.btnZ + 0.9, M.btnZ + 1.9, (g) => {
+        g.fillStyle = id === 'mm1' ? '#f2c230' : '#e8a23a';
+        g.fillRect(0, 0, 256, 48);
+        g.fillStyle = '#1f262d';
+        g.font = 'bold 22px sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        const X = (dx: number) => (dx - 1) / (m.x1 - m.x0 - 2) * 256;
+        g.fillText('REL', X(3), 24);
+        g.fillText('CAL', X(7), 24);
+        g.fillText('LENTO', X(11), 24);
+      });
+      tips([`${mid}R` as TipId, `${mid}K` as TipId]);
+      const wR = cable(cableRed);
+      const wK = cable(cableBlack);
+      const box = (x: number, z: number, r: number): Box => [x - r, x + r, M.y0 - 1.2, M.y0, z - r, z + r];
+      extraHit('dial', () => box(cx, M.dialZ, M.dialR));
+      extraHit('rel', () => box(m.x0 + 3, M.btnZ, 0.9));
+      extraHit('cal', () => box(m.x0 + 7, M.btnZ, 0.9));
+      extraHit('rate', () => box(m.x0 + 11, M.btnZ, 0.9));
+      extraHit('fuse', () => box(m.x1 - 1.6, M.dialZ - 2.4, 0.8));
+      extraHit('lcd', () => [m.x0 + 1, m.x1 - 1, M.y0 - 0.6, M.y0, M.lcd[0], M.lcd[1]]);
       let acc = 1;
-      ringR = 6;
-      update = (ctx) => {
+      let lastDial = '';
+      ringR = 9;
+      update = (ctx, _ob, at) => {
+        const w = ctx.world;
+        const st = w.meters[mid];
+        updateTips(at);
+        wR(jackOf(`${mid}R` as TipId), tipTop(w, `${mid}R` as TipId));
+        wK(jackOf(`${mid}K` as TipId), tipTop(w, `${mid}K` as TipId));
+        const i = DIAL.indexOf(st.dial);
+        const ang = Math.PI / 2 - (i / (DIAL.length - 1)) * Math.PI * 1.4 + Math.PI * 0.7;
+        pointer.position.copy(S3(cx + Math.cos(ang) * M.dialR * 0.38, M.y0 - 1.25, M.dialZ + Math.sin(ang) * M.dialR * 0.38));
+        pointer.rotation.set(0, 0, ang - Math.PI / 2);
+        pointer.scale.set(0.22, M.dialR * 0.75, 0.1);
+        knob.rotation.set(Math.PI / 2, 0, 0);
+        fuse.material = st.fuseOk ? green : red;
+        if (lastDial !== st.dial) {
+          lastDial = st.dial;
+          drawDial(dialFace.g, st.dial);
+          dialFace.redraw();
+        }
+        acc += ctx.dt;
+        if (acc < 0.12) return;
+        acc = 0;
+        const d = meterDisplayF19(w, mid);
+        drawLcd(lcdS.g, st.dial === 'OFF' ? '' : d.text, d.unit, st.dial === 'OFF' ? '' : `${st.rate === 'slow' ? 'LENTO' : ''}${st.zeroedOhm || st.zeroedA ? '  REL' : ''}${st.calibrated ? '  CAL' : ''}`);
+        lcdS.redraw();
+      };
+      break;
+    }
+    case 'reference': {
+      const R = G.ref;
+      fitB('body', mats.plasticBlue);
+      fitC('postp', red, 'cyl');
+      fitC('postn', black, 'cyl');
+      topLabel(256, Math.round(256 * (R.y1 - R.y0) / (R.x1 - R.x0)), R.x0 + 0.5, R.x1 - 0.5, R.y0 + 0.5, R.y0 + 4, R.h, (g) => {
+        g.fillStyle = '#2f7fd1';
+        g.fillRect(0, 0, 256, 200);
+        g.fillStyle = '#ffffff';
+        g.font = 'bold 30px sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('PATRÓN 1,000 V', 128, 28);
+      });
+      ringR = 10;
+      break;
+    }
+    case 'thermocouple': {
+      const T = G.thermo;
+      fitB('body', caseGrey);
+      fitB('clip', copper);
+      const scr = screen(256, 96, T.x0 + 1, T.x1 - 1, T.y0, T.h * 0.35, T.h * 0.85, () => undefined);
+      const pw = button(red, T.x0 + 1.6, T.y0, T.h * 0.2, 0.5, 0.5);
+      extraHit('power', () => [T.x0 + 0.8, T.x0 + 2.4, T.y0 - 0.8, T.y0, 0.2, T.h * 0.36]);
+      extraHit('lcd', () => [T.x0 + 1, T.x1 - 1, T.y0 - 0.6, T.y0, T.h * 0.35, T.h * 0.85]);
+      const wire = cable(copper, q === 'LOW' ? 6 : 10, 0.08);
+      let acc = 1;
+      ringR = 8;
+      update = (ctx, _ob, at) => {
+        const w = ctx.world;
+        pw.material = w.thermo.on ? green : red;
+        const c = at(id, 'clip');
+        if (c) wire({ x: T.x1, y: (T.y0 + T.y1) / 2, z: T.h * 0.5 }, { x: (c[0] + c[1]) / 2, y: (c[2] + c[3]) / 2, z: c[5] }, 0.25);
         acc += ctx.dt;
         if (acc < 0.2) return;
         acc = 0;
-        lcd(scr.g, 256, 112, ctx.world.thermo.connected ? `${thermoDisplayF19(ctx.world).toFixed(1)} °C` : '--.- °C', '#13212e', '#dfe8c8');
+        const v = thermoDisplayF19(w);
+        drawLcd(scr.g, w.thermo.on ? (Number.isFinite(v) ? v.toFixed(1) : '----') : '', w.thermo.on ? '°C' : '', '');
         scr.redraw();
       };
       break;
     }
-    case 'fork': {
-      fitB('box', mats.wood);
-      // Dos ramas dentro de la caja de las ramas del dominio, que vibran con la amplitud del diapasón.
-      const pa = shadowed(new THREE.Mesh(unitBox, mats.steel));
-      const pb = shadowed(new THREE.Mesh(unitBox, mats.steel));
-      body.add(pa, pb);
-      const rider = id === 'fork2' ? shadowed(new THREE.Mesh(unitBox, brass)) : null;
-      if (rider) body.add(rider);
-      const riderBox = (w: F19World): Box | null => {
-        const b = solidsF19(w).find((s) => s.obj === id && s.part === 'prongs')?.b;
-        if (!b) return null;
-        const z = b[5] - 2 - (w.forks.riderMm / Math.max(1, w.params.forks.riderMaxMm)) * (G.forks.prongH - 5);
-        return [b[0] - 0.4, b[0] + 1.2, b[2] - 0.4, b[3] + 0.4, z - 0.8, z + 0.8];
-      };
-      if (rider) extraHit('rider', (ctx) => riderBox(ctx.world));
-      ringR = 9;
+    case 'lead': {
+      tips(['psP', 'psN']);
+      const wP = cable(cableRed);
+      const wN = cable(cableBlack);
+      ringR = 4;
       update = (ctx, _ob, at) => {
-        const b = at(id, 'prongs');
-        if (!b) return;
-        const w = ctx.world;
-        const f = w.forks[id as 'fork1' | 'fork2'];
-        const amp = ctx.reducedMotion ? 0 : Math.min(1, forkAmpF19(w, f)) * 0.12 * Math.sin(ctx.t * 60);
-        const t = 0.6;
-        fitBox(pa, [b[0] - amp, b[0] + t - amp, b[2], b[3], b[4], b[5]]);
-        fitBox(pb, [b[1] - t + amp, b[1] + amp, b[2], b[3], b[4], b[5]]);
-        if (rider) {
-          const r = riderBox(w);
-          if (r) fitBox(rider, r);
-        }
+        updateTips(at);
+        wP(jackOf('psP'), tipTop(ctx.world, 'psP'), 0.3);
+        wN(jackOf('psN'), tipTop(ctx.world, 'psN'), 0.3);
       };
       break;
     }
-    case 'mallet': {
-      fitB('body', mats.rubberRed);
-      ringR = 6;
+    case 'jumper': {
+      const ts: TipId[] = ['j1a', 'j1b', 'j2a', 'j2b', 'j3a', 'j3b'];
+      tips(ts);
+      const wires = [cable(cableJumper, 8, 0.1), cable(cableJumper, 8, 0.1), cable(cableJumper, 8, 0.1)];
+      ringR = 5;
+      update = (ctx, _ob, at) => {
+        updateTips(at);
+        for (let k = 0; k < 3; k++) wires[k](tipTop(ctx.world, ts[2 * k]), tipTop(ctx.world, ts[2 * k + 1]), 0.2);
+      };
       break;
     }
   }
@@ -495,7 +605,7 @@ export function createObjVisualF(o: F19Object, _w0: FrameCtxF['world'], q: Quali
 
   group.traverse((c) => {
     const m = c as THREE.Mesh;
-    if (m.isMesh && m.geometry && m.geometry !== unitBox && m.geometry !== cylGeo) disposables.push(m.geometry);
+    if (m.isMesh && m.geometry && m.geometry !== unitBox && m.geometry !== cylGeo && m.geometry !== sphGeo) disposables.push(m.geometry);
   });
 
   return {
@@ -503,12 +613,6 @@ export function createObjVisualF(o: F19Object, _w0: FrameCtxF['world'], q: Quali
     update: (ctx, ob) => {
       const all = solidsOf(ctx);
       const at = (obj: string, part: string) => all.find((s) => s.obj === obj && s.part === part)?.b ?? null;
-      // Lo que se lleva en la mano sigue la pose (el dominio lo guarda en su lugar lógico).
-      const shift = ob.support === 'hand' ? (() => {
-        const h = homeOf(id);
-        return { x: ob.pose.x - h.x, y: ob.pose.y - h.y, z: ob.pose.z };
-      })() : null;
-      body.position.set(shift?.x ?? 0, shift?.z ?? 0, -(shift?.y ?? 0));
       for (const f of fitted) {
         const b = at(f.obj, f.part);
         f.mesh.visible = !!b;
@@ -517,9 +621,9 @@ export function createObjVisualF(o: F19Object, _w0: FrameCtxF['world'], q: Quali
       let n = 0;
       for (const s of all) {
         if (s.obj !== id) continue;
-        const b = shift ? ([s.b[0] + shift.x, s.b[1] + shift.x, s.b[2] + shift.y, s.b[3] + shift.y, s.b[4] + shift.z, s.b[5] + shift.z] as Box) : s.b;
-        // La cuerda: los tramos se agrandan un poco para poder tomarla con el puntero.
-        fitBox(hitFor(n++, s.obj === 'string01' ? 'wire' : s.part), s.obj === 'string01' ? [b[0], b[1], b[2] - 0.8, b[3] + 0.8, b[4] - 0.8, b[5] + 0.8] : b);
+        // Las puntas: el colisionador se agranda un poco para poder tomarlas con el puntero.
+        const b = s.part.startsWith('tip:') ? ([s.b[0] - 0.3, s.b[1] + 0.3, s.b[2] - 0.3, s.b[3] + 0.3, s.b[4], s.b[5] + 1.2] as Box) : s.b;
+        fitBox(hitFor(n++, s.part), b);
       }
       for (let i = n; i < hits.length; i++) {
         hits[i].position.set(FAR, FAR, FAR);
@@ -543,137 +647,93 @@ export function createObjVisualF(o: F19Object, _w0: FrameCtxF['world'], q: Quali
   };
 }
 
-// ─────────────────────────── Pantallas y escalas impresas ───────────────────────────
+// ─────────────────────────── Pantallas y escalas ───────────────────────────
 
-/** Pantalla de siete segmentos simple: fondo y un valor centrado. */
-function lcd(g: CanvasRenderingContext2D, W: number, H: number, text: string, bg: string, fg: string) {
-  g.fillStyle = bg;
+/** Pantalla de cristal líquido: valor grande, unidad y anunciadores. */
+function drawLcd(g: CanvasRenderingContext2D, text: string, unit: string, ann: string) {
+  const W = g.canvas.width;
+  const H = g.canvas.height;
+  g.fillStyle = '#b7c4a5';
   g.fillRect(0, 0, W, H);
-  g.fillStyle = fg;
-  g.font = `bold ${Math.round(H * 0.55)}px Consolas, ui-monospace, monospace`;
-  g.textAlign = 'center';
+  g.fillStyle = '#1b2216';
   g.textBaseline = 'middle';
-  g.fillText(text, W / 2, H / 2 + 2);
+  g.textAlign = 'right';
+  g.font = `bold ${Math.round(H * 0.5)}px Consolas, ui-monospace, monospace`;
+  g.fillText(text, W * 0.74, H * 0.55);
+  g.textAlign = 'left';
+  g.font = `bold ${Math.round(H * 0.26)}px sans-serif`;
+  g.fillText(unit, W * 0.77, H * 0.6);
+  g.font = `${Math.round(H * 0.17)}px sans-serif`;
+  g.fillText(ann, 8, H * 0.14);
 }
 
-/** Escala impresa: `lenCm` de largo total, cero a `zeroCm` del borde izquierdo, marcas de mm de `from` a `to` cm. */
-function drawScale(g: CanvasRenderingContext2D, W: number, H: number, lenCm: number, zeroCm: number, from: number, to: number) {
+const DIAL_LABEL: Record<string, string> = { OFF: 'OFF', V20: '20 V', V2: '2 V', A2: '2 A', mA200: '200 mA', 'Ω200': '200 Ω', 'Ω2k': '2 kΩ' };
+
+/** Cara del selector: las siete posiciones en arco, la activa resaltada. */
+function drawDial(g: CanvasRenderingContext2D, active: string) {
+  const W = g.canvas.width;
+  const H = g.canvas.height;
+  g.fillStyle = '#2b3036';
+  g.fillRect(0, 0, W, H);
+  const cx = W / 2;
+  const cy = H * 0.55;
+  const r = H * 0.42;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  DIAL.forEach((d, i) => {
+    const ang = Math.PI / 2 - (i / (DIAL.length - 1)) * Math.PI * 1.4 + Math.PI * 0.7;
+    g.font = `bold ${d === active ? 19 : 15}px sans-serif`;
+    g.fillStyle = d === active ? '#ffd23a' : '#d8dde2';
+    g.fillText(DIAL_LABEL[d], cx + Math.cos(ang) * r * 1.12, cy - Math.sin(ang) * r * 0.95);
+  });
+}
+
+/** Instrumento de aguja: escala de 0 a `fs` con la aguja en `v`. */
+function drawNeedle(g: CanvasRenderingContext2D, v: number, fs: number, unit: string, note: string) {
+  const W = g.canvas.width;
+  const H = g.canvas.height;
   g.fillStyle = '#f6f1dc';
   g.fillRect(0, 0, W, H);
+  const cx = W / 2;
+  const cy = H * 0.95;
+  const r = H * 0.78;
+  const a0 = Math.PI * 0.82;
+  const a1 = Math.PI * 0.18;
+  const angOf = (x: number) => a0 + (a1 - a0) * Math.max(0, Math.min(1.02, x / fs));
   g.strokeStyle = '#13212e';
   g.fillStyle = '#13212e';
   g.textAlign = 'center';
-  g.textBaseline = 'bottom';
-  g.font = `bold ${Math.round(H * 0.42)}px sans-serif`;
-  const px = W / lenCm;
-  for (let mm = from * 10; mm <= to * 10; mm++) {
-    const x = (zeroCm + mm / 10) * px;
-    if (x < 0 || x > W) continue;
-    const major = mm % 100 === 0;
-    const cm = mm % 10 === 0;
-    const half = mm % 5 === 0;
-    const len = major ? H * 0.5 : cm ? H * 0.34 : half ? H * 0.24 : H * 0.14;
-    g.lineWidth = major ? 3 : cm ? 2 : 1;
+  g.textBaseline = 'middle';
+  const major = fs >= 10 ? 5 : 0.2;
+  const minor = fs >= 10 ? 0.5 : 0.02;
+  for (let x = 0; x <= fs + 1e-9; x += minor) {
+    const a = angOf(x);
+    const isMajor = Math.abs(x / major - Math.round(x / major)) < 1e-6;
+    const len = isMajor ? 14 : 7;
+    g.lineWidth = isMajor ? 2 : 1;
     g.beginPath();
-    g.moveTo(x, 0);
-    g.lineTo(x, len);
+    g.moveTo(cx + Math.cos(a) * r, cy - Math.sin(a) * r);
+    g.lineTo(cx + Math.cos(a) * (r - len), cy - Math.sin(a) * (r - len));
     g.stroke();
-    if (major) g.fillText(String(mm / 10), x, H - 4);
-  }
-}
-
-/** Pantalla del generador: frecuencia, amplitud y estado. */
-function drawGenerator(g: CanvasRenderingContext2D, w: F19World) {
-  const W = 384;
-  const H = 160;
-  const e = w.exciter;
-  g.fillStyle = '#0d1a12';
-  g.fillRect(0, 0, W, H);
-  g.textAlign = 'left';
-  g.textBaseline = 'top';
-  g.font = 'bold 44px Consolas, ui-monospace, monospace';
-  g.fillStyle = e.on ? '#6ef08a' : '#3d5c47';
-  g.fillText(`${e.freqHz.toFixed(1)} Hz`, 14, 12);
-  g.font = 'bold 34px Consolas, ui-monospace, monospace';
-  g.fillText(`${e.ampMm.toFixed(2)} mm`, 14, 66);
-  g.font = '24px Consolas, ui-monospace, monospace';
-  g.fillStyle = e.on ? '#f0d36e' : '#59665e';
-  g.fillText(e.on ? 'SALIDA ON' : 'SALIDA OFF', 14, 116);
-}
-
-const CH_COLOR: Record<string, string> = { s1: '#6ef08a', s2: '#6ec8f0', m1: '#f0d36e', m2: '#f08a6e' };
-const CHANNELS: Record<string, string[]> = { string: ['s1', 's2'], tube: ['m1'], forks: ['m2'] };
-
-/** Pantalla del registrador: entrada, frecuencia de muestreo, disparo, rango y ganancia, valores en vivo de los
- *  sensores y la traza del último registro (o del que está en curso). */
-function drawLogger(g: CanvasRenderingContext2D, w: F19World) {
-  const W = 512;
-  const H = 320;
-  g.fillStyle = '#0d1a12';
-  g.fillRect(0, 0, W, H);
-  g.textAlign = 'left';
-  g.textBaseline = 'top';
-  const L = w.logger;
-  g.font = 'bold 22px Consolas, ui-monospace, monospace';
-  g.fillStyle = '#9fb5a6';
-  const range = w.params.sensor.ranges[L.rangeIdx] ?? w.params.sensor.ranges[0];
-  g.fillText(`${L.input.toUpperCase()} · ${L.rateHz} Hz · ${L.trigger ? 'TRIG' : 'libre'} · ±${(range * 1000).toFixed(0)} mm · ${L.gain === 'high' ? 'G alta' : 'G baja'}`, 10, 8);
-  if (L.input === 'string') {
-    g.font = 'bold 24px Consolas, ui-monospace, monospace';
-    for (const [i, sid] of (['s1', 's2'] as const).entries()) {
-      const d = sensorDisplayF19(w, sid);
-      g.fillStyle = CH_COLOR[sid];
-      g.fillText(Number.isFinite(d.d) ? `${sid} ${(d.d * 1000).toFixed(2)} mm` : `${sid} —`, 10 + i * 250, 38);
+    if (isMajor) {
+      g.font = 'bold 14px sans-serif';
+      g.fillText(fs >= 10 ? String(Math.round(x)) : x.toFixed(1), cx + Math.cos(a) * (r - 24), cy - Math.sin(a) * (r - 24));
     }
   }
-  const rec = recordingF19(w);
-  if (rec) {
-    g.fillStyle = '#ff4a3a';
-    g.beginPath();
-    g.arc(492, 48, 10, 0, Math.PI * 2);
-    g.fill();
+  g.font = 'bold 18px sans-serif';
+  g.fillText(unit, cx, cy - r * 0.45);
+  if (note) {
+    g.font = '13px sans-serif';
+    g.fillStyle = '#7a1d17';
+    g.fillText(note, cx, cy - r * 0.25);
   }
-  const run = rec ?? (w.runOrder.length ? w.runs[w.runOrder[w.runOrder.length - 1]] : null);
-  const x0 = 10;
-  const y0 = 70;
-  const pw = W - 20;
-  const ph = H - 80;
-  g.strokeStyle = '#24402e';
-  g.lineWidth = 1;
-  g.strokeRect(x0, y0, pw, ph);
+  const a = angOf(v);
+  g.strokeStyle = '#b8221a';
+  g.lineWidth = 2.5;
   g.beginPath();
-  g.moveTo(x0, y0 + ph / 2);
-  g.lineTo(x0 + pw, y0 + ph / 2);
+  g.moveTo(cx, cy);
+  g.lineTo(cx + Math.cos(a) * (r - 4), cy - Math.sin(a) * (r - 4));
   g.stroke();
-  if (!run) return;
-  const chans = CHANNELS[run.input] ?? [];
-  for (const c of chans) {
-    const d = channelF19(run, c);
-    const n = d.x.length;
-    if (n < 2) continue;
-    let hi = 1e-12;
-    for (const v of d.x) if (Number.isFinite(v)) hi = Math.max(hi, Math.abs(v));
-    const t0 = d.t[0];
-    const span = Math.max(1e-6, d.t[n - 1] - t0);
-    const stride = Math.max(1, Math.floor(n / 1200));
-    g.strokeStyle = CH_COLOR[c] ?? '#ffffff';
-    g.lineWidth = 2;
-    g.beginPath();
-    let first = true;
-    for (let i = 0; i < n; i += stride) {
-      const v = d.x[i];
-      if (!Number.isFinite(v)) continue;
-      const x = x0 + ((d.t[i] - t0) / span) * pw;
-      const y = y0 + ph / 2 - (v / hi) * (ph / 2 - 6);
-      if (first) g.moveTo(x, y);
-      else g.lineTo(x, y);
-      first = false;
-    }
-    g.stroke();
-  }
-  g.fillStyle = '#9fb5a6';
-  g.font = '16px Consolas, ui-monospace, monospace';
-  g.fillText(`#${run.id}  ${run.rateHz} Hz`, x0 + 6, y0 + 4);
 }
 
 export { homeOf };

@@ -18,8 +18,8 @@ export interface F19Host {
   onLens?(target: F19Lens | null): void;
 }
 
-/** Lo que se amplía: la pantalla del registrador, la regla, el dinamómetro, la balanza, el termómetro o el generador. */
-export type F19Lens = 'logger01' | 'ruler' | 'dyn01' | 'balance01' | 'thermo01' | 'generator01';
+/** Lo que se amplía: la pantalla de un multímetro, las agujas de la fuente o el lector del termopar. */
+export type F19Lens = 'mm1' | 'mm2' | 'ps01' | 'thermo01';
 
 /** Los sonidos de F19 son los del sintetizador común. */
 export type F19Sound = ReactionSound;

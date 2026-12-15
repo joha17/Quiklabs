@@ -1,7 +1,6 @@
 /**
  * Cámara orbital de F19: vistas por estación (A–F), transición suave, zoom a objeto y «vista de lectura» normal a
- * cada escala: el dial del émbolo de frente y a su altura, y de frente las pantallas del registrador y de la botonera
- * del motor (sin paralaje).
+ * cada escala: las agujas de la fuente de frente y a su altura (sin paralaje) y las pantallas de los multímetros.
  */
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -23,8 +22,7 @@ interface Tween {
 }
 
 const OBJ_H: Record<string, number> = {
-  exciter: 10, string: 2, support: 12, dynamometer: 2, ruler: 1, sensor: 4, gauge: 1, balance: 5, spool: 3, generator: 26, logger: 28, tube: 5, speaker: 8, mic: 2,
-  cap: 2, thermometer: 2, heater: 4, fork: 14, mallet: 1,
+  board: 2, supply: 18, tray: 2, resistor: 2, lamp: 5, meter: 22, reference: 6, thermocouple: 5, lead: 1, jumper: 1,
 };
 
 /** Mantiene la cámara dentro de la sala y sobre la mesada (delante de ella puede bajar hasta 12 cm del suelo). */
@@ -89,7 +87,7 @@ export function CameraRigF19() {
         const w = lab.runtime.world;
         const e = eyePoint(w, target);
         // Regla y pantallas: de frente y con el ojo en la normal de la escala (sin paralaje).
-        front(e.x, e.y, e.z, target.startsWith('ruler') ? 20 : target === 'dyn01' || target === 'thermo01' ? 18 : 30);
+        front(e.x, e.y, e.z, target.startsWith('needle') ? 26 : target === 'thermo01' ? 22 : 28);
       },
       orbit: (dAz, dPol) => {
         const c = controls.current;

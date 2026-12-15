@@ -1,7 +1,7 @@
 /**
  * Escena 3D de F19 (React Three Fiber): misma sala, luces y orbitador que las demás prácticas. Orden de cada
- * fotograma: dominio con paso fijo → interacción → vistas. A la izquierda, la cuerda tensa con el excitador, el
- * tensor, la regla y los sensores; detrás, generador, registrador y balanza; a la derecha, el tubo y los diapasones.
+ * fotograma: dominio con paso fijo → interacción → vistas. A la izquierda, la fuente y la bandeja de componentes; en el
+ * centro, la protoboard; a la derecha, los multímetros, el patrón y el termopar.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -17,6 +17,7 @@ import { GRAVITY, fromScene, toScene } from '../units';
 import { QUALITY, pickQuality, type QualityLevel, type QualitySetting } from '../quality';
 import { demoPointerTexture, nameTagTexture } from '../renderers/textures';
 import { objRoom } from './layout';
+import { GEOF19 as G19, pointXY } from '../../simulation/f19-world/geometry';
 
 function Driver() {
   const lab = useF19Lab();
@@ -69,14 +70,13 @@ function Objects() {
 }
 
 const TAG_Z: Record<string, number> = {
-  exciter: 24, string: 4, support: 26, dynamometer: 4, ruler: 3, sensor: 12, gauge: 8, balance: 10, spool: 9, generator: 29, logger: 31,
-  tube: 8, speaker: 19, mic: 8, cap: 12, thermometer: 8, heater: 9, fork: 30, mallet: 5,
+  board: 3, supply: 22, tray: 3, resistor: 4, lamp: 7, meter: 26, reference: 9, thermocouple: 8, lead: 5, jumper: 4,
 };
 /** Corrimiento del nombre (cm en x, y) para que la cuerda, la regla y la manga no se apilen sobre otras piezas. */
-const TAG_DXY: Record<string, [number, number]> = { string: [-55, 0], ruler: [60, -4], heater: [-20, 0], tube: [40, 0] };
-const HIDE_TAGS = new Set(['dynamometer']);
+const TAG_DXY: Record<string, [number, number]> = { board: [0, 14], lead: [0, -3], jumper: [4, 0] };
+const HIDE_TAGS = new Set<string>([]);
 /** Aparatos montados (no están «sobre la mesada») cuyo nombre igual se muestra. */
-const MOUNTED_TAGS = new Set<string>(['string', 'sensor', 'tube', 'heater', 'mic']);
+const MOUNTED_TAGS = new Set<string>(['resistor', 'lamp', 'lead']);
 
 function tagBase(w: Parameters<typeof objRoom>[0], o: { id: string; kind: string; pose: { x: number; y: number; z: number } }) {
   return w.objects[o.id].support === 'hand' ? o.pose : objRoom(w, o.id);
@@ -168,9 +168,49 @@ function DemoCursor() {
   return <primitive object={sprite} />;
 }
 
-const EYE: Record<string, EyeTargetF19> = {
-  logger01: 'logger01', generator01: 'generator01', dyn01: 'dyn01', balance01: 'balance01', thermo01: 'thermo01', ruler01: 'ruler:length',
-};
+/** Lo que se lleva con el puntero (punta, componente o pinza) y el agujero o pinza donde entraría al soltar. */
+function CarryView() {
+  const lab = useF19Lab();
+  const parts = useMemo(() => {
+    const g = new THREE.Group();
+    const ghost = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffb000, transparent: true, opacity: 0.85, depthTest: false }));
+    ghost.renderOrder = 21;
+    const mk = () => {
+      const r = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.75, 24), new THREE.MeshBasicMaterial({ color: 0x2ecc71, side: THREE.DoubleSide, depthTest: false, transparent: true }));
+      r.rotation.x = -Math.PI / 2;
+      r.renderOrder = 21;
+      g.add(r);
+      return r;
+    };
+    g.add(ghost);
+    return { g, ghost, rings: [mk(), mk()] };
+  }, []);
+  useEffect(() => () => {
+    parts.g.traverse((c) => {
+      const m = c as THREE.Mesh;
+      if (m.isMesh) {
+        m.geometry.dispose();
+        (m.material as THREE.Material).dispose();
+      }
+    });
+  }, [parts]);
+  useFrame(() => {
+    const c = lab.controller.carry;
+    parts.g.visible = !!c;
+    if (!c) return;
+    parts.ghost.position.set(...toScene(c.x, c.y, G19.board.h + 2.5));
+    const spots = (c.kind === 'clip' ? [] : (c.target ?? '').split('–')).map((t) => pointXY(t)).filter(Boolean) as Array<{ x: number; y: number; z: number }>;
+    const comp = c.kind === 'clip' && c.target ? objRoom(lab.runtime.world, c.target.split(':')[0]) : null;
+    const pts = comp ? [comp] : spots;
+    parts.rings.forEach((r, i) => {
+      r.visible = !!pts[i];
+      if (pts[i]) r.position.set(...toScene(pts[i].x, pts[i].y, pts[i].z + 0.05));
+    });
+  });
+  return <primitive object={parts.g} />;
+}
+
+const EYE: Record<string, EyeTargetF19> = { mm1: 'mm1', mm2: 'mm2', thermo01: 'thermo01' };
 
 function Bridge() {
   const lab = useF19Lab();
@@ -366,6 +406,7 @@ export function F19Scene({ lab, setting }: { lab: F19Lab3D; setting: QualitySett
         <Objects />
         <NameTags />
         <DemoCursor />
+        <CarryView />
         <CameraRigF19 />
         <Bridge />
         <PerfProbe setting={setting} onQuality={setAuto} />
