@@ -48,6 +48,7 @@ import { loadF17Attempt } from './f17/persistence';
 import { loadF18Attempt } from './f18/persistence';
 import { loadF19Attempt } from './f19/persistence';
 import { loadF20Attempt } from './f20/persistence';
+import { loadF21Attempt } from './f21/persistence';
 
 /** Lo mínimo que la plataforma necesita del store de un laboratorio. */
 export interface LabStore {
@@ -108,4 +109,5 @@ export const LAB_MODULES: Record<LabId, LabModule> = {
   f18: { App: lazy(() => import('./f18/F18App')), store: () => import('./f18/store').then((m) => m.useF18), loadAttempt: loadF18Attempt },
   f19: { App: lazy(() => import('./f19/F19App')), store: () => import('./f19/store').then((m) => m.useF19), loadAttempt: loadF19Attempt },
   f20: { App: lazy(() => import('./f20/F20App')), store: () => import('./f20/store').then((m) => m.useF20), loadAttempt: loadF20Attempt },
+  f21: { App: lazy(() => import('./f21/F21App')), store: () => import('./f21/store').then((m) => m.useF21), loadAttempt: loadF21Attempt },
 };

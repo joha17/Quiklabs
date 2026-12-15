@@ -312,6 +312,10 @@ Decimonovena práctica de Física: protoboard con traba, fuente de 0–12 V con 
 
 Vigésima práctica de Física: protoboard de 840 agujeros con pinza, bandeja de resistores, puentes, interruptor y bombillo, hoja del esquema de una red de ocho resistores, fuente con límite de corriente y agujas analógicas, multímetro con REL y fusible y dos sensores de corriente en línea. Mapa de la placa, serie y paralelo con sensores calibrados, red mixta con R_eq, KCL y KVL, y una rama abierta con datos propios. 46 errores `F20-Exx`, 12 escenarios y demostración automática (`#f20`). Detalle en [docs/F20.md](docs/F20.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F21 — Cartografía de campos magnéticos
+
+Primera práctica de Física III: brújula, inclinómetro con selector de sitio, imán de barra con su bandeja y armadura, tablero cuadriculado con pórtico y sonda Hall, bloque de acero, teslámetro de dos canales con funda de mu-metal, y una bobina cuadrada que el estudiante enrolla lado por lado con fuente CC/CV, inversor, amperímetro y termómetro en el alambre. Campo terrestre por tres componentes, mapa y eje del imán, superposición con la brújula y B contra I y N en el centro de la bobina, con datos propios. 40 errores `F21-Exx`, 12 escenarios y demostración automática (`#f21`). Detalle en [docs/F21.md](docs/F21.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).

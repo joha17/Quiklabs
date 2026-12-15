@@ -602,6 +602,16 @@
           "R_eq, las corrientes de rama y los residuos de Kirchhoff se contrastan con TUS lecturas del multímetro y de los sensores, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: el óhmetro en piezas aisladas, los sensores en cero y calibrados, la fuente limitada y el puesto cerrado con la fuente apagada."
         ]
+      },
+      "f21": {
+        "title": "Cartografía de campos magnéticos",
+        "subtitle": "Mide el campo terrestre con brújula, inclinómetro y sonda Hall, traza el campo de un imán de barra punto a punto sobre una cuadrícula, comprueba la superposición con la brújula y relaciona el campo en el centro de una bobina cuadrada con la corriente y el número de vueltas.",
+        "duration": "60–100 min",
+        "points": [
+          "El campo es real: la Tierra, el imán, el acero cercano y la bobina se suman punto a punto, así que una sonda sin cero, invertida o con la funda puesta, un tablero sin nivelar o una brújula pegada al imán cambian lo que mides.",
+          "Bₕ, el momento del imán y la constante de la bobina se contrastan con TUS componentes, TUS rumbos y TUS corrientes, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: sondas con cero absoluto bajo la funda, agujas en reposo, la corriente estable y la fuente apagada al cerrar."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",
