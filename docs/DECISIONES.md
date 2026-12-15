@@ -562,6 +562,18 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F15-7.** El calefactor trabaja entre 10 y 40 °C; la ruta calienta 8 °C sobre la sala y espera 6 constantes de tiempo antes de la segunda fila.
 - **F15-8.** El tubo va en y = 46 cm: más atrás, la manga calefactora atravesaba el lateral de la campana de la sala. El generador y el registrador son altos (26 y 28 cm) para que sus pantallas y botones se vean por encima del riel de los sensores. La manga es opaca, como una real: el micrófono se ve fuera de ella.
 
+## F16 · Calorimetría, equilibrio térmico y conducción
+
+- **F16-1.** El identificador es `f16` (la especificación lo llama F206), como en F04–F15. Montaje original sobre la mesada, de izquierda a derecha: plancha con baño y termómetro, hielo, pinza y soporte de sondas; estante de bloques, calorímetro con medidor, balanza, probeta, jarra y descarte; las dos barras con la fuente en su riel, la regla y el registrador.
+- **F16-2.** El calor se modela con intercambios por pares entre cuerpos de temperatura uniforme (bloque, dos zonas de agua, vaso, baño, aire) y un libro de energía exacto; las barras, con 30 nodos por diferencias finitas. Las conductancias y el contacto de la fuente (3 W/K) son hipotéticos, elegidos para que los retardos en las barras de 30 cm queden en decenas de segundos y la ruta entre en la duración del menú.
+- **F16-3.** El EPP son los mismos cuatro elementos de las demás prácticas (bata, gafas, calzado, cabello). La pinza es la protección contra el metal caliente: tomar con la mano un bloque a más de 45 °C es una quemadura con bloqueo de seguridad (E04).
+- **F16-4.** «Calorímetro ideal» (S01) es adiabático: sin fugas por la camisa, la tapa ni el traslado. El vaso conserva su masa y su C_cal, para que la ruta y la libreta sean las mismas que en el modo realista.
+- **F16-5.** Cambiar el cero, la pendiente o el rango de una sonda solo cuenta como cambio a mitad de ensayo (E32) cuando la mezcla ya tiene una lectura en el calorímetro; calibrar en el baño antes de mezclar no lo dispara. Pedir el mismo rango que ya tiene no es un cambio.
+- **F16-6.** Con el ratón, la pinza baja el bloque hasta el agua o el apoyo (1 cm). Soltarlo desde arriba, que salpica (E39), es una acción explícita del panel; si dependiera de la altura a la que el ratón lleva la pieza, todo traslado salpicaría.
+- **F16-7.** Los termopares se ponen en cero entre sí con la barra a la temperatura de la sala; el corrimiento de S11 (1,5 °C en T2) solo se ve si se omite ese cero.
+- **F16-8.** La dilatación térmica está en los modelos pero no se mide en el banco: la especificación no la pide como medición y la ruta ya ocupa 75–110 min.
+- **F16-9.** El retardo de un termopar es el tiempo desde el acople de la fuente hasta que sube 5 K sobre su valor inicial; si el registro empieza después del acople no hay origen (`NO_ORIGIN`) y la lectura no vale.
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:

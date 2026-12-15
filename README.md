@@ -292,6 +292,10 @@ Decimocuarta práctica de Física: carro sobre guía de colchón de aire con res
 
 Decimoquinta práctica de Física: cuerda tensa entre un excitador con palanca y vibrador y un tensor con dinamómetro, regla y riel con dos sensores ópticos calibrados con un bloque patrón, balanza con una muestra de la cuerda, generador de funciones, tubo con altavoz de clic, micrófono en una varilla, tapa, manga calefactora y termómetro, dos diapasones (uno con jinete) y registrador de hasta 16 kHz. Rapidez de un pulso y su reflejo, ondas estacionarias, rapidez del sonido según la temperatura y pulsaciones con datos propios. 40 errores `F15-Exx`, 12 escenarios y demostración automática (`#f15`). Detalle en [docs/F15.md](docs/F15.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F16 — Calorimetría, equilibrio térmico y conducción
+
+Decimosexta práctica de Física: plancha con baño y termómetro de referencia, baño de hielo, dos sondas con medidor, calorímetro de doble pared con vaso, tapa y agitador, balanza, probeta, bloques de aluminio y cobre con su pinza, dos barras en soportes con traba, fuente de calor, tres termopares, regla y registrador. Capacidad del calorímetro, calor específico por mezclas, balance de energía con pérdidas y retardo de la conducción en dos metales con datos propios. 40 errores `F16-Exx`, 12 escenarios y demostración automática (`#f16`). Detalle en [docs/F16.md](docs/F16.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).
