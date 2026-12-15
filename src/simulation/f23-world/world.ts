@@ -43,6 +43,8 @@ const REVERSAL_ZONE_CM = 14;
 const FAR_CM = 25;
 /** Distancia (cm) de las marcas de entrada y salida al centro de la bobina. */
 export const GATE_CM = 20;
+/** Por debajo de esta rapidez (m/s) la mano deja el carro en reposo al soltarlo. */
+const HAND_REST_V = 0.01;
 /** Media ventana (cm) del ajuste lineal de la rapidez. */
 const SPEED_WIN_CM = 2;
 
@@ -84,7 +86,7 @@ export function createF23World(spec: F23WorldSpec, seed: number, params: F23Para
     p.volt.gainSpread = 0;
     p.ohm.spread = 0;
   }
-  if (has(SF23.SHORT_RANGE)) p.volt.ranges = [0.2, 1];
+  if (has(SF23.SHORT_RANGE)) p.volt.ranges = [0.2, 2];
   if (has(SF23.LOSSES)) {
     p.cart.muRoll *= 3;
     for (const c of COILS) p.coils[c].R = r4(p.coils[c].R * 1.1);
@@ -109,7 +111,7 @@ export function createF23World(spec: F23WorldSpec, seed: number, params: F23Para
     ohm: { nulled: false, leadOhm: p.ohm.leadOhm, settleUntil: 0 },
     encoder: { connected: false, dir: has(SF23.ENC_INVERTED) ? -1 : 1 },
     logger: {
-      on: false, rateHz: p.rates.includes(1000) ? 1000 : p.rates[0], rangeIdx: Math.min(1, p.volt.ranges.length - 1), zeroed: false,
+      on: false, rateHz: p.rates.includes(1000) ? 1000 : p.rates[0], rangeIdx: has(SF23.SHORT_RANGE) ? 0 : Math.min(1, p.volt.ranges.length - 1), zeroed: false,
       offsetV: realistic || has(SF23.ZERO_OFFSET) ? r6((h('off') > 0 ? 1 : -1) * p.volt.offsetV * (0.6 + 0.4 * (h('offm') + 0.5))) : 0,
       gain: has(SF23.UNCALIBRATED) ? 1.03 : realistic ? r6(1 + 2 * p.volt.gainSpread * h('gain')) : 1,
       lagS: has(SF23.LAG) ? 0.004 : 0, lagV: 0, settleUntil: 0,
@@ -251,7 +253,7 @@ export function voltDisplayF23(w: F23World): number {
 
 const BEFORE_PPE = new Set<F23Command['type']>(['equipPpe', 'startWork', 'teacherStop', 'acknowledge', 'inspect']);
 const DURING_BLOCK = new Set<F23Command['type']>([
-  'acknowledge', 'teacherStop', 'inspect', 'setPose', 'liftMagnet', 'placeMagnet', 'setClip', 'setKeeper', 'releaseCart', 'stopRecording', 'loggerPower',
+  'acknowledge', 'teacherStop', 'inspect', 'setPose', 'liftMagnet', 'placeMagnet', 'setClip', 'setKeeper', 'dragCart', 'releaseCart', 'stopRecording', 'loggerPower',
 ]);
 /** Comandos que cambian la configuración del registro (versión de configuración). */
 const CONFIG = new Set<F23Command['type']>(['setRange', 'setRate', 'zeroVoltmeter', 'connectProbe', 'connectEncoder', 'setEncoderDir', 'setLoad', 'connectLoad', 'mountCoil', 'unmountCoil', 'placeMagnet']);
@@ -314,6 +316,11 @@ function route(w: F23World, cmd: F23Command): F23DispatchResult {
       if (!w.cart.held) return { ok: true };
       w.cart.held = false;
       w.cart.pushCm = 0;
+      if (Math.abs(w.cart.v) < HAND_REST_V) {
+        // La mano deja el carro casi quieto: queda en reposo (el resto de energía cinética lo absorbe la mano).
+        w.energy.hand -= 0.5 * cartMassF23(w) * w.cart.v * w.cart.v;
+        w.cart.v = 0;
+      }
       return { ok: true };
     case 'setClip':
       if (w.magnet.on !== 'cart') return { ok: false, code: 'NO_MAGNET' };

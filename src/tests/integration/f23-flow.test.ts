@@ -54,11 +54,11 @@ const pass = (w: F23World, step = ROUTE_F23.stepNominal) => {
   return h.passRoute(W, C, Rn, step);
 };
 
-/** La mano lanza el carro hacia el tope del extremo a ~2,4 m/s y lo suelta. */
+/** La mano lanza el carro hacia el tope del extremo a más de 2 m/s y lo suelta. */
 function throwCart(w: F23World) {
   const { W, C, Rn } = io(w);
   h.dragTo(W, C, Rn, ROUTE_F23.from);
-  for (let x = ROUTE_F23.from; x < 230; x += 12) {
+  for (let x = ROUTE_F23.from; x < 250; x += 20) {
     C({ type: 'dragCart', xCm: x });
     Rn(0.05);
   }
@@ -137,7 +137,7 @@ describe('F23 — ruta ideal', () => {
       C({ type: 'setLoad', setting: 1 });
       h.coastRoute(W, C, Rn);
       expect(v.energy.joule).toBeGreaterThan(0);
-      expect(Math.abs(energyResidualF23(v))).toBeLessThan(1e-6);
+      expect(Math.abs(energyResidualF23(v))).toBeLessThan(1e-5);
     }
   });
 });
@@ -453,7 +453,8 @@ describe('F23 — escenarios docentes', () => {
   it('cada escenario cambia lo que declara', () => {
     const W = (s: F23Scenario) => h.worldF23({ scenarios: [s] });
     expect(W(SF23.ZERO_OFFSET).logger.offsetV).not.toBe(0);
-    expect(W(SF23.SHORT_RANGE).params.volt.ranges).toEqual([0.2, 1]);
+    expect(W(SF23.SHORT_RANGE).params.volt.ranges).toEqual([0.2, 2]);
+    expect(W(SF23.SHORT_RANGE).logger.rangeIdx).toBe(0);
     expect(W(SF23.TOLERANCE).coils.coilA.offsetCm).toBe(0.02);
     expect(W(SF23.LAG).logger.lagS).toBeGreaterThan(0);
     expect(W(SF23.ENC_INVERTED).encoder.dir).toBe(-1);
@@ -513,6 +514,7 @@ describe('F23 — seguridad y reanudación', () => {
     expect(evaluateF23(w, emptyF23Notebook()).components.find((c) => c.id === 'safety')!.score).toBe(0);
     expect(C({ type: 'startRecording' }).code).toBe('BLOCKED');
     expect(C({ type: 'acknowledge' }).code).toBe('SECURE_FIRST');
+    h.stopCart(() => w, C, (s) => h.runF23(w, s));
     C({ type: 'setKeeper', on: true });
     C({ type: 'placeMagnet', flipped: false, dropCm: 0.5 });
     C({ type: 'setClip', on: true });

@@ -352,7 +352,7 @@
     "scenario": {
       "F23-S01_nominal": "S01 · Nominal: banco sin perturbaciones.",
       "F23-S02_zero_offset": "S02 · Corrimiento del cero: el voltímetro arranca con 30 mV de corrimiento.",
-      "F23-S03_reduced_range": "S03 · Rango reducido: el registrador solo tiene ±0,2 V y ±1 V.",
+      "F23-S03_reduced_range": "S03 · Rango reducido: el registrador solo tiene ±0,2 V y ±2 V y arranca en ±0,2 V.",
       "F23-S04_geometric_tolerance": "S04 · Tolerancia geométrica: la bobina asienta 0,2 mm fuera de eje.",
       "F23-S05_sensor_lag": "S05 · Retardo del sensor: el voltímetro responde con 4 ms de retardo.",
       "F23-S06_encoder_inverted": "S06 · Codificador invertido: arranca en sentido −x.",

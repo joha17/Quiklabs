@@ -292,6 +292,10 @@ Decimocuarta práctica de Física: carro sobre guía de colchón de aire con res
 
 Decimoquinta práctica de Física: cuerda tensa entre un excitador con palanca y vibrador y un tensor con dinamómetro, regla y riel con dos sensores ópticos calibrados con un bloque patrón, balanza con una muestra de la cuerda, generador de funciones, tubo con altavoz de clic, micrófono en una varilla, tapa, manga calefactora y termómetro, dos diapasones (uno con jinete) y registrador de hasta 16 kHz. Rapidez de un pulso y su reflejo, ondas estacionarias, rapidez del sonido según la temperatura y pulsaciones con datos propios. 40 errores `F15-Exx`, 12 escenarios y demostración automática (`#f15`). Detalle en [docs/F15.md](docs/F15.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F23 — Inducción electromagnética: imán en movimiento y bobina
+
+Práctica de Física III (spec F303): carril con codificador, carro con imán de NdFeB, guarda y clip, bobinas de 200 y 400 vueltas en dos asientos (una maciza), registrador con voltímetro diferencial, caja de carga y óhmetro. Ley de Faraday con picos y áreas propios, dependencia con la rapidez, el número de vueltas y la polaridad, y ley de Lenz con el frenado del carro y el balance de energía. 40 errores `F23-Exx`, 12 escenarios y demostración automática (`#f23`). Detalle en [docs/F23.md](docs/F23.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).

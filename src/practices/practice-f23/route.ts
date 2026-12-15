@@ -134,6 +134,7 @@ export function swapCoil(w: () => F23World, cmd: Cmd, run: Run, coil: CoilId) {
 /** Etapa 1 — orientación: bobina A en el asiento central con la normal hacia +x, imán N hacia +x, clip y sin guarda. */
 export function orientRoute(w: () => F23World, cmd: Cmd, run: Run) {
   if (w().safety.block) {
+    stopCart(w, cmd, run);
     if (w().magnet.on !== 'cart') cmd({ type: 'placeMagnet', flipped: false, dropCm: 0.5 });
     cmd({ type: 'setClip', on: true });
     cmd({ type: 'acknowledge' });

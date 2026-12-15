@@ -24,12 +24,12 @@ export interface F23Station {
 const G = GEOF23;
 
 export const F23_STATIONS: F23Station[] = [
-  { id: 'A', target: [190, 24, 10], dist: 300, elevation: 0.5 },
+  { id: 'A', target: [190, 22, 12], dist: 190, elevation: 0.6 },
   { id: 'B', target: [215, 30, 10], dist: 125, elevation: 0.45, azimuth: 0.2 },
-  { id: 'C', target: [110, 20, 12], dist: 95, elevation: 0.42, azimuth: -0.25 },
+  { id: 'C', target: [82, 20, 12], dist: 80, elevation: 0.45, azimuth: 0.45 },
   { id: 'D', target: [112, 46, 10], dist: 120, elevation: 0.5 },
   { id: 'E', target: [80, 38, 14], dist: 70, elevation: 0.25 },
-  { id: 'F', target: [200, 32, 10], dist: 420, elevation: 0.55 },
+  { id: 'F', target: [232, 30, 0], dist: 400, elevation: 0.95 },
 ];
 
 type ObjSpec = { id: string; kind: F23ObjKind; pose: Pose; support?: string; movable?: boolean };

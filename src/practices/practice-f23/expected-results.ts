@@ -147,8 +147,8 @@ export function expectedCompareF23(w: F23World, nb: F23Notebook, kind: CompareKi
   const t = expectedTrialF23(w, row);
   const NA = cellValueF23(w, nb.setup.NA);
   const NB = cellValueF23(w, nb.setup.NB);
-  let expected = NaN;
-  let measured = NaN;
+  let expected: number;
+  let measured: number;
   if (kind === 'coilB') {
     expected = NB / NA;
     measured = t.area / nom.area;
