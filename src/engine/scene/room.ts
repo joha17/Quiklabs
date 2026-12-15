@@ -62,7 +62,7 @@ function instancedBoxes(size: [number, number, number], mat: THREE.Material, pos
 }
 
 /** `variant`: cartelería de la práctica (la sala y la mesada son las mismas). */
-export function createRoom(q: QualityLevel, variant: 'p01' | 'p2' | 'p3' | 'p4' | 'p5' | 'p6' | 'p7' | 'p8' | 'p9' | 'p10' | 'b01' | 'f101' | 'f102' | 'f103' | 'f04' | 'f05' | 'f06' | 'f07' | 'f08' | 'f09' | 'f10' | 'f11' | 'f12' | 'f13' | 'f14' | 'f15' | 'f17' = 'p2'): THREE.Group {
+export function createRoom(q: QualityLevel, variant: 'p01' | 'p2' | 'p3' | 'p4' | 'p5' | 'p6' | 'p7' | 'p8' | 'p9' | 'p10' | 'b01' | 'f101' | 'f102' | 'f103' | 'f04' | 'f05' | 'f06' | 'f07' | 'f08' | 'f09' | 'f10' | 'f11' | 'f12' | 'f13' | 'f14' | 'f15' | 'f16' | 'f17' = 'p2'): THREE.Group {
   const g = new THREE.Group();
   const detail = QUALITY[q].roomDetail;
   const L = BENCH.length;
@@ -260,6 +260,9 @@ export function createRoom(q: QualityLevel, variant: 'p01' | 'p2' | 'p3' | 'p4' 
   } else if (variant === 'f15') {
     poster(posterTexture('CUERDA', ['Tensión máx. 50 N', 'y poste trabado'], '#d0021b', 'goggles'), 186, 60);
     poster(posterTexture('SONIDO', ['Clic y diapasones', 'a volumen bajo'], '#1565c0', 'eye'), 186, 92);
+  } else if (variant === 'f16') {
+    poster(posterTexture('SUPERFICIE CALIENTE', ['Metal y baño a 80 °C:', 'solo con pinza'], '#d0021b', 'goggles'), 318, 60);
+    poster(posterTexture('FUENTE', ['Apagar antes de', 'desacoplar la barra'], '#1565c0', 'eye'), 318, 92);
   } else if (variant === 'f17') {
     poster(posterTexture('ALTA TENSIÓN', ['Fuente máx. 12 V,', 'apagar antes de cablear'], '#f2a900', 'goggles'), 186, 60);
     poster(posterTexture('CARGAS', ['Descargar a tierra', 'antes de desmontar'], '#1565c0', 'eye'), 186, 92);

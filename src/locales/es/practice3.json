@@ -553,6 +553,16 @@
           "Las etapas avanzan solo con evidencia: lecturas con disparo, sensores calibrados con el bloque patrón, el aire estable y el puesto cerrado con todo en reposo."
         ]
       },
+      "f16": {
+        "title": "Calorimetría, equilibrio térmico y conducción",
+        "subtitle": "Calibra dos sondas con hielo y un termómetro de referencia, calienta bloques de aluminio y cobre en un baño a 80 °C, mézclalos con agua pesada en un calorímetro con tapa y agitador para medir su calor específico, y sigue con tres termopares cómo avanza el calor por dos barras metálicas acopladas a una fuente caliente.",
+        "duration": "75–110 min",
+        "points": [
+          "El calor es real: cada cuerpo intercambia energía con su entorno y el balance se lleva al joule, así que una tapa abierta, un traspaso lento, una sonda sin calibrar o un termopar en el mango cambian lo que mides.",
+          "c, la capacidad del vaso, el gradiente y los retardos se contrastan con TUS masas, TUS temperaturas y TUS registros, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: sondas con cero y pendiente, el metal empapado en el baño estable, la mezcla agitada y quieta, y el puesto cerrado con la plancha y la fuente apagadas."
+        ]
+      },
       "f17": {
         "title": "Cargas, ley de Coulomb y campo eléctrico",
         "subtitle": "Carga dos esferas con un generador de baja energía y mide su fuerza con un sensor calibrado a distintas separaciones, suma vectorialmente la fuerza de tres cargas sobre una carga de prueba con una sonda de dos ejes y mapea las equipotenciales de un papel conductor con una fuente y un voltímetro.",
