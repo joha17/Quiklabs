@@ -285,6 +285,14 @@ export function createObjVisualF(o: F26Object, _w0: FrameCtxF['world'], q: Quali
       fitB('lever1', red);
       fitB('lever2', blue);
       const key = fitB('key', mats.steel);
+      // Cara superior impresa: ranura de cada palanca con «cerrado» adelante y «abierto» atrás.
+      const SW = G.sw;
+      const st = canvasTex(704, 384, (g) => drawSwitchTop(g, 704, 384));
+      own(st.tex);
+      const plate = new THREE.Mesh(own(new THREE.PlaneGeometry(SW.x1 - SW.x0, SW.y1 - SW.y0)), own(new THREE.MeshStandardMaterial({ map: st.tex, roughness: 0.6 })));
+      plate.rotation.x = -Math.PI / 2;
+      plate.position.copy(S3((SW.x0 + SW.x1) / 2, (SW.y0 + SW.y1) / 2, G.board.h + SW.h + 0.02));
+      body.add(plate);
       ringR = 10;
       update = (ctx) => {
         key.material = ctx.world.sw.key ? red : mats.steel;
@@ -594,6 +602,28 @@ function drawScope(g: CanvasRenderingContext2D, w: F26World) {
 }
 
 /** Tablero: pistas impresas del circuito y rótulos de bornes, zócalos, palancas, barrera y bucles. */
+/** Cara superior de la base de las palancas: ranuras y posiciones. */
+function drawSwitchTop(g: CanvasRenderingContext2D, W: number, H: number) {
+  const S = G.sw;
+  const X = (x: number) => ((x - S.x0) / (S.x1 - S.x0)) * W;
+  const Y = (y: number) => ((S.y1 - y) / (S.y1 - S.y0)) * H;
+  g.fillStyle = '#1d2228';
+  g.fillRect(0, 0, W, H);
+  const cy = (S.y0 + S.y1) / 2;
+  for (const x of [S.s1x, S.s2x]) {
+    g.fillStyle = '#0b0d10';
+    g.fillRect(X(x - 0.6), Y(cy + 3.6), X(x + 0.6) - X(x - 0.6), Y(cy - 3.6) - Y(cy + 3.6));
+  }
+  g.fillStyle = '#e8e8e8';
+  g.font = 'bold 34px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const mid = X((S.s1x + S.s2x) / 2);
+  g.fillText('ABIERTO', mid, Y(cy + 4.4));
+  g.fillStyle = '#7fe08a';
+  g.fillText('CERRADO', mid, Y(cy - 4.4));
+}
+
 function drawBoard(g: CanvasRenderingContext2D, W: number, H: number) {
   const B = G.board;
   const X = (x: number) => ((x - B.x0) / (B.x1 - B.x0)) * W;
@@ -638,7 +668,7 @@ function drawBoard(g: CanvasRenderingContext2D, W: number, H: number) {
   // Zócalos y elementos: rótulos delante, donde el módulo no los tapa.
   g.font = 'bold 22px sans-serif';
   g.fillText('C', X(G.slots.c[0]), Y(6.6));
-  g.fillText('C AUX ∥', X(G.slots.cp[0]), Y(6.6));
+  g.fillText('C AUX (paralelo)', X(G.slots.cp[0]), Y(6.6));
   g.fillText('L', X(G.slots.l[0]), Y(6.6));
   g.fillText('S1', X(G.sw.s1x), Y(5.9));
   g.fillText('S2', X(G.sw.s2x), Y(5.9));

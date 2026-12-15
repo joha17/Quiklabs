@@ -73,7 +73,9 @@ const TAG_Z: Record<string, number> = {
   supply: 24, scope: 30, board: 6, switch: 12, capacitor: 9, inductor: 11, multimeter: 13, probes: 5, scopeProbe: 6, groundClip: 6, clamp: 7,
 };
 /** Corrimiento del nombre (cm en x, y) para que el tablero no tape a sus piezas. */
-const TAG_DXY: Record<string, [number, number]> = { board: [52, -6], groundClip: [3, 0], scopeProbe: [-3, 0] };
+const TAG_DXY: Record<string, [number, number]> = { board: [8, -11], groundClip: [3, 0], scopeProbe: [-3, 0] };
+/** Alturas extra para que los nombres de piezas vecinas en la bandeja no se encimen. */
+const TAG_ID_DZ: Record<string, number> = { ce100: 6, lhr: 7 };
 const HIDE_TAGS = new Set<string>([]);
 /** Aparatos montados (no están «sobre la mesada») cuyo nombre igual se muestra. */
 const MOUNTED_TAGS = new Set<string>(['switch', 'capacitor', 'inductor', 'scopeProbe', 'groundClip', 'probes', 'clamp']);
@@ -122,7 +124,7 @@ function NameTags() {
       }
       const base = tagBase(w, o);
       const [dx, dy] = o.support === 'hand' ? [0, 0] : (TAG_DXY[o.kind] ?? [0, 0]);
-      slot.sprite.position.set(...toScene(base.x + dx, base.y + dy, base.z + (TAG_Z[o.kind] ?? 6)));
+      slot.sprite.position.set(...toScene(base.x + dx, base.y + dy, base.z + (TAG_Z[o.kind] ?? 6) + (TAG_ID_DZ[o.id] ?? 0)));
       const d = camPos.distanceTo(slot.sprite.position);
       // En las vistas de lectura muy cercanas los nombres taparían las pantallas: se ocultan.
       slot.sprite.visible = d >= 30;

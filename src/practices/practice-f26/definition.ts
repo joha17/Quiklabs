@@ -25,11 +25,11 @@ const G = GEOF26;
 
 export const F26_STATIONS: F26Station[] = [
   { id: 'A', target: [46, 26, 8], dist: 95, elevation: 0.55, azimuth: 0.25 },
-  { id: 'B', target: [112, 14, 2], dist: 75, elevation: 0.85 },
+  { id: 'B', target: [118, 15, 2], dist: 80, elevation: 0.85 },
   { id: 'C', target: [52, 13, 3], dist: 50, elevation: 0.8 },
   { id: 'D', target: [100, 36, 12], dist: 105, elevation: 0.45 },
   { id: 'E', target: [86, 36, 15], dist: 70, elevation: 0.2 },
-  { id: 'F', target: [160, 30, 8], dist: 330, elevation: 0.5 },
+  { id: 'F', target: [150, 28, 6], dist: 240, elevation: 0.55 },
 ];
 
 type ObjSpec = { id: string; kind: F26ObjKind; pose: Pose; support?: string; movable?: boolean };
