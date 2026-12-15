@@ -361,10 +361,16 @@ export function energyResidualF27(w: F27World): number {
 /** Tensión de una fila como forma lineal (ver `Form`). */
 function rowForms(w: F27World, info: LoopInfo): Form[] {
   const V: Form[] = ROWS.map(() => ({ ...F0 }));
+  const vc0 = loopCapV(w, info);
   const slotV = (el: SlotEl | undefined, i0: boolean): Form => {
     if (!el) return F0;
     const part = el.part ? w.parts[el.part] : null;
-    if (part?.kind === 'C' && el.meter !== 'AAC') return { s: 0, i: i0 ? 0 : el.R, v: 0, c: part.v };
+    if (part?.kind === 'C' && el.meter !== 'AAC') {
+      if (i0 || info.K <= 0) return { ...F0, c: part.v };
+      // Comparte la carga del lazo: v_k = v_k0 + (v_C − v_C0)·(1/C_k)/K.
+      const share = 1 / part.value / info.K;
+      return { s: 0, i: el.R, v: share, c: part.v - share * vc0 };
+    }
     if (i0) return F0;
     // Bobina: L_k di/dt + R_k i con di/dt = (v_th − R_tot i − v_C)/L.
     if (el.L > 0) {

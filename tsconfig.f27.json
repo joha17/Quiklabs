@@ -1,0 +1,1 @@
+{ "extends": "/home/user/Quiklabs/tsconfig.json", "include": ["/home/user/Quiklabs/src/simulation/f27-world/*.ts","/home/user/Quiklabs/src/simulation/models/f27/*.ts"] }
