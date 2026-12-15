@@ -642,6 +642,16 @@
           "La pendiente V_pico–ω, la tensión con carga y la eficiencia se contrastan con TUS rpm, TUS capturas y TUS potencias, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas en régimen, el cárter trabado para girar y el puesto cerrado con el rotor detenido por rozamiento y el pasador puesto."
         ]
+      },
+      "f25": {
+        "title": "Inductancia: corriente en un circuito RL",
+        "subtitle": "Arma un lazo con una bobina, un resistor de potencia y un diodo de supresión, registra con el osciloscopio cómo la corriente sube al cerrar el conmutador y cómo se extingue por el diodo al pasar a descarga, saca τ de cada cruce y calcula la inductancia y la energía magnética ½LI².",
+        "duration": "60–100 min",
+        "points": [
+          "El circuito es real: el bobinado tiene resistencia, el núcleo puede saturarse, la sonda de corriente necesita su cero y abrir el lazo sin el diodo hace saltar una chispa.",
+          "τ, L e I∞ se contrastan con TUS cruces y TUS cursores, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: componentes medidos, ascensos con disparo, extinciones con dos resistores y el puesto cerrado con la corriente en cero."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",

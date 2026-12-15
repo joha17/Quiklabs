@@ -328,6 +328,10 @@ Práctica de Física III (spec F303): carril con codificador, carro con imán de
 
 Física III, sesión 4 (spec F304): rotor con bobina de 0,002 m² en cartuchos de 50, 100 y 200 vueltas, imanes con entrehierro angosto o ancho, anillos y escobillas con protección térmica, manivela con engranaje 5:1, freno y torquímetro, cárter con traba, interbloqueo y pasador de bloqueo, caja de carga con prensas, pinza de corriente, voltímetro de verdadero valor eficaz, tacómetro óptico y analizador de v, i, τ y ω. La fem frente a ω, N y B, la caída en bornes con carga, el par de Lenz y el balance de energía con datos propios. 40 errores `F24-Exx`, 12 escenarios y demostración automática (`#f24`). Detalle en [docs/F24.md](docs/F24.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F25 — Inductancia: establecimiento y extinción de corriente en RL
+
+Quinta práctica de Física III (especificación F305): fuente de continua con límite de corriente, tablero con conmutador de carga y descarga y zócalos para la sonda de corriente, el resistor en serie, la bobina y el diodo de supresión, resistores de potencia, bobinas de 0,30 H, 0,15 H y de núcleo saturable, multímetro y osciloscopio de dos canales con sonda diferencial y sonda de corriente. Ascenso y extinción de la corriente, τ = L/R_tot con la resistencia del bobinado, inductancia y energía ½LI², y la chispa al abrir el lazo sin ruta de descarga, con datos propios. 40 errores `F25-Exx`, 12 escenarios y demostración automática (`#f25`). Detalle en [docs/F25.md](docs/F25.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).
