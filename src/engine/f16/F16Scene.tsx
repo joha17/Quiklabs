@@ -125,7 +125,9 @@ function NameTags() {
       const [dx, dy] = o.support === 'hand' ? [0, 0] : (TAG_DXY[o.kind] ?? [0, 0]);
       slot.sprite.position.set(...toScene(base.x + dx, base.y + dy, base.z + (TAG_Z[o.kind] ?? 6)));
       const d = camPos.distanceTo(slot.sprite.position);
-      const h = Math.max(1.0, 16 * cmPerPx * d);
+      // Tamaño constante en pantalla; en las vistas de lectura (cámara a pocos cm) el nombre no tapa la escala.
+      slot.sprite.visible = d > 30 || isSel;
+      const h = Math.max(0.2, 16 * cmPerPx * d);
       slot.sprite.scale.set(h * slot.aspect, h, 1);
     }
     for (const [sid, s] of slots.current) {
