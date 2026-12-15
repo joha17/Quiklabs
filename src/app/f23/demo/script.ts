@@ -151,10 +151,12 @@ export function buildDemoScriptF23(ui: DemoUiHooksF23): DemoStepF23[] {
 
   return [
     step('F', 'inspect', async (d) => {
-      rec = recordRouteF23(d.w);
-      next = 0;
       d.station('F');
       await d.wait(1.5);
+      // La cinta se graba desde el tic actual: si el mundo avanzara entre la grabación y la repetición, los comandos
+      // atrasados saldrían todos juntos (p. ej. medir R sin esperar a que el óhmetro se asiente).
+      rec = recordRouteF23(d.w);
+      next = 0;
       await play(d, phase('inspect'));
     }),
     step('B', 'orient', async (d) => {
