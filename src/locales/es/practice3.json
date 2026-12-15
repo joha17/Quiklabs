@@ -553,6 +553,76 @@
           "Las etapas avanzan solo con evidencia: lecturas con disparo, sensores calibrados con el bloque patrón, el aire estable y el puesto cerrado con todo en reposo."
         ]
       },
+      "f16": {
+        "title": "Calorimetría, equilibrio térmico y conducción",
+        "subtitle": "Calibra dos sondas con hielo y un termómetro de referencia, calienta bloques de aluminio y cobre en un baño a 80 °C, mézclalos con agua pesada en un calorímetro con tapa y agitador para medir su calor específico, y sigue con tres termopares cómo avanza el calor por dos barras metálicas acopladas a una fuente caliente.",
+        "duration": "75–110 min",
+        "points": [
+          "El calor es real: cada cuerpo intercambia energía con su entorno y el balance se lleva al joule, así que una tapa abierta, un traspaso lento, una sonda sin calibrar o un termopar en el mango cambian lo que mides.",
+          "c, la capacidad del vaso, el gradiente y los retardos se contrastan con TUS masas, TUS temperaturas y TUS registros, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: sondas con cero y pendiente, el metal empapado en el baño estable, la mezcla agitada y quieta, y el puesto cerrado con la plancha y la fuente apagadas."
+        ]
+      },
+      "f17": {
+        "title": "Cargas, ley de Coulomb y campo eléctrico",
+        "subtitle": "Carga dos esferas con un generador de baja energía y mide su fuerza con un sensor calibrado a distintas separaciones, suma vectorialmente la fuerza de tres cargas sobre una carga de prueba con una sonda de dos ejes y mapea las equipotenciales de un papel conductor con una fuente y un voltímetro.",
+        "duration": "75–110 min",
+        "points": [
+          "Las cargas son reales: un sensor sin cero o sin calibrar, un soporte flojo, esferas que se tocan o un electrodo movido con la fuente encendida cambian lo que mides.",
+          "ke, el exponente de 1/rⁿ y el campo neto se contrastan con TUS fuerzas, TUS componentes y TU mapa, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: el sensor en cero y calibrado, al menos tres separaciones con las mismas cargas, dos y tres fuentes en el mismo punto y nueve puntos del papel."
+        ]
+      },
+      "f18": {
+        "title": "Capacitancia, dieléctricos y circuitos RC",
+        "subtitle": "Mide los resistores y arma un circuito RC en un tablero de módulos, registra la carga y la descarga del capacitor con el osciloscopio y saca τ de cada cruce, prueba una onda cuadrada y mide la capacitancia de un capacitor de placas con aire y con una lámina dieléctrica, a tensión fija y a carga fija, con un electrómetro.",
+        "duration": "75–110 min",
+        "points": [
+          "El circuito es real: un resistor en paralelo, el multímetro mal conectado, la masa del osciloscopio en el lugar equivocado o un electrolítico al revés cambian lo que mides (o dañan el componente).",
+          "τ, R·C, la capacitancia de las placas y εr se contrastan con TUS cruces, TUS cursores y TUS cargas, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: componentes medidos, registros con disparo sobre el capacitor, el electrómetro calibrado y el puesto cerrado sin energía almacenada."
+        ]
+      },
+      "f19": {
+        "title": "Corriente, resistencia y ley de Ohm",
+        "subtitle": "Examina las tiras de una protoboard con el óhmetro, mide la resistencia real de tres resistores y de una lámpara, arma el circuito con el amperímetro en serie y el voltímetro en paralelo, traza la curva V–I de dos resistores y de la lámpara con una fuente con límite de corriente y mide cuánto se calienta un resistor.",
+        "duration": "75–110 min",
+        "points": [
+          "El circuito es real: se resuelve por nodos con la resistencia de cada cable, punta y multímetro, así que un amperímetro en paralelo, un contacto flojo, un rango grueso o una lámpara sin esperar cambian lo que mides.",
+          "R, la potencia y la temperatura del filamento se contrastan con TUS lecturas y con la R que TÚ mediste con el óhmetro, no con el valor rotulado.",
+          "Las etapas avanzan solo con evidencia: multímetros calibrados con el patrón y en cero, lecturas con la pantalla estable y el puesto cerrado con la salida apagada y los componentes fríos."
+        ]
+      },
+      "f20": {
+        "title": "Circuitos de corriente directa: serie, paralelo y mixtos",
+        "subtitle": "Arma resistores en una protoboard de 840 agujeros con una fuente limitada en corriente, mide con un multímetro y dos sensores de corriente en línea, comprueba las leyes de Kirchhoff en serie, en paralelo y en una red mixta de ocho resistores, y localiza una rama abierta.",
+        "duration": "75–110 min",
+        "points": [
+          "El circuito es real: cada pata está en un agujero, un puente mal puesto une nodos, un amperímetro en paralelo es un corto y un resistor sobrecargado se calienta y se quema.",
+          "R_eq, las corrientes de rama y los residuos de Kirchhoff se contrastan con TUS lecturas del multímetro y de los sensores, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: el óhmetro en piezas aisladas, los sensores en cero y calibrados, la fuente limitada y el puesto cerrado con la fuente apagada."
+        ]
+      },
+      "f21": {
+        "title": "Cartografía de campos magnéticos",
+        "subtitle": "Mide el campo terrestre con brújula, inclinómetro y sonda Hall, traza el campo de un imán de barra punto a punto sobre una cuadrícula, comprueba la superposición con la brújula y relaciona el campo en el centro de una bobina cuadrada con la corriente y el número de vueltas.",
+        "duration": "60–100 min",
+        "points": [
+          "El campo es real: la Tierra, el imán, el acero cercano y la bobina se suman punto a punto, así que una sonda sin cero, invertida o con la funda puesta, un tablero sin nivelar o una brújula pegada al imán cambian lo que mides.",
+          "Bₕ, el momento del imán y la constante de la bobina se contrastan con TUS componentes, TUS rumbos y TUS corrientes, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: sondas con cero absoluto bajo la funda, agujas en reposo, la corriente estable y la fuente apagada al cerrar."
+        ]
+      },
+      "f22": {
+        "title": "Fuerza magnética sobre conductores",
+        "subtitle": "Cuelga placas con conductores de distinta longitud entre los polos de un imán puesto sobre una balanza, mide cómo cambia la lectura con la corriente, la longitud y el número de imanes, calcula B y compáralo con un teslámetro, y mide la fuerza sobre una varilla y el torque sobre una espira en un electroimán a distintos ángulos.",
+        "duration": "60–100 min",
+        "points": [
+          "La fuerza es real: una placa fuera del entrehierro, un cable flojo, una balanza sin tarar o una sonda dada vuelta cambian lo que mides.",
+          "B, F/IL y el momento magnético se contrastan con TUS lecturas de la balanza, del sensor y del teslámetro, no con una tabla ideal.",
+          "Las etapas avanzan solo con evidencia: la balanza tarada y estable, la corriente leída en el amperímetro, la sonda en cero y la fuente apagada al cambiar el montaje."
+        ]
+      },
       "f23": {
         "title": "Inducción electromagnética: imán en movimiento y bobina",
         "subtitle": "Lleva un imán de neodimio en un carro a través de una bobina de 200 o 400 vueltas, registra la fem y la posición, compara rapidez, polaridad y número de vueltas, y cierra el circuito con una carga para ver cómo la ley de Lenz frena el carro.",

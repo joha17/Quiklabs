@@ -562,6 +562,104 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F15-7.** El calefactor trabaja entre 10 y 40 °C; la ruta calienta 8 °C sobre la sala y espera 6 constantes de tiempo antes de la segunda fila.
 - **F15-8.** El tubo va en y = 46 cm: más atrás, la manga calefactora atravesaba el lateral de la campana de la sala. El generador y el registrador son altos (26 y 28 cm) para que sus pantallas y botones se vean por encima del riel de los sensores. La manga es opaca, como una real: el micrófono se ve fuera de ella.
 
+## F16 · Calorimetría, equilibrio térmico y conducción
+
+- **F16-1.** El identificador es `f16` (la especificación lo llama F206), como en F04–F15. Montaje original sobre la mesada, de izquierda a derecha: plancha con baño y termómetro, hielo, pinza y soporte de sondas; estante de bloques, calorímetro con medidor, balanza, probeta, jarra y descarte; las dos barras con la fuente en su riel, la regla y el registrador.
+- **F16-2.** El calor se modela con intercambios por pares entre cuerpos de temperatura uniforme (bloque, dos zonas de agua, vaso, baño, aire) y un libro de energía exacto; las barras, con 30 nodos por diferencias finitas. Las conductancias y el contacto de la fuente (3 W/K) son hipotéticos, elegidos para que los retardos en las barras de 30 cm queden en decenas de segundos y la ruta entre en la duración del menú.
+- **F16-3.** El EPP son los mismos cuatro elementos de las demás prácticas (bata, gafas, calzado, cabello). La pinza es la protección contra el metal caliente: tomar con la mano un bloque a más de 45 °C es una quemadura con bloqueo de seguridad (E04).
+- **F16-4.** «Calorímetro ideal» (S01) es adiabático: sin fugas por la camisa, la tapa ni el traslado. El vaso conserva su masa y su C_cal, para que la ruta y la libreta sean las mismas que en el modo realista.
+- **F16-5.** Cambiar el cero, la pendiente o el rango de una sonda solo cuenta como cambio a mitad de ensayo (E32) cuando la mezcla ya tiene una lectura en el calorímetro; calibrar en el baño antes de mezclar no lo dispara. Pedir el mismo rango que ya tiene no es un cambio.
+- **F16-6.** Con el ratón, la pinza baja el bloque hasta el agua o el apoyo (1 cm). Soltarlo desde arriba, que salpica (E39), es una acción explícita del panel; si dependiera de la altura a la que el ratón lleva la pieza, todo traslado salpicaría.
+- **F16-7.** Los termopares se ponen en cero entre sí con la barra a la temperatura de la sala; el corrimiento de S11 (1,5 °C en T2) solo se ve si se omite ese cero.
+- **F16-8.** La dilatación térmica está en los modelos pero no se mide en el banco: la especificación no la pide como medición y la ruta ya ocupa 75–110 min.
+- **F16-9.** El retardo de un termopar es el tiempo desde el acople de la fuente hasta que sube 5 K sobre su valor inicial; si el registro empieza después del acople no hay origen (`NO_ORIGIN`) y la lectura no vale.
+
+## F17 · Cargas, ley de Coulomb y campo eléctrico
+
+- **F17-1.** El identificador es `f17` (la especificación lo llama F207), como en F04–F15. Montaje original sobre la mesada, de izquierda a derecha: generador con las dos varillas, riel de Coulomb con el sensor de fuerza, la regla, la pantalla y el calibre, tablero de superposición con la sonda y el electrómetro detrás, y la tabla del papel conductor con la fuente y el multímetro.
+- **F17-2.** Las esferas miden Ø 2 cm, así que el contacto ocurre a 2 cm entre centros y el riel admite de 2 a 42 cm. En el modo realista la fuerza lleva la corrección de inducción de primer orden entre esferas conductoras (≈ 0,5 % a 10 cm) y el generador entrega con un sesgo de hasta ±1,5 %; con eso ke medido queda dentro del 2 % del valor aceptado en la semilla 117 (9,16·10⁹ ± 0,13·10⁹ N·m²/C²). El modo curricular usa cargas puntuales exactas y reproduce los oráculos (< 0,5 %).
+- **F17-3.** El sensor de fuerza es un voladizo de segundo orden de 3 Hz muestreado a 1, 5 o 20 Hz, y cada lectura es la media de 1 s: así leer con el carro en movimiento (E17), antes de que se calme (E30) o con muestreo bajo (E24) son errores alcanzables con causa física. La ruta espera 5 s tras cada movimiento.
+- **F17-4.** La especificación no fija el rango del sensor: hay dos (0,5 y 5 mN). La ruta elige el menor que cubre la serie con margen; con cargas iguales de 20 nC (S02) pasa al de 5 mN.
+- **F17-5.** La pantalla a tierra no se modela como un blindaje perfecto sino por su imagen: con la pantalla puesta, A siente solo la atracción de su imagen, que es lo que el estudiante mediría (E25).
+- **F17-6.** El papel conductor se resuelve con SOR (malla de 0,5 cm) y bordes aislados en lugar de usar la fórmula de cargas puntuales: así el mapa del papel difiere del campo en el espacio libre, que es justo lo que pregunta E14, y S11 (conductividad no uniforme) corre las equipotenciales de verdad.
+- **F17-7.** La carga de prueba induce un dipolo en cada fuente; con la carga del protocolo (2 nC) la corrección es menor que la resolución de la sonda, y con más de 10 nC o comparable a las fuentes la lectura queda marcada como perturbadora (E12).
+- **F17-8.** E21 agrupa todo cero de referencia omitido: la sonda de campo y el voltímetro sin cero y leer la fuerza con la pesa patrón colgada. El cero del sensor de fuerza sin hacer o hecho con carga es E11.
+- **F17-9.** E20 (mapa con fronteras distintas), E32 (serie con cargas o configuración distintas) y E33 (fila con lecturas de otro ensayo) se detectan en la libreta por la versión de la configuración que guarda cada lectura, no por el gesto.
+- **F17-10.** El riel arranca a 20 cm; S07 lo deja a 5 cm (cerca, bandera informativa `NEAR_FIELD`) y S08 a 40 cm (señal pequeña). La fuga de carga (τ = 2 h) es despreciable en una sesión, pero existe para que el libro de carga cierre con lo que se pierde.
+
+## F18 · Capacitancia, dieléctricos y circuitos RC
+
+- **F18-1.** El identificador es `f18` (la especificación lo llama F208), como en F04–F15. Montaje original sobre la mesada: la fuente-generador y el osciloscopio al fondo a la izquierda con el protoboard delante, el multímetro al centro, y a la derecha el capacitor de placas sobre su riel, la batería y el electrómetro. Sin migración: el laboratorio entra por el registro.
+- **F18-2.** Los resistores y capacitores son módulos enchufables en tres zócalos (serie, capacitor y paralelo) en lugar de un protoboard de agujeros libres: así cada gesto tiene un significado eléctrico inequívoco y los errores de montaje de la especificación (resistor en paralelo, puente en serie, electrolítico al revés) siguen siendo posibles.
+- **F18-3.** El circuito se resuelve exacto por tramos (solución afín del Thévenin que ve el capacitor) y no con un integrador: con τ de 100 µs y un paso de 50 ms, un integrador explícito sería inestable. El paso se parte en los flancos de la cuadrada y en cada muestra del osciloscopio.
+- **F18-4.** La fuente tiene 50 Ω internos y límite de 20 mA. En la onda cuadrada sobre 1 kΩ y 100 nF la τ verdadera es 105 µs (no 100 µs): la libreta y la rúbrica comparan con la τ que corresponde a las lecturas del estudiante, y el contraste puede discutir la resistencia interna.
+- **F18-5.** La cuadrada de la fuente va de −A a +A (Vpp = 2A); la ruta usa A = 2 V. El error F18-E45 es tomar A como Vpp.
+- **F18-6.** El osciloscopio registra 25 muestras por división (251 por ventana), con conversor de 10 bits sobre ±4 divisiones y sin pretrigger: t = 0 es el disparo. Por eso la ventana debe cubrir 3τ (E41) y dar al menos 10 muestras por τ (E24).
+- **F18-7.** F18-E42 (cruce medido fuera del capacitor) se marca solo en los cruces del canal que no está en N2; los cursores en el CH1 son válidos porque sirven para ver la fuente.
+- **F18-8.** El cero del vernier se hace cerrando el carro sobre la galga de 4,00 mm: el tornillo tiene embrague contra la galga, así que apretarla no cuenta como tope (E13 solo sin galga).
+- **F18-9.** En modo realista las placas suman el campo de borde (fórmula de Kirchhoff) y 0,5 pF parásitos: la C medida con aire sale unos 8 % mayor que ε₀A/d y εr sale algo menor que 2,5. Es un sesgo sistemático que el contraste debe explicar; en modo curricular desaparece.
+- **F18-10.** El electrómetro se calibra con un capacitor patrón de 100 pF cargado por la batería y se pone en cero con las placas descargadas; sin calibrar, las cargas salen multiplicadas por 1,04 (E27).
+- **F18-11.** El multímetro mide 9 cm de alto (no 5) para que su pantalla frontal y el selector superior se vean desde la estación del multímetro.
+- **F18-12.** La lámina se desliza desde el frente con un arrastre; su posición es continua (0 a 100 %) para que el error de lámina a medio insertar (E12) sea un gesto real.
+
+## F19 · Corriente, resistencia y ley de Ohm
+
+- **F19-1.** El identificador es `f19` (la especificación lo llama F209), como en F04–F15. Montaje original sobre la mesada: la fuente a la izquierda, la bandeja de componentes delante, la protoboard al centro, el termopar a su derecha y detrás los dos multímetros y el patrón de 1 V.
+- **F19-2.** El circuito se resuelve por análisis nodal modificado con todas las resistencias reales (contactos, cables, puntas, derivaciones, voltímetro) y gmin = 1 nS: una punta al aire lee OL y una red flotante no da NaN. La fuente pasa sola de tensión constante a corriente constante al llegar a su límite: el amperímetro en paralelo se ve como CC y fusible fundido, no como un mensaje.
+- **F19-3.** Protoboard de 24 columnas con paso de 1,5 cm (unas seis veces el real de 2,54 mm) para que los agujeros se puedan apuntar con el ratón; los componentes tienen las patas a cuatro columnas (6 cm) y la ruta los inserta en c8–c12.
+- **F19-4.** Lámpara: R₂₀ = 3,1716 Ω para que a 6 V dé 0,15 A (40 Ω) con el filamento a 2600 °C y α = 0,0045 1/K; la radiación se calibra con ese punto. La capacidad térmica del filamento es 1·10⁻⁴ J/K: con 4·10⁻⁴ las lecturas a 1,5 y 2 V seguían en transitorio tras 3 s de espera.
+- **F19-5.** «Componente caliente» al tacto es por encima de 70 °C (no 60): el resistor de 100 Ω realista a 5 V llega a unos 58 °C y tiene que poder cambiarse; el cierre exige todo por debajo de 45 °C.
+- **F19-6.** La segunda curva va de 1,5 a 3,5 V (no desde 1 V): con el amperímetro no ideal del escenario S07, 1 V deja menos de 0,8 V sobre el resistor de 50 Ω y la lectura en 20 V sería «rango grueso» (E08). El escenario S07 multiplica las derivaciones por 5 (con ×20 la lámpara no salía del rango grueso).
+- **F19-7.** La ruta espera 90 s a 5 V antes de leer el termopar: con el escenario S08 (R_th ×2, τ ≈ 20 s) 40 s dejaban la lectura sin estabilizar.
+- **F19-8.** El modo curricular deja los resistores en su valor rotulado y sin α, los multímetros sin error de escala ni cero y sin ruido; las resistencias de las puntas, la derivación y los cables siguen (por eso el voltímetro lee unos mV menos que la fuente, que es el error E07).
+- **F19-9.** Encender la lámpara fría directamente a 6 V con el amperímetro en mA funde su fusible: el filamento frío (≈ 3 Ω) deja pasar la corriente de arranque hasta el límite de 0,5 A, por encima de los 0,4 A del fusible. No es un error del catálogo sino física del montaje; la ruta sube la lámpara desde 1,5 V. El filamento se dibuja con un halo cuyo brillo sigue su temperatura.
+
+## F20 · Circuitos de corriente directa: serie, paralelo y mixtos
+
+- **F20-1.** El identificador es `f20` (la especificación lo llama F210), como en F04–F15. Montaje original sobre la mesada: la protoboard en el centro con su pinza, la bandeja de componentes y la hoja del esquema a la izquierda, y detrás la fuente, el multímetro y los dos sensores de corriente.
+- **F20-2.** La disposición de cada circuito en la placa es propia (la especificación no la fija): serie con j1 P5→a5, Ra b5→b9, Rb c9→c13 y los sensores en d13→a17 y c17→c21; paralelo con el sensor 1 en la entrada y el sensor 2 en una rama y luego en la otra; red mixta según `MIXED_LAYOUT_F20` con el sensor 1 en la entrada (P12→a12) y el sensor 2 en la rama R7–R8 (i28→e28). La misma disposición usan la ruta ideal, la repetición, la demostración y el escenario S03.
+- **F20-3.** Los parámetros de los instrumentos (rangos, resoluciones, derivadores, fusible, corriente de prueba del óhmetro, desvío y escala de los sensores) y de los resistores (tolerancia, coeficiente térmico, resistencia térmica) son propuestas de simulación declaradas `hypothetical` o `pending` en `params.ts`.
+- **F20-4.** Los contactos son por agujero: cada pieza ocupa agujeros con nombre («c12», «P1») y sus cajas de colisión salen del mismo perfil que dibuja la escena; colocar una pieza que atraviesa a otra (también un puente en un agujero tapado por un cuerpo) se rechaza con `COLLISION`. Los puentes arquean más alto cuanto más largos, para pasar sobre los cortos que cruzan.
+- **F20-5.** Modo curricular: resistores nominales, contactos y puentes casi ideales, voltímetro de 1 GΩ, amperímetro sin carga, sensores sin desvío ni ruido; modo realista: todo lo anterior con sus valores declarados.
+- **F20-6.** Los cables de los instrumentos (puntas del multímetro, bornes de la fuente y puntas de los sensores, de 50 cm) son flexibles y no entran en la prueba de contactos; los puentes y los componentes sí.
+- **F20-7.** El voltímetro es el multímetro en V (no hay un voltímetro aparte); el amperímetro de referencia para calibrar los sensores es el multímetro en A, en serie con ellos al final de la cadena de la serie.
+- **F20-8.** Errores con interpretación propia: E24 (muestra vieja) se dispara al leer un sensor a 2 Hz con una configuración distinta de la de su última muestra; E25, al apoyar una punta en un agujero tapado por el cuerpo de otra pieza; E26, al conectar un sensor contra su flecha; E28, al empujar patas con la placa sin la pinza; E29, al leer una aguja de la fuente desde más de 5° de costado.
+- **F20-9.** La falla de la parte E se hace retirando R8 con la fuente apagada, no levantando una pata: una pata apoyada sin empujar es el error E14 y la ruta no debe cometerlo. Las lecturas tomadas así quedan marcadas como red `open78`, y usarlas como datos de la red completa es E44.
+- **F20-10.** Resolución de los sensores de 0,01 mA (la especificación no la fija): con 0,1 mA la corriente de la rama R7–R8 (≈ 1 mA) no alcanzaba para verificar la KCL.
+- **F20-11.** El sensor «en paralelo» (E03) exige que sus dos puntas caigan en los bornes de la fuente o en las patas de una carga, además de llevar la fuente al límite: un sensor en serie con el bombillo frío de S12 también puede llevarla al límite sin ser un error.
+- **F20-12.** La demostración ejecuta primero la ruta ideal en una copia del mundo y la repite deteniendo el mundo real en el instante de cada comando: así sigue la ruta exacta (las mismas esperas en tiempo del mundo) y los ids de las lecturas coinciden con los de la libreta.
+
+## F21 · Cartografía de campos magnéticos (Física III, sesión 01)
+
+- **F21-1.** El identificador es `f21` (la especificación lo llama F301 y propone `f301`), siguiendo la numeración corrida de Física I–II (F04–F20). Montaje original sobre la mesada, de izquierda a derecha: brújula y bandeja del imán, tablero con pórtico y sonda 1, teslámetro, inclinómetro, marco de la bobina con la sonda 2 en su riel, carrete, termómetro, amperímetro, inversor y fuente; el acero, lejos a la derecha.
+- **F21-2.** Los 40 errores tienen numeración propia E01…E40 (20 experimentales y 20 de instrumentación, como en F11–F20); cada uno lleva al lado el código de la especificación (`spec`) que cubre. Varios códigos de la especificación se reparten entre errores del mundo y de la libreta.
+- **F21-3.** El imán guardado en la bandeja lleva su armadura y no produce campo exterior; así el campo terrestre y la bobina se miden sin restar el imán, y guardarlo es parte del cierre seguro.
+- **F21-4.** El cero absoluto de una sonda se hace con la funda de mu-metal puesta (blindaje 0,2 %); sin funda el cero es relativo y se lleva el campo del lugar (E24 si el imán está cerca, E14 si la bobina está energizada). La funda puesta al medir es E28.
+- **F21-5.** El momento del imán es 0,8 A·m² (alnico de 4 cm): da ≈ 160 µT a 10 cm y ≈ 20 µT a 20 cm en el eje, dentro del rango de 200 µT para el mapa; S08 lo lleva a 2 A·m².
+- **F21-6.** La ruta mira la pantalla: si una lectura satura (`CLIPPED`), pasa al rango siguiente y hace su cero con la funda (`fitRange`). En S03 (un solo rango de 100 µT) las corrientes de la bobina se reducen a la mitad y el punto axial cercano se aleja de a 1 cm hasta que entre en escala.
+- **F21-7.** En S07 el acero empieza junto al borde izquierdo del tablero (no encima, donde atravesaba la cuadrícula); la ruta lo aleja antes de medir.
+- **F21-8.** El inversor pasa siempre por el centro (+ → 0 → − → 0 → +) y moverlo con corriente se rechaza (arco, E18), igual que soltar un cable.
+- **F21-9.** Apoyar o retirar la brújula deja la aguja oscilando (60 °/s), así leerla enseguida es E03 sin forzar el gesto.
+- **F21-10.** La demostración planifica la ruta sobre una copia del mundo y la reproduce deteniendo el mundo real en el instante de cada comando (`runtime.stopAt`), como F20: los ids y los tiempos coinciden con la ruta de las pruebas.
+- **F21-11.** Al cerrar, el teslámetro puede quedar encendido (no guarda energía); se exige la fuente apagada, el imán en la bandeja, la brújula en su lugar y el alambre a menos de 15 °C sobre la sala.
+- **F21-12.** La fórmula del eje de la espira cuadrada (`squareCoilAxial`) tenía el factor 4 en lugar de 2; la prueba de ciencia lo detectó comparando z = 0 con el centro.
+
+## F22 · Fuerza magnética sobre conductores
+
+- **F22-1.** El identificador es `f22` (la especificación lo llama F302). Montaje original: fuente y amperímetro a la izquierda, balanza con el imán y el soporte en el centro, teslámetro y termómetro a su derecha, y el electroimán con el goniómetro, su control y el sensor al fondo a la derecha.
+- **F22-2.** La balanza muestra la reacción sobre los imanes: Δm = +F/g con la convención de signos del montaje (la especificación escribe −F/g para la fuerza sobre el conductor). La libreta pide F con el signo de la fuerza sobre el conductor, y la rúbrica reconoce el signo cambiado como E20 y la fila invertida sin signo como E36.
+- **F22-3.** B del entrehierro: 0,0425 T por par con saturación de 1,5 % por par adicional (cinco pares ≈ 0,200 T, el valor de la especificación), ±3 % por semilla en el modo realista.
+- **F22-4.** Se agregaron placas de 6 y 8 cm, más largas que los polos de 5 cm: con ellas el largo efectivo deja de crecer (bordes de 0,3 cm), y usarlas en F contra L es E17.
+- **F22-5.** El roce con un polo depende de la alineación del soporte (holgura de 0,42 cm a cada lado; a 0,6 cm la placa apoya). S07 deja el soporte corrido 0,5 cm.
+- **F22-6.** El cable negro al borne − de la fuente es un cortocircuito real: la protección corta a los 0,3 s y bloquea el puesto hasta quitar el cable y reconocer (E09).
+- **F22-7.** La espira tiene 2,4 Ω: con más de ≈ 2,4 A la fuente pasa a CV (E08). Su corriente nominal es 1,5 A (E10); avisa a 60 °C, bloquea a 90 °C y el cierre exige menos de 35 °C.
+- **F22-8.** Teslámetro con rangos de 0,2 y 2 T; la ruta mide el entrehierro de la balanza en 2 T (0,2 T se satura justo en el valor nominal) y el electroimán en 2 T.
+- **F22-9.** El electroimán llega a 0,30 T con τ = 0,5 s; la ruta mide la varilla a 0,30 T y 2 A y la espira a 0,20 T y 0,5 A, como la especificación.
+- **F22-10.** La espira destrabada con corriente y campo gira hacia el equilibrio con su inercia y amortiguamiento (E11). La ruta apaga la salida antes de destrabar cada vez.
+- **F22-11.** La polaridad de la fuente solo se cambia con la salida apagada; el rango del amperímetro sí se puede cambiar con corriente, pero es E26.
+- **F22-12.** La evidencia de las etapas se fija después de cada comando (en la app, la repetición y las pruebas), porque al cerrar se quitan los cables y el montaje listo ya no se ve en el estado final.
+- **F22-13.** Escenarios: S03 reduce los rangos de la sonda (0,1 T) y del sensor (0,1 N); S04 estrecha la región uniforme a ±0,5 cm; S05 triplica los tiempos de estabilización; S08 debilita los imanes un 8 %; S10 deja el cable azul flojo y reduce a la mitad las pérdidas térmicas; S11 empieza con la placa montada y la salida encendida a 1,2 A; S12 da a la sonda una escala de 1,05.
+
 ## F23 · Inducción electromagnética: imán en movimiento y bobina
 
 - **F23-1.** La especificación la llama F303; el id de la plataforma es `f23` (Física III ocupa f21–f30), como F201 → f11 y F205 → f15.
