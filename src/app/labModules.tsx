@@ -43,6 +43,14 @@ import { loadF12Attempt } from './f12/persistence';
 import { loadF13Attempt } from './f13/persistence';
 import { loadF14Attempt } from './f14/persistence';
 import { loadF15Attempt } from './f15/persistence';
+import { loadF16Attempt } from './f16/persistence';
+import { loadF17Attempt } from './f17/persistence';
+import { loadF18Attempt } from './f18/persistence';
+import { loadF19Attempt } from './f19/persistence';
+import { loadF20Attempt } from './f20/persistence';
+import { loadF21Attempt } from './f21/persistence';
+import { loadF22Attempt } from './f22/persistence';
+import { loadF23Attempt } from './f23/persistence';
 import { loadF24Attempt } from './f24/persistence';
 
 /** Lo mínimo que la plataforma necesita del store de un laboratorio. */
@@ -99,5 +107,13 @@ export const LAB_MODULES: Record<LabId, LabModule> = {
   f13: { App: lazy(() => import('./f13/F13App')), store: () => import('./f13/store').then((m) => m.useF13), loadAttempt: loadF13Attempt },
   f14: { App: lazy(() => import('./f14/F14App')), store: () => import('./f14/store').then((m) => m.useF14), loadAttempt: loadF14Attempt },
   f15: { App: lazy(() => import('./f15/F15App')), store: () => import('./f15/store').then((m) => m.useF15), loadAttempt: loadF15Attempt },
+  f16: { App: lazy(() => import('./f16/F16App')), store: () => import('./f16/store').then((m) => m.useF16), loadAttempt: loadF16Attempt },
+  f17: { App: lazy(() => import('./f17/F17App')), store: () => import('./f17/store').then((m) => m.useF17), loadAttempt: loadF17Attempt },
+  f18: { App: lazy(() => import('./f18/F18App')), store: () => import('./f18/store').then((m) => m.useF18), loadAttempt: loadF18Attempt },
+  f19: { App: lazy(() => import('./f19/F19App')), store: () => import('./f19/store').then((m) => m.useF19), loadAttempt: loadF19Attempt },
+  f20: { App: lazy(() => import('./f20/F20App')), store: () => import('./f20/store').then((m) => m.useF20), loadAttempt: loadF20Attempt },
+  f21: { App: lazy(() => import('./f21/F21App')), store: () => import('./f21/store').then((m) => m.useF21), loadAttempt: loadF21Attempt },
+  f22: { App: lazy(() => import('./f22/F22App')), store: () => import('./f22/store').then((m) => m.useF22), loadAttempt: loadF22Attempt },
+  f23: { App: lazy(() => import('./f23/F23App')), store: () => import('./f23/store').then((m) => m.useF23), loadAttempt: loadF23Attempt },
   f24: { App: lazy(() => import('./f24/F24App')), store: () => import('./f24/store').then((m) => m.useF24), loadAttempt: loadF24Attempt },
 };

@@ -156,6 +156,38 @@ vi.mock('../../simulation/f15-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f15-world/world')>();
   return { ...m, dispatchF15: wrap(m.dispatchF15) };
 });
+vi.mock('../../simulation/f16-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f16-world/world')>();
+  return { ...m, dispatchF16: wrap(m.dispatchF16) };
+});
+vi.mock('../../simulation/f17-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f17-world/world')>();
+  return { ...m, dispatchF17: wrap(m.dispatchF17) };
+});
+vi.mock('../../simulation/f18-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f18-world/world')>();
+  return { ...m, dispatchF18: wrap(m.dispatchF18) };
+});
+vi.mock('../../simulation/f19-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f19-world/world')>();
+  return { ...m, dispatchF19: wrap(m.dispatchF19) };
+});
+vi.mock('../../simulation/f20-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f20-world/world')>();
+  return { ...m, dispatchF20: wrap(m.dispatchF20) };
+});
+vi.mock('../../simulation/f21-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f21-world/world')>();
+  return { ...m, dispatchF21: wrap(m.dispatchF21) };
+});
+vi.mock('../../simulation/f22-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f22-world/world')>();
+  return { ...m, dispatchF22: wrap(m.dispatchF22) };
+});
+vi.mock('../../simulation/f23-world/world', async (orig) => {
+  const m = await orig<typeof import('../../simulation/f23-world/world')>();
+  return { ...m, dispatchF23: wrap(m.dispatchF23) };
+});
 vi.mock('../../simulation/f24-world/world', async (orig) => {
   const m = await orig<typeof import('../../simulation/f24-world/world')>();
   return { ...m, dispatchF24: wrap(m.dispatchF24) };
@@ -1252,6 +1284,158 @@ describe('repetición determinista — Física F15', () => {
         return out.w;
       }, sanitizeOnResumeF15);
       const { graded } = await verify('f15', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F16', () => {
+  for (const seed of [20261122, 116]) {
+    it(`F16 semilla ${seed}: sondas calibradas, C_cal, mezclas con Al y Cu, conducción en dos barras y reanudación`, async () => {
+      const hf = await import('../helpersF16');
+      const { sanitizeOnResumeF16 } = await import('../../practices/practice-f16/resume');
+      const { newPracticeF16World } = await import('../../practices/practice-f16');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f16', opts, () => newPracticeF16World(opts), (w, resume) => {
+        const out = hf.idealRouteF16(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF16(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF16);
+      const { graded } = await verify('f16', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F17', () => {
+  for (const seed of [20261123, 117]) {
+    it(`F17 semilla ${seed}: sensor calibrado, serie de Coulomb, superposición, mapa del papel y reanudación`, async () => {
+      const hf = await import('../helpersF17');
+      const { sanitizeOnResumeF17 } = await import('../../practices/practice-f17/resume');
+      const { newPracticeF17World } = await import('../../practices/practice-f17');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f17', opts, () => newPracticeF17World(opts), (w, resume) => {
+        const out = hf.idealRouteF17(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF17(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF17);
+      const { graded } = await verify('f17', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F18', () => {
+  for (const seed of [20261124, 118]) {
+    it(`F18 semilla ${seed}: componentes, carga, dos descargas, onda cuadrada, placas con aire y lámina a V fija y Q fija, y reanudación`, async () => {
+      const hf = await import('../helpersF18');
+      const { sanitizeOnResumeF18 } = await import('../../practices/practice-f18/resume');
+      const { newPracticeF18World } = await import('../../practices/practice-f18');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f18', opts, () => newPracticeF18World(opts), (w, resume) => {
+        const out = hf.idealRouteF18(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF18(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF18);
+      const { graded } = await verify('f18', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F19', () => {
+  for (const seed of [20261125, 119]) {
+    it(`F19 semilla ${seed}: multímetros calibrados, continuidad y R de cada componente, curvas de dos resistores, lámpara y reanudación`, async () => {
+      const hf = await import('../helpersF19');
+      const { sanitizeOnResumeF19 } = await import('../../practices/practice-f19/resume');
+      const { newPracticeF19World } = await import('../../practices/practice-f19');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f19', opts, () => newPracticeF19World(opts), (w, resume) => {
+        const out = hf.idealRouteF19(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF19(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF19);
+      const { graded } = await verify('f19', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F20', () => {
+  for (const seed of [20261126, 120]) {
+    it(`F20 semilla ${seed}: mapa de la placa, serie y paralelo con sensores calibrados, red mixta a 10 V, rama abierta y reanudación`, async () => {
+      const hf = await import('../helpersF20');
+      const { sanitizeOnResumeF20 } = await import('../../practices/practice-f20/resume');
+      const { newPracticeF20World } = await import('../../practices/practice-f20');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f20', opts, () => newPracticeF20World(opts), (w, resume) => {
+        const out = hf.idealRouteF20(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF20(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF20);
+      const { graded } = await verify('f20', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F21', () => {
+  for (const seed of [20261127, 121]) {
+    it(`F21 semilla ${seed}: campo terrestre, mapa del imán, superposición, bobina contra I y N, y reanudación`, async () => {
+      const hf = await import('../helpersF21');
+      const { sanitizeOnResumeF21 } = await import('../../practices/practice-f21/resume');
+      const { newPracticeF21World } = await import('../../practices/practice-f21');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f21', opts, () => newPracticeF21World(opts), (w, resume) => {
+        const out = hf.idealRouteF21(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF21(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF21);
+      const { graded } = await verify('f21', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F22', () => {
+  for (const seed of [20261128, 122]) {
+    it(`F22 semilla ${seed}: circuito, ceros y tara, F contra I, L y B en la balanza, varilla y espira en el electroimán y reanudación`, async () => {
+      const hf = await import('../helpersF22');
+      const { sanitizeOnResumeF22 } = await import('../../practices/practice-f22/resume');
+      const { newPracticeF22World } = await import('../../practices/practice-f22');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f22', opts, () => newPracticeF22World(opts), (w, resume) => {
+        const out = hf.idealRouteF22(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF22(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF22);
+      const { graded } = await verify('f22', r, nb);
+      expect(graded.evaluation.total).toBeGreaterThan(0.85);
+    }, 300000);
+  }
+});
+
+describe('repetición determinista — Física F23', () => {
+  for (const seed of [20261129, 123]) {
+    it(`F23 semilla ${seed}: orientación, circuito y resistencias, tres pasadas, doble rapidez, imán invertido, bobina de 400 vueltas, Lenz con carga y reanudación`, async () => {
+      const hf = await import('../helpersF23');
+      const { sanitizeOnResumeF23 } = await import('../../practices/practice-f23/resume');
+      const { newPracticeF23World } = await import('../../practices/practice-f23');
+      const opts = { mode: 'PRACTICE' as const, seed, scenarios: [] };
+      let nb: unknown = null;
+      const r = record('f23', opts, () => newPracticeF23World(opts), (w, resume) => {
+        const out = hf.idealRouteF23(seed, [], undefined, w, resume);
+        nb = hf.fillNotebookF23(out.w, out.ids);
+        return out.w;
+      }, sanitizeOnResumeF23);
+      const { graded } = await verify('f23', r, nb);
       expect(graded.evaluation.total).toBeGreaterThan(0.85);
     }, 300000);
   }
