@@ -552,6 +552,16 @@
           "v, c y la frecuencia de las pulsaciones se contrastan con TUS llegadas, TUS modos y TUS máximos de la envolvente, no con una tabla ideal.",
           "Las etapas avanzan solo con evidencia: lecturas con disparo, sensores calibrados con el bloque patrón, el aire estable y el puesto cerrado con todo en reposo."
         ]
+      },
+      "f23": {
+        "title": "Inducción electromagnética: imán en movimiento y bobina",
+        "subtitle": "Lleva un imán de neodimio en un carro a través de una bobina de 200 o 400 vueltas, registra la fem y la posición, compara rapidez, polaridad y número de vueltas, y cierra el circuito con una carga para ver cómo la ley de Lenz frena el carro.",
+        "duration": "60–95 min",
+        "points": [
+          "La fem sale del flujo real del imán (una cadena de dipolos) a través del devanado: un cero olvidado, un rango chico o un muestreo lento cambian lo que mides.",
+          "k, el flujo enlazado y los cocientes se contrastan con TUS picos, TUS áreas y TUS rapideces, no con una tabla ideal.",
+          "Con el circuito cerrado el carro frena de verdad: la energía eléctrica que calculas con ∫V² dt debe cuadrar con la energía cinética que perdió."
+        ]
       }
     },
     "tagsLabel": "Características del laboratorio",
