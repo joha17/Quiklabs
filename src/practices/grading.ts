@@ -246,6 +246,14 @@ import type { F13Notebook } from './practice-f13/notebook';
 import type { F13World } from '../simulation/f13-world/types';
 import { dispatchF13, stepF13World } from '../simulation/f13-world/world';
 import { conservedTotalsF13 } from '../simulation/f13-world/conservation';
+import { newPracticeF14World, type PracticeF14Options } from './practice-f14';
+import { f14StageEvidence } from './practice-f14/evidence';
+import { evaluateF14 } from './practice-f14/rubric';
+import { sanitizeOnResumeF14 } from './practice-f14/resume';
+import type { F14Notebook } from './practice-f14/notebook';
+import type { F14World } from '../simulation/f14-world/types';
+import { dispatchF14, stepF14World } from '../simulation/f14-world/world';
+import { conservedTotalsF14 } from '../simulation/f14-world/conservation';
 import type { PlantWorld } from '../simulation/plant-world/types';
 import { conservedPlant, dispatchPlant, stepPlantWorld } from '../simulation/plant-world/world';
 import type { PhotoWorld } from '../simulation/photo-world/types';
@@ -684,6 +692,18 @@ export const ADAPTERS: Record<GradedLab, Adapter> = {
     fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F13World).scenarios, initialTotals: (w as F13World).initialTotals }),
     conserved: (w) => conservedTotalsF13(w as F13World),
     mode: (o) => opt<PracticeF13Options>(o).mode,
+  },
+  f14: {
+    create: (o) => newPracticeF14World(opt<PracticeF14Options>(o)),
+    dispatch: (w, c) => void dispatchF14(w as F14World, c as never),
+    step: (w) => stepF14World(w as F14World),
+    sanitize: (w) => sanitizeOnResumeF14(w as F14World),
+    latch: (w, nb) => void f14StageEvidence(w as F14World, nb as F14Notebook),
+    evaluate: (w, s) => evaluateF14(w as F14World, s.notebook as F14Notebook),
+    // Lo inmutable del intento: semilla, parámetros (resorte, carro, émbolo, motor, sensores) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F14World).scenarios, initialTotals: (w as F14World).initialTotals }),
+    conserved: (w) => conservedTotalsF14(w as F14World),
+    mode: (o) => opt<PracticeF14Options>(o).mode,
   },
 };
 
