@@ -26,7 +26,7 @@ const G = GEOF22;
 
 export const F22_STATIONS: F22Station[] = [
   { id: 'A', target: [52, 40, 8], dist: 105, elevation: 0.55 },
-  { id: 'B', target: [126, 30, 12], dist: 62, elevation: 0.32, azimuth: 0.25 },
+  { id: 'B', target: [128, 30, 14], dist: 88, elevation: 0.42, azimuth: 0.3 },
   { id: 'C', target: [300, 32, 14], dist: 85, elevation: 0.5 },
   { id: 'D', target: [300, 34, 14], dist: 70, elevation: 0.95 },
   { id: 'E', target: [280, 46, 8], dist: 230, elevation: 0.42 },

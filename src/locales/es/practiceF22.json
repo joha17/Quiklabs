@@ -98,7 +98,21 @@
       "res": "resolución {{res}}",
       "note": "El visor muestra lo que registraste, con la técnica que usaste: no corrige la lectura.",
       "target": {
-        "plate": "largo del conductor"
+        "holder": "placa",
+        "stage": "goniómetro",
+        "none": "sin carga",
+        "gap": "entrehierro",
+        "em": "electroimán",
+        "rest": "en reposo",
+        "p1": "placa de 1 cm",
+        "p2": "placa de 2 cm",
+        "p3": "placa de 3 cm",
+        "p4": "placa de 4 cm",
+        "p6": "placa de 6 cm",
+        "p8": "placa de 8 cm",
+        "rod": "varilla",
+        "loop": "espira",
+        "plate": "placa"
       },
       "of": {
         "source01": "Fuente de corriente",
@@ -262,9 +276,9 @@
       "srcMinus": "borne − de la fuente"
     },
     "probeAt": {
-      "rest": "su soporte",
-      "gap": "el entrehierro de la balanza",
-      "em": "el electroimán"
+      "rest": "a su soporte",
+      "gap": "al entrehierro de la balanza",
+      "em": "al electroimán"
     },
     "term": {
       "red": "Cable rojo",
@@ -280,9 +294,9 @@
       "p4": "placa de 4 cm",
       "p6": "placa de 6 cm",
       "p8": "placa de 8 cm",
-      "rest": "sonda en su soporte",
-      "gap": "sonda en el entrehierro",
-      "em": "sonda en el electroimán",
+      "rest": "en su soporte",
+      "gap": "en el entrehierro",
+      "em": "en el electroimán",
       "rod": "varilla",
       "loop": "espira",
       "lead": "los cables",
@@ -413,7 +427,7 @@
       "PLATE_RUBS_POLE": "La placa roza un polo: alinea el soporte.",
       "PROBE_CONNECTED": "Sonda conectada.",
       "PROBE_DISCONNECTED": "Sonda desconectada.",
-      "PROBE_PLACED": "Sonda en {{at}}.",
+      "PROBE_PLACED": "Sonda {{at}}.",
       "PROBE_FLIPPED_BY_HAND": "Sonda dada vuelta.",
       "PROBE_ZEROED": "Teslámetro en cero.",
       "PROBE_RANGE": "Teslámetro en el rango de {{t}} T.",
@@ -538,7 +552,7 @@
       "readRuler": "Leer la regla",
       "plug": "Conectar",
       "unplug": "Desconectar",
-      "placeProbe": "Sonda a {{at}}",
+      "placeProbe": "Sonda {{at}}",
       "flipProbe": "Dar vuelta la sonda",
       "zeroProbe": "Cero del teslámetro",
       "probeRange": "Rango {{t}} T",

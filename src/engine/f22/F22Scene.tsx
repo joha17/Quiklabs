@@ -69,11 +69,11 @@ function Objects() {
 }
 
 const TAG_Z: Record<string, number> = {
-  source: 20, ammeter: 13, leads: 5, balance: 9, magnets: 7, stand: 37, plate: 7, rack: 13, magbox: 6, ruler: 4, teslameter: 12, probe: 6, thermometer: 8,
+  source: 20, ammeter: 13, leads: 5, balance: 10, magnets: 5, stand: 37, plate: 7, rack: 13, magbox: 6, ruler: 4, teslameter: 12, probe: 6, thermometer: 8,
   electromagnet: 36, fieldctl: 16, goniometer: 4, fsensor: 14, rod: 5, loop: 14, mountrack: 7,
 };
 /** Corrimiento del nombre (cm en x, y) para que las piezas del centro de la balanza no se apilen. */
-const TAG_DXY: Record<string, [number, number]> = { magnets: [-10, -10], plate: [8, -6], ruler: [0, -2], goniometer: [-12, -10], fsensor: [0, 0] };
+const TAG_DXY: Record<string, [number, number]> = { balance: [0, -11], magnets: [-10, -3], plate: [8, -6], ruler: [0, -2], goniometer: [-12, -10], fsensor: [0, 0] };
 const HIDE_TAGS = new Set(['leads']);
 /** Aparatos montados (no están «sobre la mesada») cuyo nombre igual se muestra. */
 const MOUNTED_TAGS = new Set<string>(['magnets', 'goniometer']);
