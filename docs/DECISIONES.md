@@ -644,6 +644,22 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **F21-11.** Al cerrar, el teslámetro puede quedar encendido (no guarda energía); se exige la fuente apagada, el imán en la bandeja, la brújula en su lugar y el alambre a menos de 15 °C sobre la sala.
 - **F21-12.** La fórmula del eje de la espira cuadrada (`squareCoilAxial`) tenía el factor 4 en lugar de 2; la prueba de ciencia lo detectó comparando z = 0 con el centro.
 
+## F22 · Fuerza magnética sobre conductores
+
+- **F22-1.** El identificador es `f22` (la especificación lo llama F302). Montaje original: fuente y amperímetro a la izquierda, balanza con el imán y el soporte en el centro, teslámetro y termómetro a su derecha, y el electroimán con el goniómetro, su control y el sensor al fondo a la derecha.
+- **F22-2.** La balanza muestra la reacción sobre los imanes: Δm = +F/g con la convención de signos del montaje (la especificación escribe −F/g para la fuerza sobre el conductor). La libreta pide F con el signo de la fuerza sobre el conductor, y la rúbrica reconoce el signo cambiado como E20 y la fila invertida sin signo como E36.
+- **F22-3.** B del entrehierro: 0,0425 T por par con saturación de 1,5 % por par adicional (cinco pares ≈ 0,200 T, el valor de la especificación), ±3 % por semilla en el modo realista.
+- **F22-4.** Se agregaron placas de 6 y 8 cm, más largas que los polos de 5 cm: con ellas el largo efectivo deja de crecer (bordes de 0,3 cm), y usarlas en F contra L es E17.
+- **F22-5.** El roce con un polo depende de la alineación del soporte (holgura de 0,42 cm a cada lado; a 0,6 cm la placa apoya). S07 deja el soporte corrido 0,5 cm.
+- **F22-6.** El cable negro al borne − de la fuente es un cortocircuito real: la protección corta a los 0,3 s y bloquea el puesto hasta quitar el cable y reconocer (E09).
+- **F22-7.** La espira tiene 2,4 Ω: con más de ≈ 2,4 A la fuente pasa a CV (E08). Su corriente nominal es 1,5 A (E10); avisa a 60 °C, bloquea a 90 °C y el cierre exige menos de 35 °C.
+- **F22-8.** Teslámetro con rangos de 0,2 y 2 T; la ruta mide el entrehierro de la balanza en 2 T (0,2 T se satura justo en el valor nominal) y el electroimán en 2 T.
+- **F22-9.** El electroimán llega a 0,30 T con τ = 0,5 s; la ruta mide la varilla a 0,30 T y 2 A y la espira a 0,20 T y 0,5 A, como la especificación.
+- **F22-10.** La espira destrabada con corriente y campo gira hacia el equilibrio con su inercia y amortiguamiento (E11). La ruta apaga la salida antes de destrabar cada vez.
+- **F22-11.** La polaridad de la fuente solo se cambia con la salida apagada; el rango del amperímetro sí se puede cambiar con corriente, pero es E26.
+- **F22-12.** La evidencia de las etapas se fija después de cada comando (en la app, la repetición y las pruebas), porque al cerrar se quitan los cables y el montaje listo ya no se ve en el estado final.
+- **F22-13.** Escenarios: S03 reduce los rangos de la sonda (0,1 T) y del sensor (0,1 N); S04 estrecha la región uniforme a ±0,5 cm; S05 triplica los tiempos de estabilización; S08 debilita los imanes un 8 %; S10 deja el cable azul flojo y reduce a la mitad las pérdidas térmicas; S11 empieza con la placa montada y la salida encendida a 1,2 A; S12 da a la sonda una escala de 1,05.
+
 ## Agente al azar en todas las prácticas
 
 `replay.test.ts` parte de la cinta real de cada práctica, la desordena y altera, y exige que la sesión no reviente, no deje NaN, no levante sospechas falsas y se repita idéntica. Una cinta con basura debe terminar en un resultado, nunca en un cuelgue. `FUZZ_SESSIONS` sube el número de sesiones. Lo que encontró:

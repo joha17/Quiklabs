@@ -316,6 +316,10 @@ Vigésima práctica de Física: protoboard de 840 agujeros con pinza, bandeja de
 
 Primera práctica de Física III: brújula, inclinómetro con selector de sitio, imán de barra con su bandeja y armadura, tablero cuadriculado con pórtico y sonda Hall, bloque de acero, teslámetro de dos canales con funda de mu-metal, y una bobina cuadrada que el estudiante enrolla lado por lado con fuente CC/CV, inversor, amperímetro y termómetro en el alambre. Campo terrestre por tres componentes, mapa y eje del imán, superposición con la brújula y B contra I y N en el centro de la bobina, con datos propios. 40 errores `F21-Exx`, 12 escenarios y demostración automática (`#f21`). Detalle en [docs/F21.md](docs/F21.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Física F22 — Fuerza magnética sobre conductores
+
+Vigésima segunda práctica de Física: fuente de corriente con amperímetro y cables de seguridad, balanza con un portaimanes de pares de imanes, soporte con brazo y portaplacas, seis placas con conductores de 1 a 8 cm, regla, teslámetro con sonda Hall, electroimán con goniómetro, varilla y espira sobre un sensor de fuerza y torque. F contra I, L y B en la balanza, B del entrehierro por dos caminos, fuerza sobre la varilla y torque sobre la espira según el ángulo, con datos propios. 40 errores `F22-Exx`, 12 escenarios y demostración automática (`#f22`). Detalle en [docs/F22.md](docs/F22.md); se habilita desde el registro de laboratorios, sin migración.
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).

@@ -310,6 +310,14 @@ import type { F21Notebook } from './practice-f21/notebook';
 import type { F21World } from '../simulation/f21-world/types';
 import { dispatchF21, stepF21World } from '../simulation/f21-world/world';
 import { conservedTotalsF21 } from '../simulation/f21-world/conservation';
+import { newPracticeF22World, type PracticeF22Options } from './practice-f22';
+import { f22StageEvidence } from './practice-f22/evidence';
+import { evaluateF22 } from './practice-f22/rubric';
+import { sanitizeOnResumeF22 } from './practice-f22/resume';
+import type { F22Notebook } from './practice-f22/notebook';
+import type { F22World } from '../simulation/f22-world/types';
+import { dispatchF22, stepF22World } from '../simulation/f22-world/world';
+import { conservedTotalsF22 } from '../simulation/f22-world/conservation';
 import type { PlantWorld } from '../simulation/plant-world/types';
 import { conservedPlant, dispatchPlant, stepPlantWorld } from '../simulation/plant-world/world';
 import type { PhotoWorld } from '../simulation/photo-world/types';
@@ -843,6 +851,18 @@ export const ADAPTERS: Record<GradedLab, Adapter> = {
     fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F21World).scenarios, initialTotals: (w as F21World).initialTotals }),
     conserved: (w) => conservedTotalsF21(w as F21World),
     mode: (o) => opt<PracticeF21Options>(o).mode,
+  },
+  f22: {
+    create: (o) => newPracticeF22World(opt<PracticeF22Options>(o)),
+    dispatch: (w, c) => void dispatchF22(w as F22World, c as never),
+    step: (w) => stepF22World(w as F22World),
+    sanitize: (w) => sanitizeOnResumeF22(w as F22World),
+    latch: (w, nb) => void f22StageEvidence(w as F22World, nb as F22Notebook),
+    evaluate: (w, s) => evaluateF22(w as F22World, s.notebook as F22Notebook),
+    // Lo inmutable del intento: semilla, parámetros (imán, balanza, fuente, sondas, espira) y escenarios.
+    fixed: (w) => ({ seed: w.seed, params: w.params, scenarios: (w as F22World).scenarios, initialTotals: (w as F22World).initialTotals }),
+    conserved: (w) => conservedTotalsF22(w as F22World),
+    mode: (o) => opt<PracticeF22Options>(o).mode,
   },
 };
 
