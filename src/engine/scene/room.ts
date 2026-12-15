@@ -261,8 +261,8 @@ export function createRoom(q: QualityLevel, variant: 'p01' | 'p2' | 'p3' | 'p4' 
     poster(posterTexture('CUERDA', ['Tensión máx. 50 N', 'y poste trabado'], '#d0021b', 'goggles'), 186, 60);
     poster(posterTexture('SONIDO', ['Clic y diapasones', 'a volumen bajo'], '#1565c0', 'eye'), 186, 92);
   } else if (variant === 'f25') {
-    poster(posterTexture('ELECTRICIDAD', ['Descargar antes', 'de tocar o desarmar'], '#f2a900', 'goggles'), 186, 60);
-    poster(posterTexture('CAPACITORES', ['Electrolítico:', 'respetar polaridad'], '#d0021b', 'eye'), 186, 92);
+    poster(posterTexture('BOBINAS', ['Diodo de supresión', 'antes de abrir el lazo'], '#f2a900', 'goggles'), 186, 60);
+    poster(posterTexture('ELECTRICIDAD', ['Corriente en cero', 'antes de desarmar'], '#d0021b', 'eye'), 186, 92);
   } else if (variant === 'f14') {
     poster(posterTexture('OSCILADOR', ['Topes montados', 'antes de soltar'], '#d0021b', 'goggles'), 186, 60);
     poster(posterTexture('MOTOR', ['Cubierta cerrada', 'y menos de 4 Hz'], '#1565c0', 'eye'), 186, 92);

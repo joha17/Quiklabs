@@ -13,8 +13,8 @@ const MODES: F25Mode[] = ['PRACTICE', 'GUIDED', 'EVALUATION', 'DEBUG'];
 /** Perfiles de actividad : no sustituyen el modo; fijan qué escenarios docentes empiezan activos. */
 const PROFILES: Record<'BASICS' | 'TECHNIQUE' | 'DIAGNOSIS', F25Scenario[]> = {
   BASICS: [],
-  TECHNIQUE: [SF25.POLARITY, SF25.LEAK, SF25.FIXED_V],
-  DIAGNOSIS: [SF25.SHORT_R, SF25.HIGH_C, SF25.FIXED_Q, SF25.AIR],
+  TECHNIQUE: [SF25.ZERO, SF25.REVERSED, SF25.MISPLACED, SF25.UNCERT],
+  DIAGNOSIS: [SF25.RANGE, SF25.LAG, SF25.HIGH_L, SF25.LOSSY],
 };
 
 export function IntroScreenF25({ onBack }: { onBack: () => void }) {

@@ -1258,8 +1258,8 @@ describe('repetición determinista — Física F15', () => {
 });
 
 describe('repetición determinista — Física F25', () => {
-  for (const seed of [20261124, 118]) {
-    it(`F25 semilla ${seed}: componentes, carga, dos descargas, onda cuadrada, placas con aire y lámina a V fija y Q fija, y reanudación`, async () => {
+  for (const seed of [20261201, 125]) {
+    it(`F25 semilla ${seed}: sonda con cero, bobina y resistores medidos, tres ascensos, régimen, extinciones con 5 Ω y 10 Ω, y reanudación`, async () => {
       const hf = await import('../helpersF25');
       const { sanitizeOnResumeF25 } = await import('../../practices/practice-f25/resume');
       const { newPracticeF25World } = await import('../../practices/practice-f25');

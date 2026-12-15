@@ -1,5 +1,5 @@
 /**
- * Persistencia local del intento de F25: mundo (circuito, osciloscopio, registros, placas, lecturas), libreta,
+ * Persistencia local del intento de F25: mundo (circuito RL, osciloscopio, registros, lecturas), libreta,
  * semilla, escenarios y registro de acciones encadenado. Clave propia por usuario (plataforma).
  */
 import type { F25World } from '../../simulation/f25-world/types';
@@ -39,7 +39,7 @@ export function loadF25Attempt(): SavedF25Attempt | null {
     const raw = localStorage.getItem(scopedKey(F25_SAVE_KEY));
     if (!raw) return null;
     const a = JSON.parse(raw) as SavedF25Attempt;
-    if (a.version !== 1 || !a.world?.plates || !a.world?.scope || !a.notebook?.plateRows) return null;
+    if (a.version !== 1 || !a.world?.coils || !a.world?.scope || !a.notebook?.riseRows) return null;
     return a;
   } catch {
     return null;

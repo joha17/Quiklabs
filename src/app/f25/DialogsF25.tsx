@@ -8,7 +8,7 @@ import type { QualitySetting } from '../../engine/quality';
 import { CoatIcon, GogglesIcon, HairIcon, ShoesIcon } from '../accessibility/PpeIcons';
 import { f25StageEvidence } from '../../practices/practice-f25/evidence';
 import type { F25World } from '../../simulation/f25-world/types';
-import { recordingF25 } from '../../simulation/f25-world/world';
+import { coilI, recordingF25 } from '../../simulation/f25-world/world';
 
 const PPE_ITEMS = [
   { key: 'coat', Icon: CoatIcon },
@@ -22,7 +22,7 @@ type PpeKey = (typeof PPE_ITEMS)[number]['key'];
 export function f25SubmissionBlockers(w: F25World): string[] {
   const out: string[] = [];
   if (recordingF25(w) || w.scope.armed) out.push('RUNNING');
-  if (w.supply.on || w.plates.battery) out.push('POWERED');
+  if (w.supply.on || Math.abs(coilI(w)) > 0.01) out.push('POWERED');
   if (w.safety.block) out.push('BLOCK');
   return out;
 }

@@ -27,12 +27,12 @@ export const riseVL = (V: number, t: number, tau: number) => (finite(V, t, tau) 
 /** Energía magnética ½Li² (J). */
 export const energyL = (L: number, i: number) => (finite(L, i) && L >= 0 ? 0.5 * L * i * i : NaN);
 
-/** Energía de una bobina de flujo lineal por tramos con corriente i (J). */
+/** Energía W = ∫ i dλ de una bobina de flujo lineal por tramos con corriente i (J). */
 export function energySat(L0: number, iSat: number, Ls: number, i: number): number {
   if (!finite(L0, Ls, i)) return NaN;
   const a = Math.abs(i);
   if (!(a > iSat)) return 0.5 * L0 * i * i;
-  return 0.5 * L0 * iSat * iSat + L0 * iSat * (a - iSat) + 0.5 * Ls * (a - iSat) * (a - iSat);
+  return 0.5 * L0 * iSat * iSat + 0.5 * Ls * (a * a - iSat * iSat);
 }
 
 /** τ desde el instante en que el ascenso llega a la fracción `frac` de la corriente final: t / (−ln(1 − frac)). */

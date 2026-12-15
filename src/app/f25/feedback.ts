@@ -15,40 +15,29 @@ interface Sink {
   settings: { captions: boolean };
 }
 
-/** Evento del dominio → error de técnica cuyo texto explica la causa y la recuperación. */
-export const EVENT_ERR: Record<string, string> = {
-  BRIDGED_CAP: 'E01', CURRENT_LIMIT: 'E02', VOLTMETER_SERIES: 'E03', AMMETER_PARALLEL: 'E04', TOUCH_BLOCKED: 'E05', CAP_DAMAGED: 'E06', R_SWAPPED_LIVE: 'E07',
-  METER_TRANSIENT: 'E08', SLAB_PARTIAL: 'E12', GAP_STOP: 'E13', OUTER_FACES: 'E14', RESIDUAL_CHARGE: 'E15', EDGE_EFFECT: 'E17', OHM_POWERED: 'E18',
-  KEY_WHILE_CHARGING: 'E19', NOT_ZEROED: 'E21', SCOPE_CLIPPED: 'E22', NO_SIGNAL: 'E23', LOW_RATE: 'E24', FEELER_LEFT: 'E25', PLATES_TILTED: 'E26',
-  ELEC_UNCALIBRATED: 'E27', CARRIAGE_DRIFT: 'E28', VERNIER_PARALLAX: 'E29', READ_BEFORE_STABLE: 'E30', CONFIG_DURING_RUN: 'E32', RUN_DAMAGED: 'E39',
-  UNSAFE_DISMANTLE: 'E40', BAD_WINDOW: 'E41', NOT_CAPACITOR: 'E42', GROUND_LOOP: 'E43',
-};
-
-/** Errores de técnica que en evaluación no se explican en vivo (quedan para el informe); la seguridad siempre se muestra. */
-const SAFETY_ERRS = new Set(['E04', 'E05', 'E06', 'E40', 'E43']);
+/** Errores de técnica que en evaluación sí se explican en vivo: los de seguridad. */
+const SAFETY_ERRS = new Set(['E18', 'E19', 'E22', 'E28', 'E31', 'E33', 'E34']);
 
 /** Eventos informativos que sí se muestran (los demás INFO son silenciosos). */
 export const SHOW_INFO = new Set([
-  'WORK_STARTED', 'INSPECT_SUPPLY', 'INSPECT_SCOPE', 'INSPECT_BOARD', 'INSPECT_SWITCH', 'INSPECT_RESISTOR', 'INSPECT_JUMPER', 'INSPECT_CAPACITOR', 'INSPECT_MULTIMETER',
-  'INSPECT_PROBES', 'INSPECT_SCOPEPROBE', 'INSPECT_GROUNDCLIP', 'INSPECT_PLATES', 'INSPECT_SLAB', 'INSPECT_BATTERY', 'INSPECT_ELECTROMETER', 'INSPECT_REFCAP', 'INSPECT_FEELER',
-  'PART_PLACED', 'PART_REMOVED', 'CAP_REVERSED', 'CAP_FORWARD', 'PART_REPLACED', 'SUPPLY_ON', 'SUPPLY_OFF', 'MODE_DC', 'MODE_SQUARE', 'SWITCH_CHARGE', 'SWITCH_DISCHARGE',
-  'SWITCH_OPEN', 'KEY_DOWN', 'KEY_UP', 'FUSE_REPLACED', 'SCOPE_ARMED', 'SCOPE_RUNNING', 'SCOPE_TRIGGERED', 'SCOPE_STOPPED', 'CARRIAGE_LOCKED', 'CARRIAGE_FREE', 'BATTERY_ON',
-  'BATTERY_OFF', 'VERNIER_ZEROED', 'ELEC_ZEROED', 'ELEC_CALIBRATED', 'PLATES_GROUNDED', 'METER_READ', 'CURSOR_READ', 'CROSSING_READ', 'GAP_READ', 'CHARGE_READ',
-  'POTENTIAL_READ', 'BLOCK_CLEARED', 'STATION_CLOSED',
+  'WORK_STARTED', 'INSPECT_SUPPLY', 'INSPECT_SCOPE', 'INSPECT_BOARD', 'INSPECT_SWITCH', 'INSPECT_RESISTOR', 'INSPECT_JUMPER', 'INSPECT_INDUCTOR', 'INSPECT_DIODE',
+  'INSPECT_SENSOR', 'INSPECT_MULTIMETER', 'INSPECT_PROBES', 'INSPECT_DIFFPROBE', 'INSPECT_CURRENTLEAD', 'PART_PLACED', 'PART_REMOVED', 'DIODE_FORWARD', 'SUPPLY_ON',
+  'SUPPLY_OFF', 'MODE_DC', 'MODE_SQUARE', 'SWITCH_CHARGE', 'SWITCH_DISCHARGE', 'SWITCH_OPEN', 'FUSE_REPLACED', 'SCOPE_ON', 'SCOPE_OFF', 'SCOPE_ARMED', 'SCOPE_RUNNING',
+  'SCOPE_TRIGGERED', 'SCOPE_STOPPED', 'PROBE_ZEROED', 'PROBE_CALIBRATED', 'TOUCH_SAFE', 'METER_READ', 'CURSOR_READ', 'CROSSING_READ', 'BLOCK_CLEARED', 'STATION_CLOSED',
 ]);
 
 /** Lecturas: en evaluación no se repite el valor en un aviso (solo queda en la lista de lecturas). */
-const READ_EVENTS = new Set(['METER_READ', 'CURSOR_READ', 'CROSSING_READ', 'GAP_READ', 'CHARGE_READ', 'POTENTIAL_READ']);
+const READ_EVENTS = new Set(['METER_READ', 'CURSOR_READ', 'CROSSING_READ']);
 
 const SOUND: Partial<Record<string, F25Sound>> = {
-  CAP_DAMAGED: 'alert', FUSE_BLOWN: 'alert', GROUND_LOOP: 'alert', UNSAFE_DISMANTLE: 'alert', SWITCH_CHARGE: 'click', SWITCH_DISCHARGE: 'click', SWITCH_OPEN: 'click',
-  SUPPLY_ON: 'click', SUPPLY_OFF: 'click', PART_PLACED: 'click', SCOPE_TRIGGERED: 'click', BATTERY_ON: 'click', BATTERY_OFF: 'click', CARRIAGE_LOCKED: 'click',
+  OPEN_ARC: 'alert', COIL_PULLED: 'alert', FUSE_BLOWN: 'alert', TOUCH_BLOCKED: 'alert', SWITCH_CHARGE: 'click', SWITCH_DISCHARGE: 'click', SWITCH_OPEN: 'click',
+  SUPPLY_ON: 'click', SUPPLY_OFF: 'click', PART_PLACED: 'click', SCOPE_TRIGGERED: 'click',
 };
 
 const fmtNum = (v: number, d: number) => v.toFixed(d).replace('.', ',');
 
 export function f25EventFeedback(e: SimEvent, mode: F25Mode, sink: Sink): void {
-  const err = e.severity === 'INFO' ? undefined : EVENT_ERR[e.code];
+  const err = e.severity === 'INFO' ? undefined : typeof e.params?.err === 'string' ? e.params.err : undefined;
   const snd = SOUND[e.code] ?? (e.severity === 'CRITICAL' || e.severity === 'ALERT' ? 'alert' : undefined);
   if (snd) sink.stage?.audio.play(snd);
   if (mode === 'EVALUATION' && err && !SAFETY_ERRS.has(err)) return;
@@ -63,12 +52,15 @@ export function f25EventFeedback(e: SimEvent, mode: F25Mode, sink: Sink): void {
       if (tr !== key) params[k] = tr;
     }
   }
-  const dec: Record<string, number> = { mm: 2, v: e.code === 'CHARGE_READ' ? 4 : 2, s: 4, run: 0, n: 0 };
+  const dec: Record<string, number> = { v: 3, s: 4, a: 3, mj: 1, run: 0, n: 0, cm: 0 };
   if (typeof params.slot === 'string') params.slot = t(`f25.slot.${params.slot}`);
-  if (typeof params.id === 'string') {
-    const tr = t(`f25.obj.${params.id}`);
-    if (tr !== `f25.obj.${params.id}`) params.id = tr;
+  for (const k of ['id', 'other'] as const) {
+    if (typeof params[k] === 'string') {
+      const tr = t(`f25.obj.${params[k]}`);
+      if (tr !== `f25.obj.${params[k]}`) params[k] = tr;
+    }
   }
+  if (typeof params.what === 'string') params.what = t(`f25.what.${params.what}`, { defaultValue: params.what });
   for (const [k, d] of Object.entries(dec)) if (typeof params[k] === 'number') params[k] = fmtNum(params[k] as number, d);
   const key = err ? `f25fb.${err}` : `f25.ev.${e.code}`;
   const text = t(key, params);
@@ -93,13 +85,10 @@ export function f25LiveFeedback(w: F25World, mode: F25Mode, attemptId: string, s
     fired.add(k);
     sink.toast('info', t(key));
   };
-  // Osciloscopio armado sin puntas o sin pinza de masa.
-  if (w.scope.armed && (w.scope.ch2.tip === 'none' || w.scope.ground === 'none')) once('probes', 'f25.hint.probes');
-  // Electrolítico enchufado al revés con la fuente encendida.
-  const cid = w.slots.c;
-  if (cid && w.capReversed && w.caps[cid].polarized && w.supply.on) once('polarity', 'f25.hint.polarity');
-  // Placas cargadas con el carro sin trabar.
-  if (!w.plates.locked && Math.abs(w.plates.Q) > 0) once('lock', 'f25.hint.lock');
-  // Electrómetro conectado sin calibrar.
-  if (w.elec.connected && w.elec.zeroed && !w.elec.calibrated) once('calibrate', 'f25.hint.calibrate');
+  // Osciloscopio armado sin sonda o sin el cable de corriente.
+  if (w.scope.armed && (w.scope.ch1.at === 'none' || !w.scope.ch2.plugged)) once('probes', 'f25.hint.probes');
+  // Diodo de supresión ausente con la bobina energizada.
+  if (w.slots.l && !w.slots.d && w.supply.on && w.sw.pos === 'charge') once('diode', 'f25.hint.diode');
+  // Sonda de corriente sin cero con el osciloscopio armado.
+  if (w.scope.armed && w.scope.ch2.plugged && !w.probeZeroed) once('zero', 'f25.hint.zero');
 }

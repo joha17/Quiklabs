@@ -1,30 +1,27 @@
 /**
  * Interacción de F25: gestos del ratón → comandos físicos. Trabaja en cm de la sala y nunca conoce Three.js (§14).
  *
- * - Módulos (resistores, puente, capacitores): se toman de la bandeja o del zócalo y se sueltan en un zócalo del
- *   tablero (el más cercano del tipo que corresponde); soltados en otro lugar vuelven a la bandeja. Con el capacitor en
- *   la mano, la tecla F lo gira (polaridad).
+ * - Módulos (sonda de corriente, resistores, puente, bobinas, diodo): se toman de la bandeja o del zócalo y se sueltan
+ *   en el zócalo más cercano del tablero; soltados en otro lugar vuelven a la bandeja. Con el diodo o la sonda de
+ *   corriente en la mano, la tecla F los gira (sentido).
  * - Conmutador: clic en el contacto de carga o de descarga lleva la palanca allí; clic en la palanca, al centro
- *   (abierto). Llave de descarga: clic la aprieta o la suelta.
+ *   (abierto).
  * - Fuente: botones de encendido y de modo; perillas de tensión y de frecuencia con arrastre vertical o rueda.
- * - Osciloscopio: botones de marcha/parada y de disparo; perillas de tiempo y de tensión por división. Las puntas y la
- *   pinza de masa se llevan en la mano y se sueltan sobre un borne (S, N1, N2, GND); lejos de los bornes vuelven al gancho.
- * - Multímetro: el selector gira con clic; la pantalla lee; las puntas se sueltan sobre el capacitor, el resistor, el
- *   puente del lazo (en serie) o el borne de la fuente.
- * - Placas: la perilla del tornillo mueve el carro (arrastre vertical o rueda), la traba y la pinza de la batería con
- *   clic, la placa móvil se gira con arrastre horizontal, la lámina se desliza con arrastre en profundidad, el índice
- *   del vernier se lee con la dirección REAL de la cámara (paralaje). La galga y el capacitor patrón se llevan en la
- *   mano y se sueltan entre las placas o sobre la entrada del electrómetro.
+ * - Osciloscopio: encendido, marcha/parada, disparo, cero y calibración de la sonda de corriente; perillas de tiempo,
+ *   V/div y A/div. La sonda diferencial se suelta delante de la bobina, del resistor o sobre el borne S (F la cruza);
+ *   el cable de la sonda de corriente se enchufa en la ficha del sensor.
+ * - Multímetro: el selector gira con clic; la pantalla lee; las puntas se sueltan detrás de la bobina, del resistor,
+ *   sobre el puente del lazo (en serie) o sobre el borne de la fuente.
  * Clic y arrastre se distinguen por un umbral de 6 px. Lo que se lleva no atraviesa los aparatos ni sale de la mesada.
  */
 import { clampToBench } from '../interaction/viewport';
 import type { F25Host, F25Lens } from './host';
 import type { F25Lab3D } from './F25Lab3D';
 import type { F25Command, F25DispatchResult } from '../../simulation/f25-world/commands';
-import type { F25ObjKind, F25World, MeterMode, NodeId, Pose, ProbeAt, SlotId, TipAt } from '../../simulation/f25-world/types';
-import { GEOF25, movableFaceX } from '../../simulation/f25-world/geometry';
-import { recordingF25, vernierF25 } from '../../simulation/f25-world/world';
-import { eyePoint, homeOf, objRoom, type EyeKeyF25 } from './layout';
+import type { DiffAt, F25ObjKind, F25World, MeterMode, Pose, ProbeAt, SlotId } from '../../simulation/f25-world/types';
+import { GEOF25, SLOTS_F25, diffSpot, jackSpot, probeSpot, slotOf } from '../../simulation/f25-world/geometry';
+import { recordingF25 } from '../../simulation/f25-world/world';
+import { homeOf, objRoom } from './layout';
 
 export interface PickHitF {
   id: string;
@@ -52,11 +49,11 @@ export interface HeldF {
   y: number;
   keyboard: boolean;
   from: { pose: Pose; support: string };
-  /** Capacitor girado en la mano (polaridad invertida al enchufarlo). */
+  /** Diodo, sensor o sonda diferencial girados en la mano (sentido invertido al colocarlos). */
   reversed: boolean;
 }
 
-type KnobKind = 'volt' | 'freq' | 'tdiv' | 'vdiv1' | 'vdiv2' | 'gap' | 'tilt' | 'slab';
+type KnobKind = 'volt' | 'freq' | 'tdiv' | 'vdiv' | 'adiv';
 interface Knob {
   kind: KnobKind;
   id: string;
@@ -72,9 +69,9 @@ interface Knob {
 const CLICK_PX = 6;
 const G = GEOF25;
 const round = (v: number, step: number) => Math.round(v / step) * step;
-const SLOT_OF_KIND: Record<string, SlotId[]> = { resistor: ['rs', 'rp'], jumper: ['rs', 'rp'], capacitor: ['c'] };
+const MODULE_KINDS = ['resistor', 'jumper', 'inductor', 'diode', 'sensor'];
 const METER_ORDER: MeterMode[] = ['off', 'V', 'A', 'ohm'];
-const TIP_OF: Record<string, 'ch1' | 'ch2'> = { ch1p: 'ch1', ch2p: 'ch2' };
+const FLIPPABLE = new Set(['d01', 'cs01', 'ch1p']);
 
 export class F25Controller {
   view: ViewAdapterF | null = null;
@@ -84,8 +81,8 @@ export class F25Controller {
   dockTarget: string | null = null;
   /** Compatibilidad con la vista común: F25 no deja fantasmas. */
   ghost: { id: string; x: number; y: number; z: number } | null = null;
-  /** Canal y nivel que se leen en la pantalla del osciloscopio (cursor en s, cruce en V). */
-  pick = { ch: 'ch2' as 'ch1' | 'ch2', tS: 1, levelV: 3.16 };
+  /** Canal, instante y nivel que se leen en la pantalla del osciloscopio (cursor en s, cruce en V o A). */
+  pick = { ch: 'ch2' as 'ch1' | 'ch2', tS: 0.05, level: 1.26 };
   private knob: Knob | null = null;
   private pointer: { x: number; y: number } | null = null;
   private downAt: { x: number; y: number; id: string; part?: string } | null = null;
@@ -134,26 +131,6 @@ export class F25Controller {
     return r;
   }
 
-  // ─────────────── Vista: dirección real del ojo ───────────────
-
-  private cam() {
-    const c = this.lab.camera?.position();
-    return c ? { ...c, z: c.z + this.lab.eyeOffsetCm } : { x: 300, y: -200, z: 60 };
-  }
-
-  /** Paralaje (°, con signo) entre la vista y la normal de la escala, medido a lo largo del eje en que la escala crece. */
-  private parallax(p: { x: number; y: number; z: number }, axis: { x: number; y: number; z: number }) {
-    const c = this.cam();
-    const v = { x: c.x - p.x, y: c.y - p.y, z: c.z - p.z };
-    const len = Math.hypot(v.x, v.y, v.z) || 1;
-    return (Math.asin(Math.max(-1, Math.min(1, (v.x * axis.x + v.y * axis.y + v.z * axis.z) / len))) * 180) / Math.PI;
-  }
-
-  /** Vernier: la escala crece a lo largo de x; mirar de costado corre la lectura. */
-  viewOf(target: EyeKeyF25) {
-    return this.parallax(eyePoint(this.w, target), { x: 1, y: 0, z: 0 });
-  }
-
   // ─────────────── Lecturas y botones ───────────────
 
   private lastRun(): number | undefined {
@@ -170,22 +147,12 @@ export class F25Controller {
     return this.lens(this.send({ type: 'readMeter' }), 'dmm01');
   }
 
-  readElectrometer(qty: 'Q' | 'V') {
-    return this.lens(this.send({ type: 'readElectrometer', qty }), 'elec01');
-  }
-
-  /** Vernier: separación con la vista real (caras internas o externas). */
-  readGap(faces: 'inner' | 'outer' = 'inner') {
-    const viewDeg = Math.round(this.viewOf('vernier') * 10) / 10;
-    return this.lens(this.send({ type: 'readGap', faces, viewDeg }), 'vernier');
-  }
-
   readCursor(ch = this.pick.ch, tS = this.pick.tS, run = this.lastRun()) {
     return this.lens(this.send({ type: 'readCursor', ch, tS, run }), 'scope01');
   }
 
-  readCrossing(ch = this.pick.ch, levelV = this.pick.levelV, run = this.lastRun()) {
-    return this.lens(this.send({ type: 'readCrossing', ch, levelV, run }), 'scope01');
+  readCrossing(ch = this.pick.ch, level = this.pick.level, run = this.lastRun()) {
+    return this.lens(this.send({ type: 'readCrossing', ch, level, run }), 'scope01');
   }
 
   toggleScope() {
@@ -213,8 +180,12 @@ export class F25Controller {
     return this.run(this.dispatch({ type: 'setTdiv', s: this.stepList(this.w.params.scope.tdivs, this.w.scope.tdiv, n) }));
   }
 
-  vdivStep(ch: 'ch1' | 'ch2', n: number) {
-    return this.run(this.dispatch({ type: 'setVdiv', ch, v: this.stepList(this.w.params.scope.vdivs, this.w.scope[ch].vdiv, n) }));
+  vdivStep(n: number) {
+    return this.run(this.dispatch({ type: 'setVdiv', v: this.stepList(this.w.params.scope.vdivs, this.w.scope.ch1.vdiv, n) }));
+  }
+
+  adivStep(n: number) {
+    return this.run(this.dispatch({ type: 'setAdiv', a: this.stepList(this.w.params.scope.adivs, this.w.scope.ch2.adiv, n) }));
   }
 
   voltTo(v: number) {
@@ -222,20 +193,8 @@ export class F25Controller {
   }
 
   freqTo(hz: number) {
-    return this.run(this.dispatch({ type: 'setSupplyFreq', hz: Math.round(hz) }));
-  }
-
-  /** Tornillo del carro: lleva la escala del vernier a `mm` (paso de 0,02 mm). */
-  gapTo(mm: number) {
-    return this.run(this.dispatch({ type: 'setGap', mm: Math.round(mm * 50) / 50 }));
-  }
-
-  tiltTo(deg: number) {
-    return this.run(this.dispatch({ type: 'setTilt', deg: round(deg, 0.1) }));
-  }
-
-  slabTo(f: number) {
-    return this.run(this.dispatch({ type: 'setSlab', f: Math.max(0, Math.min(1, round(f, 0.01))) }));
+    const p = this.w.params.supply;
+    return this.run(this.dispatch({ type: 'setSupplyFreq', hz: Math.max(p.freqMin, Math.min(p.freqMax, round(hz, 0.1))) }));
   }
 
   // ─────────────── Puntero ───────────────
@@ -312,13 +271,12 @@ export class F25Controller {
     if (h === 'supply01' && part === 'volt') return this.voltTo(w.supply.setV + notch * 0.1), true;
     if (h === 'supply01' && part === 'freq') return this.freqTo(w.supply.freqHz * (notch > 0 ? 1.1 : 1 / 1.1)), true;
     if (h === 'scope01' && part === 'tdiv') return this.tdivStep(notch), true;
-    if (h === 'scope01' && part === 'vdiv1') return this.vdivStep('ch1', notch), true;
-    if (h === 'scope01' && part === 'vdiv2') return this.vdivStep('ch2', notch), true;
-    if (h === 'plates01' && part === 'knob') return this.gapTo(vernierF25(w) + notch * 0.02), true;
+    if (h === 'scope01' && part === 'vdiv') return this.vdivStep(notch), true;
+    if (h === 'scope01' && part === 'adiv') return this.adivStep(notch), true;
     return false;
   }
 
-  /** Clic (sin arrastre) sobre una parte: botones, trabas, contactos, selector, pinza. */
+  /** Clic (sin arrastre) sobre una parte: botones, contactos, selector. */
   click(id: string, part?: string) {
     const w = this.w;
     switch (id) {
@@ -326,7 +284,6 @@ export class F25Controller {
         if (part === 'contactC') return this.send({ type: 'setSwitch', pos: 'charge' }, 'metal');
         if (part === 'contactD') return this.send({ type: 'setSwitch', pos: 'discharge' }, 'metal');
         if (part === 'lever') return this.send({ type: 'setSwitch', pos: 'open' }, 'metal');
-        if (part === 'key') return this.send({ type: 'dischargeKey', on: !w.sw.key });
         break;
       case 'supply01':
         if (part === 'power') return this.send({ type: 'supplyPower', on: !w.supply.on });
@@ -334,31 +291,20 @@ export class F25Controller {
         if (part === 'display' || part === 'body') return this.lab.camera?.eyeLevel('supply01');
         break;
       case 'scope01':
+        if (part === 'power') return this.send({ type: 'scopePower', on: !w.scope.on });
         if (part === 'run') return this.toggleScope();
         if (part === 'trig') return this.cycleTrigger();
         if (part === 'tdiv') return this.tdivStep(1);
-        if (part === 'vdiv1') return this.vdivStep('ch1', 1);
-        if (part === 'vdiv2') return this.vdivStep('ch2', 1);
+        if (part === 'vdiv') return this.vdivStep(1);
+        if (part === 'adiv') return this.adivStep(1);
+        if (part === 'zero') return this.send({ type: 'zeroProbe' });
+        if (part === 'cal') return this.send({ type: 'calibrateProbe' });
         return this.host.onLens?.('scope01');
       case 'dmm01':
         if (part === 'dial') return this.cycleMeter();
         if (part === 'fuse') return this.send({ type: 'replaceFuse' });
         if (w.meter.mode !== 'off' && w.meter.probes !== 'none') return this.readMeter();
         return this.lab.camera?.eyeLevel('dmm01');
-      case 'plates01':
-        if (part === 'lock') return this.send({ type: 'lockCarriage', on: !w.plates.locked }, 'metal');
-        if (part === 'pointer' || part === 'vernier') return this.readGap('inner');
-        break;
-      case 'battery01':
-        return this.send({ type: 'connectBattery', on: !w.plates.battery }, 'clink');
-      case 'elec01':
-        if (part === 'zero') return this.send({ type: 'zeroElectrometer' });
-        if (part === 'cal') return this.send({ type: 'calibrateElectrometer' });
-        if (part === 'q') return this.readElectrometer('Q');
-        if (part === 'v') return this.readElectrometer('V');
-        if (part === 'plug') return this.send({ type: 'connectElectrometer', on: !w.elec.connected }, 'clink');
-        if (part === 'gnd') return this.send({ type: 'groundPlates' });
-        return this.host.onLens?.('elec01');
     }
     this.lab.camera?.focusObject(id, false);
   }
@@ -366,31 +312,17 @@ export class F25Controller {
   private knobFor(hit: PickHitF): KnobKind | null {
     if (hit.id === 'supply01' && hit.part === 'volt') return 'volt';
     if (hit.id === 'supply01' && hit.part === 'freq') return 'freq';
-    if (hit.id === 'scope01' && (hit.part === 'tdiv' || hit.part === 'vdiv1' || hit.part === 'vdiv2')) return hit.part;
-    if (hit.id === 'plates01' && hit.part === 'knob') return 'gap';
-    if (hit.id === 'plates01' && hit.part === 'movPlate') return 'tilt';
-    if (hit.id === 'slab01') return 'slab';
+    if (hit.id === 'scope01' && (hit.part === 'tdiv' || hit.part === 'vdiv' || hit.part === 'adiv')) return hit.part;
     return null;
   }
 
   private startKnob(k: Knob) {
     const w = this.w;
-    const p = this.view?.toBench(k.sx, k.sy, G.plates.pz0);
-    k.x0 = p?.x ?? 0;
-    k.y0 = p?.y ?? 0;
     if (k.kind === 'volt') k.v0 = w.supply.setV;
     if (k.kind === 'freq') k.v0 = w.supply.freqHz;
-    if (k.kind === 'gap') {
-      k.v0 = vernierF25(w);
-      this.hintOnce('f25.hint.gap');
-    }
-    if (k.kind === 'tilt') k.v0 = w.plates.tiltDeg;
-    if (k.kind === 'slab') k.v0 = w.plates.slabF;
   }
 
-  private driveKnob(k: Knob, sx: number, sy: number) {
-    const v = this.view;
-    if (!v) return;
+  private driveKnob(k: Knob, _sx: number, sy: number) {
     const dy = k.sy - sy;
     switch (k.kind) {
       case 'volt':
@@ -399,30 +331,15 @@ export class F25Controller {
       case 'freq':
         this.freqTo(k.v0 * Math.pow(1.01, dy));
         break;
-      case 'tdiv':
-      case 'vdiv1':
-      case 'vdiv2': {
+      default: {
         // Una muesca cada 24 px de arrastre vertical.
         const n = Math.trunc(dy / 24);
         if (n !== 0) {
           if (k.kind === 'tdiv') this.tdivStep(n);
-          else this.vdivStep(k.kind === 'vdiv1' ? 'ch1' : 'ch2', n);
+          else if (k.kind === 'vdiv') this.vdivStep(n);
+          else this.adivStep(n);
           k.sy = sy;
         }
-        break;
-      }
-      case 'gap':
-        // Control fino: 0,02 mm por cada 2 px.
-        this.gapTo(k.v0 + dy * 0.01);
-        break;
-      case 'tilt':
-        this.tiltTo(k.v0 + (sx - k.sx) * 0.02);
-        break;
-      case 'slab': {
-        // La lámina entra desde el frente: arrastrarla hacia el fondo la inserta (11 cm de recorrido).
-        const p = v.toBench(sx, sy, G.plates.pz0);
-        this.slabTo(k.v0 + (p.y - k.y0) / 11);
-        break;
       }
     }
   }
@@ -434,7 +351,7 @@ export class F25Controller {
       const step = shift ? 10 : 2;
       if (key === 'Enter') return this.drop(), true;
       if (key === 'Escape') return this.cancel(), true;
-      if (k === 'f' && h.kind === 'capacitor') {
+      if (k === 'f' && FLIPPABLE.has(h.id)) {
         h.reversed = !h.reversed;
         this.host.notify('info', h.reversed ? 'f25.hint.flippedRev' : 'f25.hint.flippedFwd');
         return true;
@@ -453,9 +370,8 @@ export class F25Controller {
       case 'o': return this.send({ type: 'setSwitch', pos: 'open' }, 'metal'), true;
       case 'a': return this.toggleScope(), true;
       case 'm': return this.readMeter(), true;
-      case 'q': return this.readElectrometer('Q'), true;
-      case 'v': return this.readElectrometer('V'), true;
-      case 'g': return this.readGap('inner'), true;
+      case 'l': return this.readCursor(), true;
+      case 'x': return this.readCrossing(), true;
     }
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
       const ids = Object.values(this.w.objects).sort((a, b) => a.pose.x - b.pose.x || a.pose.y - b.pose.y).map((o) => o.id);
@@ -477,27 +393,22 @@ export class F25Controller {
     return false;
   }
 
-  // ─────────────── Tomar y soltar (módulos, puntas, galga, patrón) ───────────────
+  // ─────────────── Tomar y soltar (módulos, puntas, sondas) ───────────────
 
   grabbable(id: string): boolean {
     const o = this.obj(id);
     if (!o) return false;
-    return ['resistor', 'jumper', 'capacitor', 'probes', 'scopeProbe', 'groundClip', 'feeler', 'refcap'].includes(o.kind);
+    return [...MODULE_KINDS, 'probes', 'diffProbe', 'currentLead'].includes(o.kind);
   }
 
-  /** Saca del lugar lógico lo que se toma (el dominio puede negarse: capacitor cargado, fuente aplicada…). */
+  /** Saca del lugar lógico lo que se toma (el dominio puede negarse: fuente aplicada, bobina con corriente…). */
   private unseat(id: string): boolean {
     const w = this.w;
     const o = this.obj(id)!;
-    if (o.kind === 'resistor' || o.kind === 'jumper' || o.kind === 'capacitor') {
-      const inSlot = (['rs', 'rp', 'c'] as SlotId[]).some((s) => w.slots[s] === id);
-      return !inSlot || this.run(this.dispatch({ type: 'placePart', id, slot: null })).ok;
-    }
+    if (MODULE_KINDS.includes(o.kind)) return !slotOf(w, id) || this.run(this.dispatch({ type: 'placePart', id, slot: null })).ok;
     if (id === 'probes01' && w.meter.probes !== 'none') return this.run(this.dispatch({ type: 'placeProbes', at: 'none' })).ok;
-    if (id in TIP_OF && w.scope[TIP_OF[id]].tip !== 'none') return this.run(this.dispatch({ type: 'setTip', ch: TIP_OF[id], at: 'none' })).ok;
-    if (id === 'gnd01' && w.scope.ground !== 'none') return this.run(this.dispatch({ type: 'setGround', at: 'none' })).ok;
-    if (id === 'feeler01' && w.plates.feeler) return this.run(this.dispatch({ type: 'placeFeeler', on: false })).ok;
-    if (id === 'cref01' && w.elec.refOn) return this.run(this.dispatch({ type: 'placeRef', on: false })).ok;
+    if (id === 'ch1p' && w.scope.ch1.at !== 'none') return this.run(this.dispatch({ type: 'setDiff', at: 'none' })).ok;
+    if (id === 'ch2c' && w.scope.ch2.plugged) return this.run(this.dispatch({ type: 'plugCurrent', on: false })).ok;
     return true;
   }
 
@@ -506,15 +417,16 @@ export class F25Controller {
     if (!o || !this.grabbable(id) || this.blocked()) return false;
     if (this.held) this.drop();
     const start = objRoom(this.w, id);
+    const wasRev = (id === 'd01' && this.w.slots.d === id && this.w.diodeReversed) || (id === 'cs01' && this.w.slots.sense === id && this.w.senseReversed) || (id === 'ch1p' && this.w.scope.ch1.reversed);
     if (!this.unseat(id)) return false;
     const from = { pose: { ...o.pose }, support: o.support };
     const r = this.dispatch({ type: 'setPose', id, pose: { x: start.x, y: start.y, z: start.z, rotationRad: 0 }, support: 'hand' });
     if (!r.ok) return !!this.run(r) && false;
-    this.held = { id, kind: o.kind, z: Math.max(start.z, 6) + 8, curZ: start.z, x: start.x, y: start.y, keyboard, from, reversed: false };
+    this.held = { id, kind: o.kind, z: Math.max(start.z, 6) + 8, curZ: start.z, x: start.x, y: start.y, keyboard, from, reversed: wasRev };
     this.view?.setOrbitEnabled(false);
     this.host.onHeldChange?.(id);
     this.host.sound('click');
-    if (o.kind === 'capacitor' && this.w.caps[id]?.polarized) this.hintOnce('f25.hint.flip');
+    if (FLIPPABLE.has(id)) this.hintOnce('f25.hint.flip');
     return true;
   }
 
@@ -548,47 +460,34 @@ export class F25Controller {
     const w = this.w;
     const o = this.obj(id);
     if (!o) return null;
-    const slots = SLOT_OF_KIND[o.kind];
-    if (slots) {
+    const nearest = <T extends string>(spots: Array<[T, number, number]>, r: number, tag: string) => {
       let best: string | null = null;
-      let bd = 9;
-      for (const s of slots) {
-        const [cx, cy] = G.slots[s];
-        const d = Math.hypot(p.x - cx, p.y - cy);
-        if (d < bd && (!w.slots[s] || w.slots[s] === id)) {
-          bd = d;
-          best = `slot:${s}`;
-        }
-      }
-      return best;
-    }
-    if (id === 'probes01') {
-      const spots: Array<[ProbeAt, number, number]> = [
-        ['C', G.slots.c[0], G.slots.c[1] + 4], ['R', G.slots.rs[0], G.slots.rs[1] + 4], ['series', (G.link.x0 + G.link.x1) / 2, (G.link.y0 + G.link.y1) / 2], ['source', G.posts.S, 20.5],
-      ];
-      let best: string | null = null;
-      let bd = 5;
-      for (const [at, x, y] of spots) {
+      let bd = r;
+      for (const [k, x, y] of spots) {
         const d = Math.hypot(p.x - x, p.y - y);
         if (d < bd) {
           bd = d;
-          best = `probe:${at}`;
+          best = `${tag}:${k}`;
         }
       }
       return best;
+    };
+    if (MODULE_KINDS.includes(o.kind)) {
+      const free = SLOTS_F25.filter((s) => !w.slots[s] || w.slots[s] === id);
+      return nearest(free.map((s) => [s, G.slots[s][0], G.slots[s][1]] as [SlotId, number, number]), 10, 'slot');
     }
-    if (o.kind === 'scopeProbe' || o.kind === 'groundClip') {
-      const py = (G.postY[0] + G.postY[1]) / 2;
-      if (Math.abs(p.y - py) > 5) return null;
-      const nodes = (Object.keys(G.posts) as NodeId[]).filter((n) => (o.kind === 'groundClip' ? n === 'GND' || n === 'N2' : n !== 'GND'));
-      const n = nodes.find((x) => Math.abs(p.x - G.posts[x]) < 4);
-      return n ? `post:${n}` : null;
+    if (id === 'probes01') {
+      const spots = (['L', 'R', 'series', 'source'] as ProbeAt[]).map((a) => [a, ...probeSpot(a)!] as [ProbeAt, number, number]);
+      return nearest(spots, 5, 'probe');
     }
-    if (id === 'feeler01') {
-      const mx = movableFaceX(w);
-      if (p.x > G.plates.fixedX - 3 && p.x < mx + 3 && p.y > G.plates.py0 - 4 && p.y < G.plates.py1 + 4) return 'plates01';
+    if (id === 'ch1p') {
+      const spots = (['L', 'R', 'S'] as DiffAt[]).map((a) => [a, ...diffSpot(a)!] as [DiffAt, number, number]);
+      return nearest(spots, 5, 'diff');
     }
-    if (id === 'cref01' && Math.abs(p.x - 402) < 8 && Math.abs(p.y - 42) < 8) return 'elec01';
+    if (id === 'ch2c') {
+      const [jx, jy] = jackSpot();
+      return Math.hypot(p.x - jx, p.y - jy) < 5 ? 'jack' : null;
+    }
     return null;
   }
 
@@ -598,13 +497,8 @@ export class F25Controller {
     this.release(h);
     if (target?.startsWith('slot:')) return void this.send({ type: 'placePart', id: h.id, slot: target.slice(5) as SlotId, reversed: h.reversed }, 'clink');
     if (target?.startsWith('probe:')) return void this.send({ type: 'placeProbes', at: target.slice(6) as ProbeAt }, 'clink');
-    if (target?.startsWith('post:')) {
-      const at = target.slice(5);
-      if (h.id === 'gnd01') return void this.send({ type: 'setGround', at: at as 'GND' | 'N2' }, 'clink');
-      return void this.send({ type: 'setTip', ch: TIP_OF[h.id], at: at as TipAt }, 'clink');
-    }
-    if (h.id === 'feeler01' && target) return void this.send({ type: 'placeFeeler', on: true }, 'clink');
-    if (h.id === 'cref01' && target) return void this.send({ type: 'placeRef', on: true }, 'clink');
+    if (target?.startsWith('diff:')) return void this.send({ type: 'setDiff', at: target.slice(5) as DiffAt, reversed: h.reversed }, 'clink');
+    if (target === 'jack') return void this.send({ type: 'plugCurrent', on: true }, 'clink');
     this.host.sound('clink');
   }
 

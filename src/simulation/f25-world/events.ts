@@ -39,7 +39,7 @@ export const flagF25 = (w: F25World, key: string) => {
 export function errF25(w: F25World, code: string, event: string, severity: Severity = 'WARN', params?: SimEvent['params']) {
   if (w.evidence[`latch:e:${code}`]) return;
   bumpF25(w, `err:${code}`);
-  latchF25(w, `e:${code}`, event, severity, params);
+  latchF25(w, `e:${code}`, event, severity, { ...(params ?? {}), err: code });
 }
 
 /** Rearma un error para que un nuevo episodio vuelva a contar (tras corregirlo). */

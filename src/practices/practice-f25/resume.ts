@@ -1,18 +1,16 @@
 /**
- * Restauración segura de un intento de F25 (§16, `sanitizeOnResume`): la fuente queda apagada, la llave de descarga
- * suelta, el osciloscopio desarmado y el registro en curso se cierra; lo que estaba en la mano vuelve a la mesada. Los
- * capacitores y las placas conservan su carga (la carga no se va por cerrar la app). Los libros de energía empiezan de
- * nuevo desde el estado restaurado. El tiempo no avanzó con la app cerrada. Función pura compartida por la aplicación
- * y la repetición del intento.
+ * Restauración segura de un intento de F25 (§16, `sanitizeOnResume`): la fuente queda apagada y el osciloscopio
+ * desarmado; el registro en curso se cierra; lo que estaba en la mano vuelve a la mesada. La corriente de la bobina se
+ * conserva y se extingue por la fuente apagada (que sigue conectada con su resistencia interna) o por el diodo: la
+ * energía física no desaparece por cerrar la app. El libro de energía empieza de nuevo desde el estado restaurado. El
+ * tiempo no avanzó con la app cerrada. Función pura compartida por la aplicación y la repetición del intento.
  */
 import type { F25World } from '../../simulation/f25-world/types';
-import { circuitEnergyF25, plateEnergyOf } from '../../simulation/f25-world/conservation';
-import { plateCapF25 } from '../../simulation/f25-world/world';
+import { magneticEnergyF25 } from '../../simulation/f25-world/conservation';
 
 export function sanitizeOnResumeF25(w: F25World): void {
   w.supply.on = false;
   w.supply.limited = false;
-  w.sw.key = false;
   w.scope.armed = false;
   if (w.recording !== null) {
     const run = w.runs[w.recording];
@@ -22,7 +20,6 @@ export function sanitizeOnResumeF25(w: F25World): void {
     }
     w.recording = null;
   }
-  w.energy = { u0: circuitEnergyF25(w), source: 0, heat: 0 };
-  w.plateEnergy = { u0: plateEnergyOf(plateCapF25(w), w.plates.Q), battery: 0, hand: 0, heat: 0 };
+  w.energy = { u0: magneticEnergyF25(w), source: 0, heat: 0, arc: 0 };
   for (const o of Object.values(w.objects)) if (o.support === 'hand') o.support = 'bench';
 }

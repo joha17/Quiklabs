@@ -1,11 +1,11 @@
 /**
  * Parámetros de F25 (§7). Son PROPUESTAS DE SIMULACIÓN (`hypothetical`) salvo que se indique `verified`; el docente
- * puede cambiar los permitidos (tensión de la fuente, componentes, separación de las placas) y se congelan al crear el
- * intento. Ningún valor configurado se presenta como «medición real».
+ * puede cambiar los permitidos (tensión de la fuente, componentes) y se congelan al crear el intento. Ningún valor
+ * configurado se presenta como «medición real».
  *
- * Circuito base: R = 100 kΩ y C = 10 µF → τ = RC = 1,00 s; con 56 kΩ, τ = 0,56 s. Fuente de 5 V (50 Ω internos,
- * límite de 20 mA). Onda cuadrada suplementaria: 1 kΩ y 100 nF → τ = 100 µs a 1 kHz. Placas de 10 × 10 cm: a 4 mm de aire
- * C = 22,1 pF; con la lámina de 4 mm y εr = 2,5, C = 55,3 pF. Batería de 6 V.
+ * Circuito base: bobina de 0,30 H con 1,0 Ω de bobinado y resistor de 5,0 Ω → R_tot = 6,0 Ω y τ = 50 ms (oráculo de §8);
+ * en modo realista se suman el sensor de corriente (0,10 Ω), el conmutador (0,02 Ω) y la fuente (0,05 Ω). Con 10 Ω,
+ * τ ≈ 27 ms. Fuente de 0–12 V con límite de 3 A.
  */
 import type { F25Params } from '../../simulation/f25-world/types';
 
@@ -14,53 +14,47 @@ const s12 = Math.sqrt(12);
 export const DEFAULT_F25_PARAMS: F25Params = {
   dtS: 0.05,
   scientificMode: 'REALISTIC',
-  supply: { vMax: 12, rInt: 50, iLim: 0.02, freqMin: 10, freqMax: 5000, vRes: 0.01 },
-  parts: { r56k: 56e3, r100k: 100e3, r1k: 1e3, jumper: 0.05, c10u: 10e-6, c100n: 100e-9 },
+  supply: { vMax: 12, rInt: 0.05, iLim: 3, rCc: 50, freqMin: 0.5, freqMax: 50, vRes: 0.01 },
+  parts: { r1: 1, r5: 5, r10: 10, jumper: 0.01, l300: 0.3, l150: 0.15, lsat: 0.3, rL300: 1, rL150: 0.6, rLsat: 1, iSat: 0.8, lSatInc: 0.05 },
   tolR: 0.01,
-  tolC: 0.1,
-  tolCn: 0.05,
-  capLeakR: 50e6,
-  capVmax: 16,
-  capReverseV: 1,
-  rSwitch: 0.05,
-  rKey: 1000,
-  dmm: { rV: 10e6, rA: 10, settleS: 1, vRes: 0.001, aRes: 1e-7, ohmRes: 10, olOhm: 40e6, fuseA: 0.2 },
+  tolL: 0.05,
+  tolRL: 0.03,
+  rSwitch: 0.02,
+  diode: { vf: 0.7, rd: 0.05, iMax: 6 },
+  sensor: { R: 0.1, range: 2.5, offset: 0.03, gain: 1, lagS: 0, aRes: 0.001 },
+  dmm: { rV: 10e6, rA: 0.05, settleS: 1, vRes: 0.001, aRes: 0.001, ohmRes: 0.01, olOhm: 40e6, fuseA: 2.5 },
   scope: {
-    rIn: 10e6,
-    vdivs: [0.05, 0.1, 0.2, 0.5, 1, 2, 5],
-    tdivs: [1e-5, 2e-5, 5e-5, 1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2],
+    rIn: 1e6,
+    vdivs: [0.5, 1, 2, 5, 10],
+    adivs: [0.1, 0.2, 0.5, 1],
+    tdivs: [1e-3, 2e-3, 5e-3, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5],
     ptsPerDiv: 25,
     divsV: 8,
     divsT: 10,
     trigLevel: 1,
   },
-  plates: { a: 0.1, thick: 0.002, slabT: 0.004, er: 2.5, dMin: 0.002, dMax: 0.01, feeler: 0.004, vernierResMm: 0.02, zeroM: 0.0003, driftMps: 1e-5, edge: true, leakTauS: 3000, settleS: 1.5 },
-  battery: { V: 6 },
-  elec: { qRes: 1e-13, vRes: 0.01, offsetQ: 2e-12, uncalScale: 1.04, cStray: 0.5e-12, cRef: 100e-12, settleS: 1.5 },
-  rulerGapCm: 0.4,
+  arcI: 0.01,
   noiseFactor: 1,
   // Incertidumbres tipo B (estándar): media división rectangular de cada instrumento más su exactitud declarada.
-  uB: { volt: 0.001 / s12 + 0.002, ohmRel: 0.005, amp: 0.1 / s12 + 0.05, gapMm: 0.02 / s12 + 0.01, chargeNc: 0.0001 / s12 + 0.0005, potV: 0.01 / s12 + 0.01 },
+  uB: { volt: 0.001 / s12 + 0.002, ohmAbs: 0.02, ohmRel: 0.005, amp: 0.001 / s12 + 0.005, probeA: 0.002 / s12 + 0.01 },
   calibration: {
-    dmm01: 'verified', scope01: 'verified', supply01: 'verified', elec01: 'pending', vernier01: 'pending', battery01: 'hypothetical',
-    r56k: 'hypothetical', r100k: 'hypothetical', r1k: 'hypothetical', c10u: 'hypothetical', c100n: 'hypothetical', er: 'hypothetical',
+    dmm01: 'verified', scope01: 'verified', supply01: 'verified', cs01: 'hypothetical', d01: 'hypothetical',
+    r1: 'hypothetical', r5: 'hypothetical', r10: 'hypothetical', l300: 'hypothetical', l150: 'hypothetical', lsat: 'pending',
   },
 };
 
-/** Variante curricular: componentes nominales, instrumentos ideales (sin carga ni ruido), placas sin borde ni parásitas. */
+/** Variante curricular: componentes nominales, instrumentos ideales (sin carga ni ruido), fuente, conmutador y sensor sin resistencia. */
 export function curricularParams(p: F25Params): F25Params {
   return {
-    ...p, scientificMode: 'CURRICULAR', noiseFactor: 0,
-    plates: { ...p.plates, edge: false, zeroM: 0 },
-    elec: { ...p.elec, offsetQ: 0, uncalScale: 1, cStray: 0 },
+    ...p, scientificMode: 'CURRICULAR', noiseFactor: 0, rSwitch: 1e-4,
+    supply: { ...p.supply, rInt: 1e-4 },
+    sensor: { ...p.sensor, R: 1e-4, offset: 0 },
   };
 }
 
 /** Rangos permitidos al docente (§7). */
 export const F25_TEACHER_RANGES = {
-  supplyV: [1, 10],
-  r: [10e3, 470e3],
-  c: [1e-6, 47e-6],
-  gapMm: [2, 10],
-  batteryV: [3, 9],
+  supplyV: [1, 12],
+  r: [1, 22],
+  l: [0.05, 0.5],
 } as const;

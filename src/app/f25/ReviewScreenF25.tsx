@@ -25,17 +25,13 @@ export function ReviewScreenF25({ onBack }: { onBack: () => void }) {
   const feedback = ev.components.flatMap((c) => c.items.filter((i) => i.feedbackKey && i.ok !== true).map((i) => ({ comp: c.id, key: i.feedbackKey!, params: i.params })));
   const issues = notebookIssuesF25(w, nb);
   const ec = expectedCalcF25(w, nb);
-  // Verdad del motor: τ del circuito de cada registro, R·C verdaderos y C verdadera de las placas al leer.
+  // Verdad del motor: τ y L verdaderas del circuito de cada registro (establecimiento y extinción) y R total.
   const runs = w.runOrder.map((i) => w.runs[i]).filter(Boolean);
-  const chargeRun = runs.find((r) => r.setup.switchPos === 'charge' && r.setup.supplyMode === 'dc');
-  const tauTrue = chargeRun?.setup.trueTau ?? NaN;
-  const disRun = runs.find((r) => r.setup.switchPos === 'discharge');
-  const rcTrue = disRun ? disRun.setup.trueR * disRun.setup.trueC : NaN;
-  const reads = w.readingOrder.map((id) => w.readings[id]);
-  const airQ = reads.find((r) => r.kind === 'charge' && r.setup?.battery && (r.setup?.slabF ?? 0) < 0.02);
-  const slabQ = reads.find((r) => r.kind === 'charge' && r.setup?.battery && (r.setup?.slabF ?? 0) > 0.98);
-  const cAirTrue = (airQ?.setup?.trueCp ?? NaN) * 1e12;
-  const erTrue = slabQ && airQ ? (slabQ.setup?.trueCp ?? NaN) / (airQ.setup?.trueCp ?? NaN) : NaN;
+  const riseRun = runs.find((r) => r.trigger === 'rise' && r.setup.switchPos === 'charge');
+  const tauTrue = riseRun?.setup.trueTau ?? NaN;
+  const lTrue = riseRun?.setup.trueL ?? NaN;
+  const rTrue = riseRun?.setup.trueRtot ?? NaN;
+  const iInfTrue = riseRun ? riseRun.setup.supplyV / riseRun.setup.trueRtot : NaN;
   const committed = SIMULATED_ERRORS_F25.filter((x) => (w.evidence[x.evidenceKey] ?? 0) > 0 || issues.includes(`nb:${errKeyF25(x)}`));
   return (
     <main className="review">
@@ -93,11 +89,11 @@ export function ReviewScreenF25({ onBack }: { onBack: () => void }) {
             <table className="data">
               <thead><tr><th>{t('f25.review.qty')}</th><th>{t('f25.review.yours')}</th><th>{t('f25.review.engine')}</th></tr></thead>
               <tbody>
-                <tr><td>{t('f25.review.tau')}</td><td>{f(ec.tau, 3)} ± {f(ec.uTau, 3)} s</td><td>{f(tauTrue, 3)} s</td></tr>
-                <tr><td>{t('f25.review.rc')}</td><td>{f(ec.rc, 3)} s</td><td>{f(rcTrue, 3)} s</td></tr>
-                <tr><td>{t('f25.review.cAir')}</td><td>{f(ec.cAir, 2)} ± {f(ec.uCAir, 2)} pF</td><td>{f(cAirTrue, 2)} pF</td></tr>
-                <tr><td>{t('f25.review.cAirPred')}</td><td>{f(ec.cAirPred, 2)} ± {f(ec.uCAirPred, 2)} pF</td><td>{f(cAirTrue, 2)} pF</td></tr>
-                <tr><td>{t('f25.review.er')}</td><td>{f(ec.er, 3)} ± {f(ec.uEr, 3)}</td><td>{f(erTrue, 3)} ({t('f25.review.erSlab', { er: f(w.params.plates.er, 2) })})</td></tr>
+                <tr><td>{t('f25.review.rtot')}</td><td>{f(ec.rtot, 2)} Ω</td><td>{f(rTrue, 2)} Ω</td></tr>
+                <tr><td>{t('f25.review.tau')}</td><td>{f(ec.tau * 1000, 2)} ± {f(ec.uTau * 1000, 2)} ms</td><td>{f(tauTrue * 1000, 2)} ms</td></tr>
+                <tr><td>{t('f25.review.L')}</td><td>{f(ec.L, 3)} ± {f(ec.uL, 3)} H</td><td>{f(lTrue, 3)} H</td></tr>
+                <tr><td>{t('f25.review.iInf')}</td><td>{f(ec.iInf, 3)} A</td><td>{f(iInfTrue, 3)} A</td></tr>
+                <tr><td>{t('f25.review.U')}</td><td>{f(ec.U * 1000, 1)} ± {f(ec.uU * 1000, 1)} mJ</td><td>{f(0.5 * lTrue * iInfTrue * iInfTrue * 1000, 1)} mJ</td></tr>
               </tbody>
             </table>
           </div>

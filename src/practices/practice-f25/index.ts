@@ -1,6 +1,6 @@
 /**
- * F25 — creación del mundo (fuente-generador, tablero con conmutador y módulos, multímetro, osciloscopio, placas con
- * lámina, galga y vernier, batería y electrómetro con patrón) y escenarios docentes.
+ * F25 — creación del mundo (fuente, tablero con conmutador y zócalos, módulos de resistores, bobinas, diodo y sensor de
+ * corriente, multímetro y osciloscopio con sonda diferencial y sonda de corriente) y escenarios docentes.
  */
 import type { F25Params, F25World } from '../../simulation/f25-world/types';
 import { createF25World } from '../../simulation/f25-world/world';
@@ -13,7 +13,7 @@ export interface PracticeF25Options {
   seed: number;
   scenarios?: F25Scenario[];
   params?: Partial<F25Params>;
-  /** 'CURRICULAR' (componentes nominales, instrumentos ideales) o 'REALISTIC' (tolerancias, cargas, fugas y borde). */
+  /** 'CURRICULAR' (componentes nominales, instrumentos ideales) o 'REALISTIC' (tolerancias, cargas y ruido). */
   scientificMode?: F25Params['scientificMode'];
 }
 
@@ -23,11 +23,10 @@ export function newPracticeF25World(opts: PracticeF25Options): F25World {
   return createF25World({ objects: buildObjectsF25(), scenarios: opts.scenarios ?? [], mode: opts.mode }, opts.seed, params);
 }
 
-/** Circuito de la ruta: fuente (V), escala del osciloscopio y espera de cada carga y descarga (s). */
-export const ROUTE_RC_F25 = { V: 5, vdiv: 2, tdivLong: 1, tdivShort: 0.5, waitS: 11 };
-/** Onda cuadrada suplementaria: 1 kΩ, 100 nF, 1 kHz, amplitud 2 V, 100 µs/div. */
-export const ROUTE_SQUARE_F25 = { A: 2, hz: 1000, tdiv: 1e-4, vdiv: 1 };
-/** Placas: separación de la ruta (mm en la escala del vernier) y espera antes de leer (s). */
-export const ROUTE_PLATES_F25 = { gapMm: 4, waitS: 2 };
+/**
+ * Circuito de la ruta: tensión máxima de la fuente (V; se baja si el rango del sensor no alcanza), escalas del
+ * osciloscopio (5 V/div, 0,5 A/div, 50 ms/div: ventana de 0,5 s ≈ 10τ con 25 muestras por τ) y ensayos de ascenso.
+ */
+export const ROUTE_RL_F25 = { V: 10, vdiv: 5, adiv: 0.5, tdiv: 0.05, tdivShort: 0.02, trials: 3 };
 
 export { DEFAULT_F25_PARAMS };

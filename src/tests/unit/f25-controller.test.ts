@@ -7,8 +7,8 @@ import { F25Controller, type PickHitF, type ViewAdapterF } from '../../engine/f2
 import type { F25Host } from '../../engine/f25/host';
 import type { F25Lab3D } from '../../engine/f25/F25Lab3D';
 import type { F25Command } from '../../simulation/f25-world/commands';
-import { dispatchF25, vernierF25 } from '../../simulation/f25-world/world';
-import { GEOF25 } from '../../simulation/f25-world/geometry';
+import { dispatchF25 } from '../../simulation/f25-world/world';
+import { GEOF25, diffSpot, jackSpot, probeSpot } from '../../simulation/f25-world/geometry';
 import { objRoom } from '../../engine/f25/layout';
 import { worldF25 } from '../helpersF25';
 
@@ -62,75 +62,79 @@ function drag(c: F25Controller, hitNext: (h: PickHitF | null) => void, id: strin
 describe('F25 — controlador de gestos', () => {
   it('arrastrar un resistor a su zócalo lo enchufa; a otro lugar, vuelve a la bandeja', () => {
     const { w, c, sent, hitNext } = setup();
-    const p = objRoom(w, 'r100k');
-    drag(c, hitNext, 'r100k', 'body', p, { x: G.slots.rs[0], y: G.slots.rs[1] });
-    expect(sent.some((x) => x.type === 'placePart' && x.id === 'r100k' && x.slot === 'rs')).toBe(true);
-    expect(w.slots.rs).toBe('r100k');
-    const q = objRoom(w, 'r100k');
-    drag(c, hitNext, 'r100k', 'body', q, { x: 200, y: 10 });
+    const p = objRoom(w, 'r5');
+    drag(c, hitNext, 'r5', 'body', p, { x: G.slots.rs[0], y: G.slots.rs[1] });
+    expect(sent.some((x) => x.type === 'placePart' && x.id === 'r5' && x.slot === 'rs')).toBe(true);
+    expect(w.slots.rs).toBe('r5');
+    const q = objRoom(w, 'r5');
+    drag(c, hitNext, 'r5', 'body', q, { x: 240, y: 50 });
     expect(w.slots.rs).toBeNull();
   });
 
-  it('con el capacitor en la mano, F lo da vuelta y se enchufa con el + hacia GND', () => {
+  it('la bobina va a su zócalo; con el diodo en la mano, F lo da vuelta', () => {
     const { w, c, hitNext, notes } = setup();
-    const p = objRoom(w, 'c10u');
-    drag(c, hitNext, 'c10u', 'body', p, { x: G.slots.c[0], y: G.slots.c[1] }, 20, () => {
+    drag(c, hitNext, 'l300', 'body', objRoom(w, 'l300'), { x: G.slots.l[0], y: G.slots.l[1] });
+    expect(w.slots.l).toBe('l300');
+    drag(c, hitNext, 'd01', 'body', objRoom(w, 'd01'), { x: G.slots.d[0], y: G.slots.d[1] }, 20, () => {
       expect(c.onKeyDown('f', false)).toBe(true);
     });
     expect(notes).toContain('f25.hint.flippedRev');
-    expect(w.slots.c).toBe('c10u');
-    expect(w.capReversed).toBe(true);
+    expect(w.slots.d).toBe('d01');
+    expect(w.diodeReversed).toBe(true);
   });
 
-  it('las sondas van a los bornes y la pinza de masa a GND', () => {
+  it('puntas, sonda diferencial y cable de la sonda de corriente', () => {
     const { w, c, hitNext } = setup();
-    const py = (G.postY[0] + G.postY[1]) / 2;
-    drag(c, hitNext, 'ch2p', 'body', objRoom(w, 'ch2p'), { x: G.posts.N2, y: py });
-    expect(w.scope.ch2.tip).toBe('N2');
-    drag(c, hitNext, 'ch1p', 'body', objRoom(w, 'ch1p'), { x: G.posts.N1, y: py });
-    expect(w.scope.ch1.tip).toBe('N1');
-    drag(c, hitNext, 'gnd01', 'body', objRoom(w, 'gnd01'), { x: G.posts.GND, y: py });
-    expect(w.scope.ground).toBe('GND');
+    dispatchF25(w, { type: 'placePart', id: 'cs01', slot: 'sense' });
+    dispatchF25(w, { type: 'placePart', id: 'l300', slot: 'l' });
+    dispatchF25(w, { type: 'placePart', id: 'r5', slot: 'rs' });
+    const [jx, jy] = jackSpot();
+    drag(c, hitNext, 'ch2c', 'plug', objRoom(w, 'ch2c'), { x: jx, y: jy });
+    expect(w.scope.ch2.plugged).toBe(true);
+    const [dx, dy] = diffSpot('L')!;
+    drag(c, hitNext, 'ch1p', 'body', objRoom(w, 'ch1p'), { x: dx, y: dy });
+    expect(w.scope.ch1.at).toBe('L');
+    const [px, py] = probeSpot('R')!;
+    drag(c, hitNext, 'probes01', 'tips', objRoom(w, 'probes01'), { x: px, y: py });
+    expect(w.meter.probes).toBe('R');
   });
 
-  it('clics: fuente, modo, conmutador, llave, selector del multímetro, traba del carro y batería', () => {
+  it('clics: fuente, modo, osciloscopio, conmutador y selector del multímetro', () => {
     const { w, c, hitNext } = setup();
     click(c, hitNext, 'supply01', 'power');
     expect(w.supply.on).toBe(true);
     click(c, hitNext, 'supply01', 'mode');
     expect(w.supply.mode).toBe('square');
+    click(c, hitNext, 'scope01', 'power');
+    expect(w.scope.on).toBe(true);
+    click(c, hitNext, 'scope01', 'trig');
+    expect(w.scope.trigger).not.toBe('off');
     click(c, hitNext, 'switch01', 'contactC');
     expect(w.sw.pos).toBe('charge');
     click(c, hitNext, 'switch01', 'contactD');
     expect(w.sw.pos).toBe('discharge');
     click(c, hitNext, 'switch01', 'lever');
     expect(w.sw.pos).toBe('open');
-    click(c, hitNext, 'switch01', 'key');
-    expect(w.sw.key).toBe(true);
     click(c, hitNext, 'dmm01', 'dial');
     expect(w.meter.mode).toBe('V');
-    click(c, hitNext, 'plates01', 'lock');
-    expect(w.plates.locked).toBe(!worldF25().plates.locked);
-    click(c, hitNext, 'battery01');
-    expect(w.plates.battery).toBe(true);
   });
 
-  it('perillas: arrastre vertical sobre la tensión de la fuente, la base de tiempo y el tornillo del carro', () => {
-    const { w, c, sent, hitNext } = setup();
+  it('perillas: arrastre vertical sobre la tensión de la fuente, la base de tiempo y los A/div', () => {
+    const { w, c, hitNext } = setup();
     dispatchF25(w, { type: 'setSupplyV', v: 2 });
     drag(c, hitNext, 'supply01', 'volt', { x: 100, y: 100 }, { x: 100, y: 0 });
     expect(w.supply.setV).toBeCloseTo(7, 6);
     const t0 = w.scope.tdiv;
     drag(c, hitNext, 'scope01', 'tdiv', { x: 100, y: 100 }, { x: 100, y: 40 });
     expect(w.scope.tdiv).toBeGreaterThan(t0);
-    const g0 = vernierF25(w);
-    drag(c, hitNext, 'plates01', 'knob', { x: 100, y: 100 }, { x: 100, y: 50 });
-    expect(vernierF25(w)).toBeGreaterThan(g0);
-    expect(sent.some((x) => x.type === 'setGap')).toBe(true);
+    const a0 = w.scope.ch2.adiv;
+    drag(c, hitNext, 'scope01', 'adiv', { x: 100, y: 100 }, { x: 100, y: 50 });
+    expect(w.scope.ch2.adiv).not.toBe(a0);
   });
 
   it('teclas: armar el osciloscopio y mover el conmutador', () => {
     const { w, c } = setup();
+    dispatchF25(w, { type: 'scopePower', on: true });
     dispatchF25(w, { type: 'setTrigger', mode: 'rise' });
     expect(c.onKeyDown('a', false)).toBe(true);
     expect(w.scope.armed).toBe(true);

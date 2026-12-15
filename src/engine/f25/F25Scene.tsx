@@ -1,8 +1,8 @@
 /**
  * Escena 3D de F25 (React Three Fiber): misma sala, luces y orbitador que las demás prácticas. Orden de cada
- * fotograma: dominio con paso fijo → interacción → vistas. A la izquierda, el tablero del circuito RC con la fuente y
- * el osciloscopio detrás; en el centro, la bandeja de módulos y el multímetro; a la derecha, el capacitor de placas
- * sobre su riel, la batería y el electrómetro.
+ * fotograma: dominio con paso fijo → interacción → vistas. A la izquierda, el tablero del circuito RL con la fuente y
+ * el osciloscopio detrás; a su derecha, la bandeja de módulos (resistores, bobinas, diodo, sonda de corriente) y el
+ * multímetro con sus puntas.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -70,14 +70,13 @@ function Objects() {
 }
 
 const TAG_Z: Record<string, number> = {
-  supply: 24, scope: 30, board: 6, switch: 12, resistor: 6, capacitor: 8, jumper: 5, multimeter: 13, probes: 5, scopeProbe: 6, groundClip: 6, plates: 16,
-  slab: 16, battery: 12, electrometer: 18, refcap: 6, feeler: 4,
+  supply: 24, scope: 30, board: 6, switch: 12, resistor: 6, jumper: 5, inductor: 13, diode: 5, sensor: 6, multimeter: 13, probes: 5, diffProbe: 6, currentLead: 6,
 };
-/** Corrimiento del nombre (cm en x, y) para que el tablero y las placas no tapen a sus piezas. */
-const TAG_DXY: Record<string, [number, number]> = { board: [40, -6], plates: [20, 6], slab: [-6, -8], groundClip: [4, 0] };
+/** Corrimiento del nombre (cm en x, y) para que el tablero no tape a sus piezas. */
+const TAG_DXY: Record<string, [number, number]> = { board: [40, -6], currentLead: [4, 0] };
 const HIDE_TAGS = new Set<string>([]);
 /** Aparatos montados (no están «sobre la mesada») cuyo nombre igual se muestra. */
-const MOUNTED_TAGS = new Set<string>(['switch', 'resistor', 'capacitor', 'jumper', 'slab', 'scopeProbe', 'groundClip', 'probes', 'feeler', 'refcap']);
+const MOUNTED_TAGS = new Set<string>(['switch', 'resistor', 'jumper', 'inductor', 'diode', 'sensor', 'diffProbe', 'currentLead', 'probes']);
 
 function tagBase(w: Parameters<typeof objRoom>[0], o: { id: string; kind: string; pose: { x: number; y: number; z: number } }) {
   return w.objects[o.id].support === 'hand' ? o.pose : objRoom(w, o.id);
@@ -125,7 +124,9 @@ function NameTags() {
       const [dx, dy] = o.support === 'hand' ? [0, 0] : (TAG_DXY[o.kind] ?? [0, 0]);
       slot.sprite.position.set(...toScene(base.x + dx, base.y + dy, base.z + (TAG_Z[o.kind] ?? 6)));
       const d = camPos.distanceTo(slot.sprite.position);
-      const h = Math.max(1.0, 16 * cmPerPx * d);
+      // De cerca (vista a la altura de los ojos) los nombres tapan las pantallas: se ocultan.
+      slot.sprite.visible = d >= 30 || isSel;
+      const h = Math.max(0.2, 16 * cmPerPx * d);
       slot.sprite.scale.set(h * slot.aspect, h, 1);
     }
     for (const [sid, s] of slots.current) {
@@ -169,7 +170,7 @@ function DemoCursor() {
   return <primitive object={sprite} />;
 }
 
-const EYE: Record<string, EyeTargetF25> = { scope01: 'scope01', dmm01: 'dmm01', elec01: 'elec01', supply01: 'supply01' };
+const EYE: Record<string, EyeTargetF25> = { scope01: 'scope01', dmm01: 'dmm01', supply01: 'supply01' };
 
 function Bridge() {
   const lab = useF25Lab();

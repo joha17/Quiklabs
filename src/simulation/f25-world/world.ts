@@ -298,7 +298,7 @@ function solveNodes(net: Net, iL: number): Record<Node | 'GND', number> {
 const elI = (e: El, V: Record<Node | 'GND', number>) => e.g * (V[e.a] - V[e.b] - e.e);
 
 /** Corriente de la fuente hacia S (A). */
-function supplyCurrent(w: F25World, net: Net, V: Record<Node | 'GND', number>): number {
+function supplyCurrent(net: Net, V: Record<Node | 'GND', number>): number {
   const s = net.els.find((e) => e.tag === 'source');
   if (s) return elI(s, V);
   const c = net.els.find((e) => e.tag === 'cc');
@@ -320,7 +320,7 @@ function netFor(w: F25World, t: number, iL: number): Net {
         changed = true;
       } else if (diodeOn) {
         const d = net.els.find((e) => e.tag === 'diode');
-        if (d && elI(d, V) < 0) {
+        if (d && elI(d, V) < 1e-9) {
           diodeOn = false;
           changed = true;
         }
@@ -328,7 +328,7 @@ function netFor(w: F25World, t: number, iL: number): Net {
     }
     if (w.supply.on && !changed) {
       if (cc === null) {
-        const I = supplyCurrent(w, net, V);
+        const I = supplyCurrent(net, V);
         if (Math.abs(I) > w.params.supply.iLim) {
           cc = Math.sign(I) * w.params.supply.iLim;
           changed = true;
@@ -412,6 +412,7 @@ function advanceSegment(w: F25World, net: Net, h: number): number {
   const i0 = c ? c.i : 0;
   let L = 1;
   let hh = h;
+  let snap: number | null = null;
   if (c) {
     const dir = Math.sign(af.a - af.b * i0) || 1;
     L = incL(c, i0, dir);
@@ -424,7 +425,14 @@ function advanceSegment(w: F25World, net: Net, h: number): number {
     if (d) {
       const p = d.g * (af.n0[d.a] - af.n0[d.b] - d.e);
       const q = d.g * (af.n1[d.a] - af.n1[d.b]);
-      if (Math.abs(q) > 1e-12) hh = Math.min(hh, timeTo(i0, af.a, af.b, L, -p / q));
+      if (Math.abs(q) > 1e-12) {
+        const tgt = -p / q;
+        const td = timeTo(i0, af.a, af.b, L, tgt);
+        if (td <= hh) {
+          hh = td;
+          snap = tgt;
+        }
+      }
     }
     hh = Math.max(hh, Math.min(h, 1e-9));
   }
@@ -446,7 +454,7 @@ function advanceSegment(w: F25World, net: Net, h: number): number {
     // Corriente constante: trabajo cc·∫V_S dt (el resistor en paralelo ya está en el calor).
     E.source += net.cc * (af.n0.S * hh + af.n1.S * I1);
   }
-  if (c) c.i = i1;
+  if (c) c.i = snap !== null && hh > 0 ? snap : i1;
   return hh;
 }
 
@@ -460,7 +468,7 @@ function solveLive(w: F25World) {
   const d = find('diode');
   const am = find('ammeter');
   w.live = {
-    vS: V.S, vN1: V.N1, vN2: V.N2, vN3: V.N3, iS: supplyCurrent(w, net, V), iSense: sense ? elI(sense, V) : 0, iL: i,
+    vS: V.S, vN1: V.N1, vN2: V.N2, vN3: V.N3, iS: supplyCurrent(net, V), iSense: sense ? elI(sense, V) : 0, iL: i,
     iDiode: d ? elI(d, V) : 0, iMeter: am ? elI(am, V) : w.meter.probes === 'series' && w.meter.mode === 'A' && sense ? elI(sense, V) : 0,
   };
   return { net, V };
@@ -1363,6 +1371,7 @@ function readCursor(w: F25World, ch: 'ch1' | 'ch2', tS: number, runId?: number):
   const r = addReading(w, {
     kind: 'trace', instrumentId: 'scope01', value, unit: ch === 'ch1' ? 'V' : 'A', resolution: run.lsb[ch], uncertainty: sig(Math.max(uB, run.lsb[ch] / Math.sqrt(3)) + 0.02 * run.div[ch], 4),
     sourceObjectIds: ['scope01', ch === 'ch1' ? 'ch1p' : 'ch2c'], qualityFlags: qf, trueValue: value, channel: ch, target: chTarget(run, ch), aux: tk, run: run.id, setup: setupOfF25(w, run), trial: run.trial,
+    valid: !qf.includes('UNPLUGGED'),
   });
   emitF25(w, 'CURSOR_READ', warnIf(qf), { v: value, s: tk, u: ch === 'ch1' ? 'V' : 'A' });
   return { ok: true, id: r.id, value };
@@ -1445,7 +1454,7 @@ export function stepF25World(w: F25World): void {
     if (s.armed && w.recording === null) {
       solveLiveAt(w, V, net);
       const v = ch1True(w);
-      const L = p.scope.trigLevel;
+      const L = s.trigger === 'fall' ? -p.scope.trigLevel : p.scope.trigLevel;
       const fire = s.trigger === 'rise' ? s.lastCh1 < L && v >= L : s.trigger === 'fall' ? s.lastCh1 > L && v <= L : false;
       s.lastCh1 = v;
       if (fire) {
@@ -1487,7 +1496,7 @@ function solveLiveAt(w: F25World, V: Record<Node | 'GND', number>, net: Net) {
   const d = find('diode');
   const am = find('ammeter');
   w.live = {
-    vS: V.S, vN1: V.N1, vN2: V.N2, vN3: V.N3, iS: supplyCurrent(w, net, V), iSense: sense ? elI(sense, V) : 0, iL: coilI(w),
+    vS: V.S, vN1: V.N1, vN2: V.N2, vN3: V.N3, iS: supplyCurrent(net, V), iSense: sense ? elI(sense, V) : 0, iL: coilI(w),
     iDiode: d ? elI(d, V) : 0, iMeter: am ? elI(am, V) : w.meter.probes === 'series' && w.meter.mode === 'A' && sense ? elI(sense, V) : 0,
   };
 }

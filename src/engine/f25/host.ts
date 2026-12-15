@@ -18,8 +18,8 @@ export interface F25Host {
   onLens?(target: F25Lens | null): void;
 }
 
-/** Lo que se amplía: la pantalla del osciloscopio, la del multímetro, la del electrómetro o la escala del vernier. */
-export type F25Lens = 'scope01' | 'dmm01' | 'elec01' | 'vernier';
+/** Lo que se amplía: la pantalla del osciloscopio o la del multímetro. */
+export type F25Lens = 'scope01' | 'dmm01';
 
 /** Los sonidos de F25 son los del sintetizador común. */
 export type F25Sound = ReactionSound;

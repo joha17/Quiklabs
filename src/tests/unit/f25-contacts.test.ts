@@ -3,8 +3,8 @@
  * perfil que dibuja la escena (`geometry.ts`), así que estas pruebas validan también lo que se ve:
  * - al crear el mundo, en cada escenario, semilla y modo;
  * - después de cada comando y de cada paso de la ruta ideal;
- * - en los extremos de cada movimiento (carro en los topes, placa girada, lámina dentro y fuera, galga, conmutador en
- *   cada posición, puntas y sondas en cada borne, módulos en cada zócalo).
+ * - en los extremos de cada movimiento (conmutador en cada posición, puntas y sonda diferencial en cada lugar, cable de
+ *   la sonda de corriente enchufado y suelto, cada módulo en cada zócalo que admite).
  */
 import { describe, expect, it } from 'vitest';
 import type { F25Command } from '../../simulation/f25-world/commands';
@@ -14,7 +14,7 @@ import { F25_SCENARIOS } from '../../practices/practice-f25/error-scenarios';
 import { BENCH_F25 } from '../../practices/practice-f25/definition';
 import * as h from '../helpersF25';
 
-const SEEDS = [118, 20261124, 7];
+const SEEDS = [125, 20261201, 7];
 
 describe('F25 — contactos y AABB', () => {
   it.each([undefined, ...F25_SCENARIOS])('al crear el mundo (%s) no hay interpenetraciones y todo queda sobre la mesada', (s) => {
@@ -56,51 +56,33 @@ describe('F25 — contactos y AABB', () => {
     expect(bad.slice(0, 5)).toEqual([]);
   });
 
-  it('extremos: carro en los topes, placa girada, lámina, galga, conmutador, puntas, sondas y módulos', () => {
+  it('extremos: conmutador, puntas, sonda diferencial, cable de corriente y módulos en cada zócalo', () => {
     const w = h.worldF25();
     const C = (c: F25Command) => h.cmdF25(w, c);
     for (const item of ['coat', 'goggles', 'shoes', 'hair'] as const) C({ type: 'equipPpe', item, on: true });
     C({ type: 'startWork' });
-    for (const mm of [2, 4, 6, 10]) {
-      C({ type: 'setGap', mm });
-      for (const deg of [-2, 0, 2]) {
-        C({ type: 'setTilt', deg });
-        expect(overlapsF25(w), `separación ${mm} giro ${deg}`).toEqual([]);
-      }
-      C({ type: 'setTilt', deg: 0 });
-      for (const f of [0, 0.5, 1]) {
-        C({ type: 'setSlab', f });
-        expect(overlapsF25(w), `separación ${mm} lámina ${f}`).toEqual([]);
-      }
-      C({ type: 'setSlab', f: 0 });
-      C({ type: 'placeFeeler', on: true });
-      expect(overlapsF25(w), `galga a ${mm}`).toEqual([]);
-      C({ type: 'placeFeeler', on: false });
-    }
     for (const pos of ['charge', 'open', 'discharge'] as const) {
       C({ type: 'setSwitch', pos });
-      C({ type: 'dischargeKey', on: true });
       expect(overlapsF25(w), `conmutador ${pos}`).toEqual([]);
-      C({ type: 'dischargeKey', on: false });
     }
-    for (const at of ['C', 'R', 'series', 'source', 'none'] as const) {
-      C({ type: 'placeProbes', at });
-      expect(overlapsF25(w), `puntas ${at}`).toEqual([]);
-    }
-    for (const at of ['S', 'N1', 'N2', 'none'] as const) {
-      C({ type: 'setTip', ch: 'ch1', at });
-      C({ type: 'setTip', ch: 'ch2', at: at === 'N2' ? 'N1' : 'N2' });
-      expect(overlapsF25(w), `sondas ${at}`).toEqual([]);
-    }
-    for (const [rs, rp, c] of [['r56k', 'r100k', 'c10u'], ['r1k', 'jumper01', 'c100n'], ['jumper01', 'r56k', 'c10u']] as const) {
-      for (const s of ['rs', 'rp', 'c'] as const) if (w.slots[s]) C({ type: 'placePart', id: w.slots[s] as string, slot: null });
+    C({ type: 'setSwitch', pos: 'open' });
+    for (const [sense, rs, l, d] of [['cs01', 'r5', 'l300', 'd01'], ['jumper01', 'r10', 'l150', null], ['r1', 'jumper01', 'lsat', 'd01']] as const) {
+      for (const s of ['sense', 'rs', 'l', 'd'] as const) if (w.slots[s]) C({ type: 'placePart', id: w.slots[s] as string, slot: null });
+      C({ type: 'placePart', id: sense, slot: 'sense' });
       C({ type: 'placePart', id: rs, slot: 'rs' });
-      C({ type: 'placePart', id: rp, slot: 'rp' });
-      C({ type: 'placePart', id: c, slot: 'c' });
-      expect(overlapsF25(w), `módulos ${rs} ${rp} ${c}`).toEqual([]);
+      C({ type: 'placePart', id: l, slot: 'l' });
+      if (d) C({ type: 'placePart', id: d, slot: 'd', reversed: true });
+      expect(overlapsF25(w), `módulos ${sense} ${rs} ${l} ${d}`).toEqual([]);
+      for (const at of ['L', 'R', 'series', 'source', 'none'] as const) {
+        C({ type: 'placeProbes', at });
+        for (const da of ['L', 'R', 'S', 'none'] as const) {
+          C({ type: 'setDiff', at: da });
+          expect(overlapsF25(w), `puntas ${at} sonda ${da}`).toEqual([]);
+        }
+      }
+      C({ type: 'plugCurrent', on: true });
+      expect(overlapsF25(w), `cable de corriente con ${sense}`).toEqual([]);
+      C({ type: 'plugCurrent', on: false });
     }
-    C({ type: 'placeRef', on: true });
-    C({ type: 'connectBattery', on: true });
-    expect(overlapsF25(w), 'patrón y batería').toEqual([]);
   });
 });

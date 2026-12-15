@@ -9,9 +9,9 @@ import { SIMULATED_ERRORS_F25, F25_SCENARIOS } from '../../practices/practice-f2
 import { F25_STAGE_ORDER } from '../../practices/practice-f25/workflow.machine';
 import { f25StageEvidence } from '../../practices/practice-f25/evidence';
 import { evaluateF25 } from '../../practices/practice-f25/rubric';
-import { CALC_FIELDS_F25, INSTRUMENTS_F25, MCQ1_OPTIONS_F25, MCQ2_OPTIONS_F25, MCQ3_OPTIONS_F25, QUESTIONS_F25, CONDITIONS_F25, SETUP_FIELDS_F25, emptyF25Notebook } from '../../practices/practice-f25/notebook';
+import { CALC_FIELDS_F25, INSTRUMENTS_F25, MCQ1_OPTIONS_F25, MCQ2_OPTIONS_F25, MCQ3_OPTIONS_F25, QUESTIONS_F25, emptyF25Notebook } from '../../practices/practice-f25/notebook';
 import { buildObjectsF25 } from '../../practices/practice-f25/definition';
-import { EVENT_ERR, SHOW_INFO } from '../../app/f25/feedback';
+import { SHOW_INFO } from '../../app/f25/feedback';
 import { buildDemoScriptF25 } from '../../app/f25/demo/script';
 import { fillNotebookF25, idealRouteF25, worldF25 } from '../helpersF25';
 
@@ -25,9 +25,12 @@ describe('F25 · textos', () => {
   });
 
   it('cada error simulado tiene retroalimentación y cada evento de error apunta a uno existente', () => {
-    expect(SIMULATED_ERRORS_F25).toHaveLength(45);
+    expect(SIMULATED_ERRORS_F25).toHaveLength(40);
+    expect(new Set(SIMULATED_ERRORS_F25.map((e) => e.id)).size).toBe(40);
     for (const e of SIMULATED_ERRORS_F25) expect(has(e.feedbackKey), e.feedbackKey).toBe(true);
-    for (const [ev, code] of Object.entries(EVENT_ERR)) expect(has(`f25fb.${code}`), ev).toBe(true);
+    // Cada errF25 del mundo nombra un error del catálogo.
+    const codes = new Set([...src.matchAll(/errF25\(w, '(E\d\d)'/g)].map((m) => m[1]));
+    for (const c of codes) expect(SIMULATED_ERRORS_F25.some((e) => e.id === `F25-${c}`), c).toBe(true);
   });
 
   it('cada rechazo del dominio tiene texto', () => {
@@ -40,12 +43,17 @@ describe('F25 · textos', () => {
     for (const c of SHOW_INFO) expect(has(`f25.ev.${c}`), c).toBe(true);
     const lines = src.split('\n').filter((l) => /(emit|latch)F25\(w, /.test(l) && !/errF25/.test(l));
     const emitted = new Set(lines.flatMap((l) => [...l.matchAll(/'([A-Z][A-Z_]+)'/g)].map((m) => m[1])).filter((c) => !['INFO', 'WARN', 'ALERT', 'CRITICAL'].includes(c)));
-    expect(emitted.size).toBeGreaterThan(30);
+    expect(emitted.size).toBeGreaterThan(25);
     for (const c of emitted) expect(has(`f25.ev.${c}`), c).toBe(true);
-    const flags = new Set([...src.matchAll(/(?:qf|flags|out)\.push\('([A-Z_]+)'\)/g)].map((m) => m[1]));
-    expect(flags.size).toBeGreaterThan(10);
+    for (const o of buildObjectsF25()) expect(has(`f25.ev.INSPECT_${o.kind.toUpperCase()}`), o.kind).toBe(true);
+    for (const [, ev] of Object.entries({ goggles: 'PPE_GOGGLES', coat: 'PPE_COAT', shoes: 'PPE_SHOES', hair: 'PPE_HAIR' })) expect(has(`f25.ev.${ev}`), ev).toBe(true);
+    const flags = new Set([...src.matchAll(/\.push\('(?:ch[12]:)?([A-Z_]+)'\)/g)].map((m) => m[1]));
+    for (const f of ['CLIPPED', 'ADJUSTED', 'SCALE_CHANGED']) flags.add(f);
+    expect(flags.size).toBeGreaterThan(15);
     for (const f of flags) expect(has(`f25.flag.${f}`), f).toBe(true);
-    for (const b of ['GROUND_LOOP', 'CAP_DAMAGED']) expect(has(`f25.safety.block.${b}`), b).toBe(true);
+    const blocks = new Set([...src.matchAll(/block = \{ code: '([A-Z_]+)'/g)].map((m) => m[1]));
+    expect(blocks.size).toBe(2);
+    for (const b of blocks) expect(has(`f25.safety.block.${b}`), b).toBe(true);
   });
 
   it('etapas, banderas de evidencia, escenarios, objetos y libreta tienen texto', () => {
@@ -58,18 +66,16 @@ describe('F25 · textos', () => {
       expect(has(`f25.kind.${o.kind}`), o.kind).toBe(true);
     }
     for (const q of QUESTIONS_F25) expect(has(`f25.nb.f.analysis.${q}`), q).toBe(true);
-    for (const k of SETUP_FIELDS_F25) expect(has(`f25.nb.setupF.${k}`), k).toBe(true);
     for (const k of CALC_FIELDS_F25) expect(has(`f25.nb.calc.${k}`), k).toBe(true);
     for (const k of INSTRUMENTS_F25) expect(has(`f25.nb.inst.${k}`), k).toBe(true);
     for (const k of MCQ1_OPTIONS_F25) expect(has(`f25.nb.mcq1Opt.${k}`), k).toBe(true);
     for (const k of MCQ2_OPTIONS_F25) expect(has(`f25.nb.mcq2Opt.${k}`), k).toBe(true);
     for (const k of MCQ3_OPTIONS_F25) expect(has(`f25.nb.mcq3Opt.${k}`), k).toBe(true);
-    for (const k of CONDITIONS_F25) expect(has(`f25.nb.condOpt.${k}`), k).toBe(true);
     for (const k of ['ppe', 'damage']) expect(has(`f25fb.${k}`), k).toBe(true);
   });
 
   it('componentes, ítems y retroalimentación de la rúbrica tienen texto', () => {
-    const out = idealRouteF25(118);
+    const out = idealRouteF25(125);
     const ev = evaluateF25(out.w, fillNotebookF25(out.w, out.ids));
     for (const c of ev.components) {
       expect(has(`f25.comp.${c.id}`), c.id).toBe(true);

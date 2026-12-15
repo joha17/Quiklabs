@@ -1,19 +1,20 @@
 /**
  * Guion de la demostración de F25: la MANO VIRTUAL recorre la práctica con los mismos comandos que el estudiante
- * (EPP y reconocimiento; masa del osciloscopio, cero del vernier con la galga, electrómetro en cero y calibrado con el
- * patrón; resistores medidos con el óhmetro y capacitor comprobado descargado; circuito armado con las puntas en N1 y
- * N2; carga con 100 kΩ; descargas con 100 kΩ y 56 kΩ; onda cuadrada sobre 1 kΩ y 100 nF; placas a 4 mm con aire,
- * lámina y carga aislada; libreta y cierre seguro). Usa la misma ruta que las pruebas de integración (route.ts), en el
- * mismo orden. No genera nota.
+ * (EPP y reconocimiento; osciloscopio encendido, sonda de corriente en su zócalo con el cable enchufado y el cero sin
+ * corriente; bobina de 0,30 H, resistor de 5 Ω y diodo de supresión; bobinado y resistor medidos con el óhmetro;
+ * sonda diferencial sobre la bobina; tres ascensos con disparo, régimen y extinción por el contacto de descarga;
+ * cambio a 10 Ω sin energía, ascenso y extinción; libreta y cierre seguro). Sigue la misma ruta que las pruebas de
+ * integración (route.ts), en el mismo orden. No genera nota.
  */
 import type { DemoDirectorF25, DemoStepF25 } from './director';
 import type { F25Notebook } from '../../../practices/practice-f25/notebook';
 import type { F25Command } from '../../../simulation/f25-world/commands';
 import type { EyeTargetF25 } from '../../../engine/f25/F25Lab3D';
 import { fillNotebookF25 } from '../../../practices/practice-f25/notebook-fill';
-import { CHARGE_CURSORS_F25, INSPECT_F25, emptyRouteIdsF25 } from '../../../practices/practice-f25/route';
-import { ROUTE_PLATES_F25, ROUTE_RC_F25, ROUTE_SQUARE_F25 } from '../../../practices/practice-f25';
-import { vernierF25 } from '../../../simulation/f25-world/world';
+import { INSPECT_F25, emptyRouteIdsF25, routeAdivF25, routeVoltageF25 } from '../../../practices/practice-f25/route';
+import { ROUTE_RL_F25 } from '../../../practices/practice-f25';
+import { coilI } from '../../../simulation/f25-world/world';
+import type { SlotId } from '../../../simulation/f25-world/types';
 import { useF25 } from '../store';
 
 export interface DemoUiHooksF25 {
@@ -33,7 +34,7 @@ export function buildDemoScriptF25(ui: DemoUiHooksF25): DemoStepF25[] {
   };
   const worldWait = (d: DemoDirectorF25, s: number) => worldUntil(d, () => false, s);
 
-  /** La cámara llega a la vista de lectura (de frente y a la altura de la pantalla o la escala) antes de leer. */
+  /** La cámara llega a la vista de lectura (de frente y a la altura de la pantalla) antes de leer. */
   const eyeLevel = async (d: DemoDirectorF25, target: EyeTargetF25) => {
     d.lab.camera?.eyeLevel(target);
     await d.wait(3);
@@ -49,11 +50,9 @@ export function buildDemoScriptF25(ui: DemoUiHooksF25): DemoStepF25[] {
     return r;
   };
 
-  /** Espera a que se estabilicen el multímetro, el electrómetro y las placas (tiempo del mundo). */
+  /** Espera a que se estabilice el multímetro (tiempo del mundo). */
   const settle = async (d: DemoDirectorF25) => {
-    const w = () => d.w;
-    const until = () => Math.max(w().meter.settleUntil, w().elec.settleUntil, w().plates.settleUntil);
-    await d.fast(3, () => worldUntil(d, () => w().timeS >= until(), 6));
+    await d.fast(3, () => worldUntil(d, () => d.w.timeS >= d.w.meter.settleUntil, 6));
     await worldWait(d, 0.2);
   };
 
@@ -62,30 +61,33 @@ export function buildDemoScriptF25(ui: DemoUiHooksF25): DemoStepF25[] {
     await d.fast(4, () => worldUntil(d, () => d.w.recording === null && !d.w.scope.armed, maxS));
   };
 
-  /** Gira el tornillo del carro a pasos hasta la escala pedida. */
-  const screw = async (d: DemoDirectorF25, mm: number) => {
-    await d.press('plates01', undefined, 0.2);
-    await d.steps01(vernierF25(d.w), mm, 0.2, (v) => void D(d, { type: 'setGap', mm: Math.round(v * 50) / 50 }), 0.03);
-    D(d, { type: 'setGap', mm });
-    d.endPress();
-  };
-
-  /** Desliza la lámina entre las placas (o la saca) a pasos. */
-  const slab = async (d: DemoDirectorF25, f: number) => {
-    await d.press('slab01', undefined, 0.2);
-    await d.steps01(d.w.plates.slabF, f, 0.1, (v) => void D(d, { type: 'setSlab', f: Math.round(v * 100) / 100 }), 0.04);
-    D(d, { type: 'setSlab', f });
-    d.endPress();
-  };
-
-  /** Óhmetro sobre el zócalo en serie con el resistor indicado. */
-  const ohm = async (d: DemoDirectorF25, id: string) => {
-    d.station('A');
-    if (d.w.slots.rs && d.w.slots.rs !== id) await tap(d, d.w.slots.rs, { type: 'placePart', id: d.w.slots.rs, slot: null });
-    await tap(d, id, { type: 'placePart', id, slot: 'rs' }, 0.5);
+  /** Sin energía: descarga, fuente apagada, corriente en cero y conmutador abierto (como `deenergize` de la ruta). */
+  const deenergize = async (d: DemoDirectorF25) => {
     d.station('C');
+    if (d.w.sw.pos === 'charge' || Math.abs(coilI(d.w)) > 0) await tap(d, 'switch01', { type: 'setSwitch', pos: 'discharge' });
+    d.station('A');
+    await tap(d, 'supply01', { type: 'supplyPower', on: false });
+    await d.fast(3, () => worldUntil(d, () => Math.abs(coilI(d.w)) <= 1e-3, 4));
+    d.station('C');
+    await tap(d, 'switch01', { type: 'setSwitch', pos: 'open' });
+    if (d.w.safety.block) D(d, { type: 'acknowledge' });
+  };
+
+  /** Módulo en su zócalo y en el sentido correcto (como `seat` de la ruta). */
+  const seat = async (d: DemoDirectorF25, id: string, slot: SlotId) => {
+    const rev = slot === 'sense' ? d.w.senseReversed : slot === 'd' ? d.w.diodeReversed : false;
+    if (d.w.slots[slot] === id && !rev) return;
+    const cur = d.w.slots[slot];
+    if (cur) await tap(d, cur, { type: 'placePart', id: cur, slot: null }, 0.5);
+    await tap(d, id, { type: 'placePart', id, slot, reversed: false }, 0.6);
+  };
+
+  /** Óhmetro sobre la bobina o el resistor. */
+  const ohm = async (d: DemoDirectorF25, at: 'L' | 'R') => {
+    d.station('D');
     await tap(d, 'dmm01', { type: 'setMeterMode', mode: 'ohm' });
-    await tap(d, 'probes01', { type: 'placeProbes', at: 'R' }, 0.5);
+    d.station('B');
+    await tap(d, 'probes01', { type: 'placeProbes', at }, 0.5);
     await settle(d);
     await eyeLevel(d, 'dmm01');
     const r = d.c.readMeter()?.id ?? '';
@@ -94,41 +96,46 @@ export function buildDemoScriptF25(ui: DemoUiHooksF25): DemoStepF25[] {
     return r;
   };
 
+  const meterOff = async (d: DemoDirectorF25) => {
+    d.station('D');
+    await tap(d, 'probes01', { type: 'placeProbes', at: 'none' });
+    await tap(d, 'dmm01', { type: 'setMeterMode', mode: 'off' });
+  };
+
   /** Un registro con disparo: armar, mover el conmutador y esperar la ventana completa. */
   const capture = async (d: DemoDirectorF25, trigger: 'rise' | 'fall', pos: 'charge' | 'discharge') => {
-    d.station('A');
+    d.station('E');
     await tap(d, 'scope01', { type: 'setTrigger', mode: trigger });
     await tap(d, 'scope01', { type: 'armScope' });
     await worldWait(d, 0.2);
-    d.station('D');
-    await d.wait(0.6);
+    d.station('C');
+    await d.wait(0.4);
     await tap(d, 'switch01', { type: 'setSwitch', pos }, 0.4);
-    await waitRun(d, 10 * d.w.scope.tdiv + 2);
+    await waitRun(d, 10 * d.w.scope.tdiv + 1);
   };
 
-  const dischargeOnce = async (d: DemoDirectorF25) => {
-    await capture(d, 'fall', 'discharge');
+  const readRise = async (d: DemoDirectorF25) => {
     await eyeLevel(d, 'scope01');
     lens('scope01');
     await d.wait(0.6);
-    const v0 = d.c.readCursor('ch2', 0);
-    ids.disV0.push(v0?.id ?? '');
-    await d.wait(0.6);
-    ids.disCross.push(d.c.readCrossing('ch2', Math.round(0.368 * (v0?.value ?? 0) * 1000) / 1000)?.id ?? '');
-    await d.wait(1);
-    lens(null);
+    const win = 10 * d.w.scope.tdiv;
+    const inf = d.c.readCursor('ch2', win);
+    ids.inf.push(inf?.id ?? '');
+    await d.wait(0.5);
+    ids.cross.push(d.c.readCrossing('ch2', Math.round(0.632 * (inf?.value ?? 0) * 1000) / 1000)?.id ?? '');
+    await d.wait(0.8);
   };
 
-  const plateRead = async (d: DemoDirectorF25) => {
-    await d.fast(3, () => worldWait(d, ROUTE_PLATES_F25.waitS));
-    await settle(d);
-    await eyeLevel(d, 'elec01');
-    ids.q.push(d.c.readElectrometer('Q')?.id ?? '');
+  const readDecay = async (d: DemoDirectorF25) => {
+    await eyeLevel(d, 'scope01');
+    lens('scope01');
     await d.wait(0.6);
-    ids.v.push(d.c.readElectrometer('V')?.id ?? '');
+    const i0 = d.c.readCursor('ch2', 0);
+    ids.i0.push(i0?.id ?? '');
+    await d.wait(0.5);
+    ids.dCross.push(d.c.readCrossing('ch2', Math.round(0.368 * (i0?.value ?? 0) * 1000) / 1000)?.id ?? '');
     await d.wait(0.8);
     lens(null);
-    d.station('B');
   };
 
   return [
@@ -154,179 +161,122 @@ export function buildDemoScriptF25(ui: DemoUiHooksF25): DemoStepF25[] {
       },
     },
     {
-      part: 'B', key: 'prepare',
+      part: 'E', key: 'prepare',
       run: async (d) => {
         if (d.w.safety.block) D(d, { type: 'acknowledge' });
-        d.station('A');
-        await d.wait(0.8);
-        await tap(d, 'gnd01', { type: 'setGround', at: 'GND' }, 0.5);
-        d.station('B');
-        await d.wait(1);
-        if (d.w.plates.battery) await tap(d, 'battery01', { type: 'connectBattery', on: false });
-        if (d.w.plates.slabF > 0) await slab(d, 0);
-        if (d.w.plates.tiltDeg !== 0) await tap(d, 'plates01', { type: 'setTilt', deg: 0 });
-        await screw(d, 5);
-        await tap(d, 'feeler01', { type: 'placeFeeler', on: true }, 0.5);
-        await screw(d, 3);
-        await tap(d, 'plates01', { type: 'zeroVernier' }, 0.4);
-        await tap(d, 'feeler01', { type: 'placeFeeler', on: false }, 0.4);
-        if (Math.abs(d.w.plates.Q) > 0) await tap(d, 'plates01', { type: 'groundPlates' });
+        await deenergize(d);
         d.station('E');
-        await d.wait(1);
-        await tap(d, 'elec01', { type: 'connectElectrometer', on: true });
-        await settle(d);
-        await tap(d, 'elec01', { type: 'zeroElectrometer' }, 0.4);
-        await tap(d, 'cref01', { type: 'placeRef', on: true }, 0.5);
-        await tap(d, 'elec01', { type: 'calibrateElectrometer' }, 0.4);
-        await tap(d, 'cref01', { type: 'placeRef', on: false }, 0.4);
+        await d.wait(0.6);
+        await tap(d, 'scope01', { type: 'scopePower', on: true });
+        d.station('B');
+        await seat(d, 'cs01', 'sense');
+        await tap(d, 'ch2c', { type: 'plugCurrent', on: true }, 0.5);
+        d.station('E');
+        await tap(d, 'scope01', { type: 'zeroProbe' }, 0.4);
       },
     },
     {
-      part: 'C', key: 'components',
+      part: 'B', key: 'design',
       run: async (d) => {
-        d.station('A');
-        await d.wait(0.8);
-        if (d.w.supply.on) await tap(d, 'supply01', { type: 'supplyPower', on: false });
-        await tap(d, 'switch01', { type: 'setSwitch', pos: 'open' });
-        if (d.w.slots.rp) await tap(d, d.w.slots.rp, { type: 'placePart', id: d.w.slots.rp, slot: null });
-        ids.r2 = await ohm(d, 'r56k');
-        ids.r1 = await ohm(d, 'r100k');
-        d.station('A');
-        if (d.w.slots.c !== 'c10u') {
-          if (d.w.slots.c) await tap(d, d.w.slots.c, { type: 'placePart', id: d.w.slots.c, slot: null });
-          await tap(d, 'c10u', { type: 'placePart', id: 'c10u', slot: 'c', reversed: false }, 0.6);
-        } else if (d.w.capReversed) await tap(d, 'c10u', { type: 'flipCap' });
-        d.station('C');
-        await tap(d, 'dmm01', { type: 'setMeterMode', mode: 'V' });
-        await tap(d, 'probes01', { type: 'placeProbes', at: 'C' }, 0.5);
-        await settle(d);
-        await eyeLevel(d, 'dmm01');
-        ids.v0 = d.c.readMeter()?.id ?? '';
-        await d.wait(0.8);
-        lens(null);
-        d.station('C');
-        await tap(d, 'probes01', { type: 'placeProbes', at: 'none' });
-        await tap(d, 'dmm01', { type: 'setMeterMode', mode: 'off' });
+        d.station('B');
+        await d.wait(0.6);
+        await seat(d, 'l300', 'l');
+        await seat(d, 'r5', 'rs');
+        await seat(d, 'd01', 'd');
+        ids.rL = await ohm(d, 'L');
+        ids.r1 = await ohm(d, 'R');
+        await meterOff(d);
       },
     },
     {
-      part: 'A', key: 'build',
+      part: 'E', key: 'connect',
       run: async (d) => {
+        const R = ROUTE_RL_F25;
+        d.station('B');
+        await tap(d, 'ch1p', { type: 'setDiff', at: 'L', reversed: false }, 0.5);
+        d.station('E');
+        await tap(d, 'scope01', { type: 'setVdiv', v: R.vdiv });
+        await tap(d, 'scope01', { type: 'setAdiv', a: routeAdivF25(d.w) });
+        await tap(d, 'scope01', { type: 'setTdiv', s: R.tdiv });
         d.station('A');
-        await d.wait(0.8);
-        await tap(d, 'ch1p', { type: 'setTip', ch: 'ch1', at: 'N1' }, 0.5);
-        await tap(d, 'ch2p', { type: 'setTip', ch: 'ch2', at: 'N2' }, 0.5);
-        await tap(d, 'scope01', { type: 'setVdiv', ch: 'ch1', v: ROUTE_RC_F25.vdiv });
-        await tap(d, 'scope01', { type: 'setVdiv', ch: 'ch2', v: ROUTE_RC_F25.vdiv });
         await tap(d, 'supply01', { type: 'setSupplyMode', mode: 'dc' });
+        const V = routeVoltageF25(d.w);
         await d.press('supply01', undefined, 0.2);
-        await d.steps01(d.w.supply.setV, ROUTE_RC_F25.V, 0.5, (v) => void D(d, { type: 'setSupplyV', v: Math.round(v * 10) / 10 }), 0.05);
-        D(d, { type: 'setSupplyV', v: ROUTE_RC_F25.V });
+        await d.steps01(d.w.supply.setV, V, 0.5, (v) => void D(d, { type: 'setSupplyV', v: Math.round(v * 10) / 10 }), 0.05);
+        D(d, { type: 'setSupplyV', v: V });
         d.endPress();
+        if (!d.w.probeCalibrated) {
+          // Sonda sin certificar (S12): se calibra contra el amperímetro en serie con la corriente establecida.
+          d.station('D');
+          await tap(d, 'dmm01', { type: 'setMeterMode', mode: 'A' });
+          d.station('B');
+          await tap(d, 'probes01', { type: 'placeProbes', at: 'series' }, 0.5);
+          d.station('A');
+          await tap(d, 'supply01', { type: 'supplyPower', on: true });
+          d.station('C');
+          await tap(d, 'switch01', { type: 'setSwitch', pos: 'charge' });
+          await worldWait(d, 1);
+          d.station('E');
+          await tap(d, 'scope01', { type: 'calibrateProbe' });
+          d.station('C');
+          await tap(d, 'switch01', { type: 'setSwitch', pos: 'discharge' });
+          await worldWait(d, 1);
+          d.station('A');
+          await tap(d, 'supply01', { type: 'supplyPower', on: false });
+          d.station('C');
+          await tap(d, 'switch01', { type: 'setSwitch', pos: 'open' });
+          await meterOff(d);
+        }
+        d.station('A');
         await tap(d, 'supply01', { type: 'supplyPower', on: true }, 0.4);
       },
     },
     {
-      part: 'A', key: 'charge',
+      part: 'C', key: 'rise',
       run: async (d) => {
-        d.station('A');
-        await tap(d, 'scope01', { type: 'setTdiv', s: ROUTE_RC_F25.tdivLong });
-        await capture(d, 'rise', 'charge');
-        await eyeLevel(d, 'scope01');
-        lens('scope01');
-        await d.wait(0.8);
-        const win = 10 * d.w.scope.tdiv;
-        for (const f of CHARGE_CURSORS_F25) {
-          ids.pts.push(d.c.readCursor('ch2', f * win)?.id ?? '');
-          await d.wait(0.4);
+        for (let k = 0; k < ROUTE_RL_F25.trials; k++) {
+          await capture(d, 'rise', 'charge');
+          await readRise(d);
+          if (k === 0) {
+            ids.vL = d.c.readCursor('ch1', 10 * d.w.scope.tdiv)?.id ?? '';
+            await d.wait(0.8);
+            lens(null);
+            d.station('D');
+            await tap(d, 'dmm01', { type: 'setMeterMode', mode: 'V' });
+            d.station('B');
+            await tap(d, 'probes01', { type: 'placeProbes', at: 'R' }, 0.5);
+            await settle(d);
+            await eyeLevel(d, 'dmm01');
+            ids.vR = d.c.readMeter()?.id ?? '';
+            await d.wait(0.8);
+            lens(null);
+            await meterOff(d);
+            await capture(d, 'fall', 'discharge');
+            await readDecay(d);
+          } else {
+            lens(null);
+            d.station('C');
+            await tap(d, 'switch01', { type: 'setSwitch', pos: 'discharge' });
+          }
+          await worldWait(d, 0.5);
         }
-        const inf = d.c.readCursor('ch2', win);
-        ids.inf = inf?.id ?? '';
-        await d.wait(0.5);
-        ids.cross = d.c.readCrossing('ch2', Math.round(0.632 * (inf?.value ?? 0) * 1000) / 1000)?.id ?? '';
-        await d.wait(1);
-        lens(null);
       },
     },
     {
-      part: 'A', key: 'discharge',
+      part: 'C', key: 'second',
       run: async (d) => {
-        await dischargeOnce(d);
-        d.station('D');
-        await tap(d, 'switch01', { type: 'setSwitch', pos: 'open' });
+        await deenergize(d);
+        d.station('B');
+        await seat(d, 'r10', 'rs');
+        ids.r2 = await ohm(d, 'R');
+        await meterOff(d);
+        d.station('E');
+        await tap(d, 'scope01', { type: 'setTdiv', s: ROUTE_RL_F25.tdivShort });
         d.station('A');
-        await tap(d, 'r100k', { type: 'placePart', id: 'r100k', slot: null }, 0.5);
-        await tap(d, 'r56k', { type: 'placePart', id: 'r56k', slot: 'rs' }, 0.5);
-        await tap(d, 'scope01', { type: 'setTdiv', s: ROUTE_RC_F25.tdivShort });
-        await capture(d, 'rise', 'charge');
-        await dischargeOnce(d);
-        d.station('D');
-        await tap(d, 'switch01', { type: 'setSwitch', pos: 'open' });
-      },
-    },
-    {
-      part: 'A', key: 'square',
-      run: async (d) => {
-        const S = ROUTE_SQUARE_F25;
-        d.station('A');
-        await d.wait(0.6);
-        await tap(d, 'supply01', { type: 'supplyPower', on: false });
-        await tap(d, 'switch01', { type: 'setSwitch', pos: 'open' });
-        await tap(d, 'c10u', { type: 'placePart', id: 'c10u', slot: null }, 0.5);
-        await tap(d, 'c100n', { type: 'placePart', id: 'c100n', slot: 'c' }, 0.5);
-        await tap(d, 'r56k', { type: 'placePart', id: 'r56k', slot: null }, 0.5);
-        await tap(d, 'r1k', { type: 'placePart', id: 'r1k', slot: 'rs' }, 0.5);
-        await tap(d, 'supply01', { type: 'setSupplyMode', mode: 'square' });
-        await tap(d, 'supply01', { type: 'setSupplyV', v: S.A });
-        await tap(d, 'supply01', { type: 'setSupplyFreq', hz: S.hz });
-        await tap(d, 'scope01', { type: 'setVdiv', ch: 'ch1', v: S.vdiv });
-        await tap(d, 'scope01', { type: 'setVdiv', ch: 'ch2', v: S.vdiv });
-        await tap(d, 'scope01', { type: 'setTdiv', s: S.tdiv });
         await tap(d, 'supply01', { type: 'supplyPower', on: true });
-        await tap(d, 'switch01', { type: 'setSwitch', pos: 'charge' });
-        await worldWait(d, 0.5);
-        await tap(d, 'scope01', { type: 'setTrigger', mode: 'rise' });
-        await tap(d, 'scope01', { type: 'armScope' });
-        await waitRun(d, 1);
-        await eyeLevel(d, 'scope01');
-        lens('scope01');
-        await d.wait(0.8);
-        const half = 1 / (2 * S.hz);
-        ids.sqLo = d.c.readCursor('ch2', 0)?.id ?? '';
-        await d.wait(0.5);
-        ids.sqHi = d.c.readCursor('ch2', half * 0.96)?.id ?? '';
-        await d.wait(0.5);
-        ids.sqCross = d.c.readCrossing('ch2', 0)?.id ?? '';
-        await d.wait(1);
-        lens(null);
-        d.station('A');
-        await tap(d, 'supply01', { type: 'supplyPower', on: false });
-        await tap(d, 'switch01', { type: 'setSwitch', pos: 'discharge' });
-        await worldWait(d, 0.2);
-        await tap(d, 'switch01', { type: 'setSwitch', pos: 'open' });
-        await tap(d, 'supply01', { type: 'setSupplyMode', mode: 'dc' });
-      },
-    },
-    {
-      part: 'B', key: 'plates',
-      run: async (d) => {
-        d.station('B');
-        await d.wait(1);
-        if (d.w.plates.slabF > 0) await slab(d, 0);
-        await screw(d, ROUTE_PLATES_F25.gapMm);
-        await tap(d, 'plates01', { type: 'lockCarriage', on: true }, 0.4);
-        await eyeLevel(d, 'vernier');
-        ids.gap = d.c.readGap('inner')?.id ?? '';
-        await d.wait(1);
-        lens(null);
-        d.station('B');
-        await tap(d, 'battery01', { type: 'connectBattery', on: true }, 0.5);
-        await plateRead(d);
-        await slab(d, 1);
-        await plateRead(d);
-        await tap(d, 'battery01', { type: 'connectBattery', on: false }, 0.5);
-        await slab(d, 0);
-        await plateRead(d);
+        await capture(d, 'rise', 'charge');
+        await capture(d, 'fall', 'discharge');
+        await readDecay(d);
       },
     },
     {
@@ -338,7 +288,7 @@ export function buildDemoScriptF25(ui: DemoUiHooksF25): DemoStepF25[] {
         ui.edit((nb) => {
           fillNotebookF25(d.w, ids, nb);
         });
-        for (const tab of ['setup', 'comp', 'charge', 'discharge', 'square', 'plates', 'calc', 'analysis']) {
+        for (const tab of ['setup', 'comp', 'rise', 'steady', 'decay', 'calc', 'analysis']) {
           ui.notebook(true, tab);
           await d.wait(1.2);
         }
@@ -348,25 +298,10 @@ export function buildDemoScriptF25(ui: DemoUiHooksF25): DemoStepF25[] {
     {
       part: 'F', key: 'close',
       run: async (d) => {
-        d.station('A');
-        if (d.w.recording !== null || d.w.scope.armed) D(d, { type: 'stopScope' });
-        if (d.w.safety.block) D(d, { type: 'acknowledge' });
-        await tap(d, 'supply01', { type: 'supplyPower', on: false });
-        d.station('D');
-        await d.wait(0.6);
-        await tap(d, 'switch01', { type: 'setSwitch', pos: 'discharge' });
-        D(d, { type: 'dischargeKey', on: true });
-        await d.press('switch01', undefined, 0.2);
-        await worldWait(d, 1);
-        D(d, { type: 'dischargeKey', on: false });
-        d.endPress();
-        await tap(d, 'switch01', { type: 'setSwitch', pos: 'open' });
-        d.station('B');
-        await tap(d, 'battery01', { type: 'connectBattery', on: false });
-        await tap(d, 'plates01', { type: 'groundPlates' }, 0.4);
-        d.station('C');
-        await tap(d, 'probes01', { type: 'placeProbes', at: 'none' });
-        await tap(d, 'dmm01', { type: 'setMeterMode', mode: 'off' });
+        d.station('E');
+        D(d, { type: 'stopScope' });
+        await deenergize(d);
+        await meterOff(d);
         await worldWait(d, 0.5);
         D(d, { type: 'closeStation' });
         await d.wait(1);

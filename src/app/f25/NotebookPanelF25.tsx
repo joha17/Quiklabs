@@ -2,33 +2,33 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useF25 } from './store';
 import {
-  CALC_FIELDS_F25, CALC_UNIT_F25, CALC_WITH_U_F25, CONDITIONS_F25, INSTRUMENTS_F25, MCQ1_OPTIONS_F25, MCQ2_OPTIONS_F25, MCQ3_OPTIONS_F25, QUESTIONS_F25,
-  SETUP_FIELDS_F25, SETUP_UNIT_F25, type Entry, type F25Notebook,
+  CALC_FIELDS_F25, CALC_UNITS_F25, CALC_WITH_U_F25, INSTRUMENTS_F25, MCQ1_OPTIONS_F25, MCQ2_OPTIONS_F25, MCQ3_OPTIONS_F25, QUESTIONS_F25,
+  type CalcEntry, type CalcFieldF25, type Entry, type F25Notebook,
 } from '../../practices/practice-f25/notebook';
 import type { F25World, ReadingF25 } from '../../simulation/f25-world/types';
 import { downloadJson } from '../persistence';
 
-type Tab = 'setup' | 'comp' | 'charge' | 'discharge' | 'square' | 'plates' | 'calc' | 'analysis' | 'readings';
-const TABS: Tab[] = ['setup', 'comp', 'charge', 'discharge', 'square', 'plates', 'calc', 'analysis', 'readings'];
+type Tab = 'setup' | 'comp' | 'rise' | 'steady' | 'decay' | 'calc' | 'analysis' | 'readings';
+const TABS: Tab[] = ['setup', 'comp', 'rise', 'steady', 'decay', 'calc', 'analysis', 'readings'];
 
 const fmt = (v: number | null | undefined, d = 2) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '—');
 const decOf = (r: ReadingF25) => Math.max(0, Math.min(8, Math.round(-Math.log10(r.resolution) + 0.01)));
 const warnOf = (r: ReadingF25) => (r.qualityFlags.length ? ' ⚠' : '');
 const readingsOf = (w: F25World) => w.readingOrder.map((id) => w.readings[id]).filter(Boolean);
-const TARGET: Record<string, string> = { C: 'en C', R: 'en R', series: 'en serie', source: 'en la fuente', inner: 'caras internas', outer: 'caras externas' };
+const TARGET: Record<string, string> = { L: 'en la bobina', R: 'en R', series: 'en serie', source: 'en la fuente', S: 'en la fuente', I: 'corriente' };
 /** Lo que muestra una lectura en las listas: el valor con lo que se midió (registro, canal, instante o nivel, puntas). */
 const showOf = (r: ReadingF25) => {
   const parts: string[] = [`${fmt(r.value, decOf(r))} ${r.unit}`];
   if (r.kind === 'trace') parts.push(`registro ${r.run} · ${(r.channel ?? '').toUpperCase()} · t = ${fmt(r.aux, 4)} s`);
-  else if (r.kind === 'crossing') parts.push(`registro ${r.run} · ${(r.channel ?? '').toUpperCase()} · nivel ${fmt(r.aux, 2)} V`);
+  else if (r.kind === 'crossing') parts.push(`registro ${r.run} · ${(r.channel ?? '').toUpperCase()} · nivel ${fmt(r.aux, 3)} ${r.channel === 'ch2' ? 'A' : 'V'}`);
   else if (r.target) parts.push(TARGET[r.target] ?? r.target);
   return parts.join(' · ');
 };
 
 /**
- * Libreta digital de F25: cada dato bruto (resistencias y tensión del multímetro, cursores y cruces del osciloscopio,
- * separación del vernier, carga y tensión del electrómetro) se importa de una lectura con su id; τ, RC, Vpp, C, U, εr,
- * la condición (V fija o Q fija) y las incertidumbres los escribe el estudiante. La libreta no calcula.
+ * Libreta digital de F25: cada dato bruto (resistencias y tensión del multímetro, cursores y cruces del osciloscopio)
+ * se importa de una lectura con su id; τ, R_total, L, I∞, U, sus unidades y las incertidumbres los escribe el
+ * estudiante. La libreta no calcula.
  */
 export function NotebookPanelF25() {
   const { t } = useTranslation();
@@ -92,9 +92,21 @@ export function NotebookPanelF25() {
   const volts = kind('volt');
   const traces = kind('trace');
   const crossings = kind('crossing');
-  const gaps = kind('gap');
-  const charges = kind('charge');
-  const pots = kind('potential');
+  const amps = traces.filter((r) => r.channel === 'ch2');
+  const vTraces = traces.filter((r) => r.channel === 'ch1');
+  const calcCell = (k: CalcFieldF25) => {
+    const e: CalcEntry = nb.calc[k];
+    const lab = t(`f25.nb.calc.${k}`);
+    return (
+      <div className="cell" key={k}>
+        {cell(lab, e, `calc.${k}`, (n, p) => Object.assign(n.calc[k], p), [], CALC_WITH_U_F25.includes(k))}
+        <select aria-label={`${lab} — ${t('f25.nb.unit')}`} value={e.unit} onChange={(ev) => setNb((n) => { n.calc[k].unit = ev.target.value; }, `calc.${k}.unit`, e.unit, ev.target.value)}>
+          <option value="">{t('f25.nb.unit')}</option>
+          {Object.keys(CALC_UNITS_F25[k]).map((u) => <option key={u} value={u}>{u}</option>)}
+        </select>
+      </div>
+    );
+  };
   const table = (head: React.ReactNode[], rows: React.ReactNode[][]) => (
     <div className="table-scroll">
       <table className="data">
@@ -147,78 +159,55 @@ export function NotebookPanelF25() {
                 </tbody>
               </table>
             </div>
-            <h3>{t('f25.nb.setup')}</h3>
-            {SETUP_FIELDS_F25.map((k) => cell(`${t(`f25.nb.setupF.${k}`)} (${SETUP_UNIT_F25[k]})`, nb.setup[k], `setup.${k}`, (n, p) => Object.assign(n.setup[k], p), [], false))}
           </>
         )}
         {tab === 'comp' && (
           <>
             <p className="hint">{t('f25.nb.compLead')}</p>
-            {table([t('f25.nb.r1'), t('f25.nb.r2'), t('f25.nb.v0'), t('f25.nb.cNom')], [[
-              pick('R1', nb.comp.r1Id, ohms, 'comp.r1Id', (n, id) => { n.comp.r1Id = id; }),
-              pick('R2', nb.comp.r2Id, ohms, 'comp.r2Id', (n, id) => { n.comp.r2Id = id; }),
-              pick('V0', nb.comp.v0Id, volts, 'comp.v0Id', (n, id) => { n.comp.v0Id = id; }),
-              num('C nominal', nb.comp.cNom, 'comp.cNom', (n, v) => { n.comp.cNom = v; }),
+            {table([t('f25.nb.rL'), t('f25.nb.r'), t('f25.nb.lNom'), t('f25.nb.rSense')], [[
+              pick('R_L', nb.comp.rLId, ohms, 'comp.rLId', (n, id) => { n.comp.rLId = id; }),
+              pick('R', nb.comp.rId, ohms, 'comp.rId', (n, id) => { n.comp.rId = id; }),
+              num('L nominal', nb.comp.lNom, 'comp.lNom', (n, v) => { n.comp.lNom = v; }),
+              num('R sensor', nb.comp.rSense, 'comp.rSense', (n, v) => { n.comp.rSense = v; }),
             ]])}
           </>
         )}
-        {tab === 'charge' && (
+        {tab === 'rise' && (
           <>
-            <p className="hint">{t('f25.nb.chargeLead')}</p>
-            {table(nb.charge.pIds.map((_, i) => `${t('f25.nb.point')} ${i + 1}`), [nb.charge.pIds.map((v, i) => pick(`p${i + 1}`, v, traces, `charge.pIds.${i}`, (n, id) => { n.charge.pIds[i] = id; }))])}
-            {table([t('f25.nb.vInf'), t('f25.nb.cross63'), 'τ (s)'], [[
-              pick('V∞', nb.charge.infId, traces, 'charge.infId', (n, id) => { n.charge.infId = id; }),
-              pick('t63', nb.charge.crossId, crossings, 'charge.crossId', (n, id) => { n.charge.crossId = id; }),
-              num('τ carga', nb.charge.tau, 'charge.tau', (n, v) => { n.charge.tau = v; }),
-            ]])}
-          </>
-        )}
-        {tab === 'discharge' && (
-          <>
-            <p className="hint">{t('f25.nb.dischargeLead')}</p>
-            {table(['#', t('f25.nb.v0'), t('f25.nb.cross37'), 'R', 'τ (s)', 'RC (s)'], nb.dischargeRows.map((row, i) => [
+            <p className="hint">{t('f25.nb.riseLead')}</p>
+            {table(['#', t('f25.nb.iInf'), t('f25.nb.cross63'), 'τ (s)'], nb.riseRows.map((row, i) => [
               i + 1,
-              pick(`V0 ${i + 1}`, row.v0Id, traces, `dischargeRows.${i}.v0Id`, (n, id) => { n.dischargeRows[i].v0Id = id; }),
-              pick(`t37 ${i + 1}`, row.crossId, crossings, `dischargeRows.${i}.crossId`, (n, id) => { n.dischargeRows[i].crossId = id; }),
-              pick(`R ${i + 1}`, row.rId, ohms, `dischargeRows.${i}.rId`, (n, id) => { n.dischargeRows[i].rId = id; }),
-              num(`τ ${i + 1}`, row.tau, `dischargeRows.${i}.tau`, (n, v) => { n.dischargeRows[i].tau = v; }),
-              num(`RC ${i + 1}`, row.rc, `dischargeRows.${i}.rc`, (n, v) => { n.dischargeRows[i].rc = v; }),
+              pick(`I∞ ${i + 1}`, row.infId, amps, `riseRows.${i}.infId`, (n, id) => { n.riseRows[i].infId = id; }),
+              pick(`t63 ${i + 1}`, row.crossId, crossings, `riseRows.${i}.crossId`, (n, id) => { n.riseRows[i].crossId = id; }),
+              num(`τ ${i + 1}`, row.tau, `riseRows.${i}.tau`, (n, v) => { n.riseRows[i].tau = v; }),
             ]))}
           </>
         )}
-        {tab === 'square' && (
+        {tab === 'steady' && (
           <>
-            <p className="hint">{t('f25.nb.squareLead')}</p>
-            {table([t('f25.nb.hi'), t('f25.nb.lo'), t('f25.nb.cross0'), 'Vpp (V)', 'τ (s)'], [[
-              pick('alta', nb.square.hiId, traces, 'square.hiId', (n, id) => { n.square.hiId = id; }),
-              pick('baja', nb.square.loId, traces, 'square.loId', (n, id) => { n.square.loId = id; }),
-              pick('cruce', nb.square.crossId, crossings, 'square.crossId', (n, id) => { n.square.crossId = id; }),
-              num('Vpp', nb.square.vpp, 'square.vpp', (n, v) => { n.square.vpp = v; }),
-              num('τ cuadrada', nb.square.tau, 'square.tau', (n, v) => { n.square.tau = v; }),
+            <p className="hint">{t('f25.nb.steadyLead')}</p>
+            {table([t('f25.nb.vL'), t('f25.nb.vR')], [[
+              pick('vL', nb.steady.vLId, vTraces, 'steady.vLId', (n, id) => { n.steady.vLId = id; }),
+              pick('vR', nb.steady.vRId, volts, 'steady.vRId', (n, id) => { n.steady.vRId = id; }),
             ]])}
           </>
         )}
-        {tab === 'plates' && (
+        {tab === 'decay' && (
           <>
-            <p className="hint">{t('f25.nb.platesLead')}</p>
-            {table(['#', 'd', 'Q', 'V', t('f25.nb.cond'), 'C (pF)', 'U (nJ)'], nb.plateRows.map((row, i) => [
-              t(`f25.nb.plateRow.${i}`),
-              pick(`d ${i + 1}`, row.gapId, gaps, `plateRows.${i}.gapId`, (n, id) => { n.plateRows[i].gapId = id; }),
-              pick(`Q ${i + 1}`, row.qId, charges, `plateRows.${i}.qId`, (n, id) => { n.plateRows[i].qId = id; }),
-              pick(`V ${i + 1}`, row.vId, pots, `plateRows.${i}.vId`, (n, id) => { n.plateRows[i].vId = id; }),
-              <select key="cond" aria-label={`${t('f25.nb.cond')} ${i + 1}`} value={row.cond} onChange={(e) => setNb((n) => { n.plateRows[i].cond = e.target.value; }, `plateRows.${i}.cond`, row.cond, e.target.value)}>
-                <option value="">{t('nb.choose')}</option>
-                {CONDITIONS_F25.map((c) => <option key={c} value={c}>{t(`f25.nb.condOpt.${c}`)}</option>)}
-              </select>,
-              num(`C ${i + 1}`, row.C, `plateRows.${i}.C`, (n, v) => { n.plateRows[i].C = v; }),
-              num(`U ${i + 1}`, row.U, `plateRows.${i}.U`, (n, v) => { n.plateRows[i].U = v; }),
+            <p className="hint">{t('f25.nb.decayLead')}</p>
+            {table(['#', t('f25.nb.i0'), t('f25.nb.cross37'), 'R', 'τ (s)'], nb.decayRows.map((row, i) => [
+              i + 1,
+              pick(`I0 ${i + 1}`, row.i0Id, amps, `decayRows.${i}.i0Id`, (n, id) => { n.decayRows[i].i0Id = id; }),
+              pick(`t37 ${i + 1}`, row.crossId, crossings, `decayRows.${i}.crossId`, (n, id) => { n.decayRows[i].crossId = id; }),
+              pick(`R ${i + 1}`, row.rId, ohms, `decayRows.${i}.rId`, (n, id) => { n.decayRows[i].rId = id; }),
+              num(`τ ${i + 1}`, row.tau, `decayRows.${i}.tau`, (n, v) => { n.decayRows[i].tau = v; }),
             ]))}
           </>
         )}
         {tab === 'calc' && (
           <>
             <p className="hint">{t('f25.nb.calcLead')}</p>
-            {CALC_FIELDS_F25.map((k) => cell(`${t(`f25.nb.calc.${k}`)}${CALC_UNIT_F25[k] ? ` (${CALC_UNIT_F25[k]})` : ''}`, nb.calc[k], `calc.${k}`, (n, p) => Object.assign(n.calc[k], p), [], CALC_WITH_U_F25.includes(k)))}
+            {CALC_FIELDS_F25.map(calcCell)}
             <h3>{t('f25.nb.contrast')}</h3>
             {text('contrastText', nb.contrastText, (n, v) => { n.contrastText = v; })}
           </>

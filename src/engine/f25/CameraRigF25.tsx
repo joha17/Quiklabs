@@ -23,8 +23,7 @@ interface Tween {
 }
 
 const OBJ_H: Record<string, number> = {
-  supply: 20, scope: 26, board: 4, switch: 8, resistor: 4, capacitor: 6, jumper: 2, multimeter: 9, probes: 3, scopeProbe: 4, groundClip: 4, plates: 14, slab: 12,
-  battery: 8, electrometer: 14, refcap: 3, feeler: 2,
+  supply: 20, scope: 26, board: 4, switch: 8, resistor: 4, jumper: 2, inductor: 10, diode: 3, sensor: 4, multimeter: 9, probes: 3, diffProbe: 4, currentLead: 4,
 };
 
 /** Mantiene la cámara dentro de la sala y sobre la mesada (delante de ella puede bajar hasta 12 cm del suelo). */
@@ -89,7 +88,7 @@ export function CameraRigF25() {
         const w = lab.runtime.world;
         const e = eyePoint(w, target);
         // Regla y pantallas: de frente y con el ojo en la normal de la escala (sin paralaje).
-        front(e.x, e.y, e.z, target === 'vernier' ? 16 : target === 'scope01' ? 70 : 30);
+        front(e.x, e.y, e.z, target === 'scope01' ? 70 : 30);
       },
       orbit: (dAz, dPol) => {
         const c = controls.current;

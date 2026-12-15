@@ -5,34 +5,33 @@
  */
 import type { F25World } from '../../simulation/f25-world/types';
 import { answered, answeredCountF25, isNum, CALC_FIELDS_F25, CALC_WITH_U_F25, type F25Notebook } from './notebook';
-import { capCheckedF25, chargeRunsF25, dischargeConfigsF25, ohmedPartsF25, plateSetF25 } from './expected-results';
+import { decayConfigsF25, ohmedPartsF25, riseConfigsF25 } from './expected-results';
 
 export interface F25StageFlags {
   ppeReady: boolean;
   instrumentsInspected: boolean;
+  /** Preparación: osciloscopio encendido, sonda de corriente enchufada, en cero sin corriente y calibrada. */
   setupReady: boolean;
-  /** Etapa 1: los dos resistores medidos con el óhmetro y el capacitor comprobado descargado. */
-  components: boolean;
-  /** Etapa 2: circuito RC armado (resistor en serie, capacitor con la polaridad correcta, sin rama en paralelo) con CH2 en v_C. */
-  built: boolean;
-  /** Etapa 3: una carga registrada con cuatro cursores y el cruce de τ. */
-  charged: boolean;
-  /** Etapa 4: descargas en dos configuraciones R·C. */
+  /** Etapa 1 (diseñar): bobina y resistor medidos con el óhmetro, diodo de supresión enchufado en su sentido. */
+  designed: boolean;
+  /** Etapa 2 (conectar): lazo completo con el sensor en su sentido, sonda diferencial sobre la bobina y canal 2 enchufado. */
+  connected: boolean;
+  /** Etapa 3 (encender): tres ascensos válidos con el mismo montaje. */
+  energized: boolean;
+  /** Etapa 4 (descargar): extinciones válidas con dos resistores. */
   discharged: boolean;
-  /** Etapa 5: placas con aire y con lámina a V fija, una a Q fija y la separación leída. */
-  dielectric: boolean;
+  /** Etapa 5 (cerrar): fuente apagada y la bobina sin corriente, puesto cerrado. */
+  stationClosed: boolean;
   tables: boolean;
   calculations: boolean;
   contrast: boolean;
-  stationClosed: boolean;
   reflection: boolean;
 }
 
-const LATCHED: Array<keyof F25StageFlags> = ['ppeReady', 'instrumentsInspected', 'setupReady', 'components', 'built', 'charged', 'discharged', 'dielectric', 'stationClosed'];
+const LATCHED: Array<keyof F25StageFlags> = ['ppeReady', 'instrumentsInspected', 'setupReady', 'designed', 'connected', 'energized', 'discharged', 'stationClosed'];
 
 export const INSPECT_REQUIRED_F25 = [
-  'supply01', 'scope01', 'board01', 'switch01', 'r56k', 'r100k', 'r1k', 'jumper01', 'c10u', 'c100n', 'dmm01', 'probes01', 'ch1p', 'ch2p', 'gnd01',
-  'plates01', 'slab01', 'battery01', 'elec01', 'cref01', 'feeler01',
+  'supply01', 'scope01', 'board01', 'switch01', 'r1', 'r5', 'r10', 'jumper01', 'cs01', 'l300', 'l150', 'lsat', 'd01', 'dmm01', 'probes01', 'ch1p', 'ch2c',
 ];
 
 export function f25StageEvidence(w: F25World, nb: F25Notebook): F25StageFlags {
@@ -47,25 +46,23 @@ export function f25StageEvidence(w: F25World, nb: F25Notebook): F25StageFlags {
 function currentEvidenceF25(w: F25World, nb: F25Notebook): F25StageFlags {
   const ins = (t: string) => !!w.evidence[`inspected:${t}`];
   const C = nb.calc;
-  const ps = plateSetF25(w);
-  const rs = w.slots.rs;
-  const cap = w.slots.c;
   const ohmed = ohmedPartsF25(w);
+  const coil = w.slots.l;
+  const rs = w.slots.rs;
+  const diodeOk = w.slots.d === 'd01' && !w.diodeReversed;
   return {
     ppeReady: w.ppe,
     instrumentsInspected: INSPECT_REQUIRED_F25.every(ins),
-    // Preparación: masa del osciloscopio en GND, electrómetro en cero y calibrado, vernier en cero con la galga, galga y patrón retirados.
-    setupReady: w.scope.ground === 'GND' && w.elec.connected && w.elec.zeroed && w.elec.calibrated && w.plates.zeroed && !w.plates.feeler && !w.elec.refOn,
-    components: ohmed.includes('r56k') && ohmed.includes('r100k') && capCheckedF25(w),
-    built: !!rs && rs !== 'jumper01' && !!cap && !w.caps[cap].damaged && !(w.capReversed && w.caps[cap].polarized) && !w.slots.rp && w.scope.ch2.tip === 'N2' && w.scope.ground === 'GND',
-    charged: chargeRunsF25(w).length >= 1,
-    discharged: dischargeConfigsF25(w).length >= 2,
-    dielectric: ps.gap && ps.airV && ps.slabV && ps.isolated,
-    tables: nb.comp.r1Id !== null && nb.comp.r2Id !== null && nb.charge.pIds.filter(Boolean).length >= 4 && !!nb.charge.crossId && isNum(nb.charge.tau)
-      && nb.dischargeRows.filter((r) => r.crossId && isNum(r.tau)).length >= 2 && nb.plateRows.filter((r) => r.qId && r.vId && isNum(r.C)).length >= 3,
-    calculations: CALC_FIELDS_F25.every((k) => isNum(C[k].value)) && CALC_WITH_U_F25.every((k) => isNum(C[k].uncertainty)),
-    contrast: answered(nb.contrastText) && !!nb.mcq1 && !!nb.mcq2 && !!nb.mcq3,
+    setupReady: w.scope.on && w.scope.ch2.plugged && w.probeZeroed && !w.evidence.badZero && w.probeCalibrated,
+    designed: !!coil && ohmed.includes(coil) && !!rs && rs !== 'jumper01' && ohmed.includes(rs) && diodeOk,
+    connected: w.slots.sense === 'cs01' && !w.senseReversed && !!rs && rs !== 'jumper01' && !!coil && diodeOk && w.scope.ch1.at === 'L' && !w.scope.ch1.reversed && w.scope.ch2.plugged,
+    energized: riseConfigsF25(w).length >= 1,
+    discharged: new Set(decayConfigsF25(w).map((c) => c.split('|')[0])).size >= 2,
     stationClosed: !!w.evidence.stationClosed,
+    tables: !!nb.comp.rLId && !!nb.comp.rId && nb.riseRows.filter((r) => r.crossId && isNum(r.tau)).length >= 3 && !!nb.steady.vLId && !!nb.steady.vRId
+      && nb.decayRows.filter((r) => r.crossId && isNum(r.tau)).length >= 2,
+    calculations: CALC_FIELDS_F25.every((k) => isNum(C[k].value) && !!C[k].unit) && CALC_WITH_U_F25.every((k) => isNum(C[k].uncertainty)),
+    contrast: answered(nb.contrastText) && !!nb.mcq1 && !!nb.mcq2 && !!nb.mcq3,
     reflection: answeredCountF25(nb) >= 3 && answered(nb.closure),
   };
 }

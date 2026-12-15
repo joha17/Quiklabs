@@ -1,10 +1,9 @@
 /**
- * §12 — libreta de F25. Cuadros: hipótesis; instrumentos (resolución, u_B, estado de calibración); montaje (lado de
- * las placas y espesor de la lámina, escritos); componentes (R de los dos resistores y tensión inicial del capacitor
- * importadas; C nominal escrita); carga (cuatro cursores, la asíntota y el cruce importados; τ escrita); descarga ×2
- * (tensión inicial, cruce y R importados; τ y RC escritas); onda cuadrada (meseta alta y baja y cruce importados; Vpp y
- * τ escritas); placas ×3 (separación, carga y tensión importadas; condición, C y U escritas); cálculos con
- * incertidumbre; opción múltiple; contraste, análisis y cierre.
+ * §12 — libreta de F25. Cuadros: hipótesis; instrumentos (resolución, u_B, estado de calibración); componentes (R_L de
+ * la bobina y R del resistor importadas del óhmetro; L nominal y R del sensor escritas); ascensos ×3 (corriente final y
+ * cruce del 63,2 % importados; τ escrita); régimen (v_L∞ del osciloscopio y v_R del multímetro importadas); extinciones
+ * ×2 (corriente inicial, cruce del 36,8 % y R del resistor importados; τ escrita); cálculos con unidad e incertidumbre;
+ * opción múltiple; contraste, análisis y cierre.
  */
 import { answered, isNum, parseNum } from '../practice-f101/notebook';
 
@@ -15,7 +14,12 @@ export interface Entry {
   readingId: string | null;
 }
 
-export const INSTRUMENTS_F25 = ['dmm', 'scope', 'elec', 'vernier', 'supply'] as const;
+/** Celda de cálculo: valor, incertidumbre y unidad elegida. */
+export interface CalcEntry extends Entry {
+  unit: string;
+}
+
+export const INSTRUMENTS_F25 = ['dmm', 'scope', 'iprobe', 'supply'] as const;
 export type InstrumentF25 = (typeof INSTRUMENTS_F25)[number];
 
 export interface InstrumentRow {
@@ -24,85 +28,69 @@ export interface InstrumentRow {
   status: string;
 }
 
-/** Montaje: lado de las placas (m) y espesor de la lámina (m), escritos. */
-export const SETUP_FIELDS_F25 = ['side', 'slabT'] as const;
-export type SetupFieldF25 = (typeof SETUP_FIELDS_F25)[number];
-export const SETUP_UNIT_F25: Record<SetupFieldF25, string> = { side: 'm', slabT: 'm' };
-
-/** Componentes: R de los dos resistores (óhmetro), tensión inicial del capacitor (voltímetro) y C nominal (F) escrita. */
+/** Componentes: R_L (óhmetro sobre la bobina) y R (óhmetro sobre el resistor); L nominal (H) y R del sensor (Ω) escritas. */
 export interface CompRow {
-  r1Id: string | null;
-  r2Id: string | null;
-  v0Id: string | null;
-  cNom: string;
+  rLId: string | null;
+  rId: string | null;
+  lNom: string;
+  rSense: string;
 }
 
-/** Carga: cuatro cursores sobre v_C, la asíntota y el cruce del nivel 0,632·V∞; τ (s) escrita. */
-export interface ChargeRow {
-  pIds: Array<string | null>;
+/** Ascenso: corriente final (cursor al final de la ventana) y cruce del 63,2 % de esa corriente; τ (s) escrita. */
+export interface RiseRow {
   infId: string | null;
   crossId: string | null;
   tau: string;
 }
 
-/** Descarga: tensión inicial (cursor en t = 0), cruce del nivel 0,368·V₀ y R del resistor usado; τ y RC (s) escritas. */
-export interface DischargeRow {
-  v0Id: string | null;
+/** Régimen: v_L∞ (cursor del canal 1 sobre la bobina) y v_R (multímetro sobre el resistor). */
+export interface SteadyRow {
+  vLId: string | null;
+  vRId: string | null;
+}
+
+/** Extinción: corriente inicial (cursor en t = 0), cruce del 36,8 % y R del resistor usado; τ (s) escrita. */
+export interface DecayRow {
+  i0Id: string | null;
   crossId: string | null;
   rId: string | null;
   tau: string;
-  rc: string;
 }
 
-/** Onda cuadrada: mesetas alta y baja de v_C y cruce de cero tras el flanco; Vpp (V) y τ (s) escritas. */
-export interface SquareRow {
-  hiId: string | null;
-  loId: string | null;
-  crossId: string | null;
-  vpp: string;
-  tau: string;
-}
-
-/** Placas: separación (vernier), carga y tensión (electrómetro); condición (V fija o Q fija), C (pF) y U (nJ) escritas. */
-export interface PlateRow {
-  gapId: string | null;
-  qId: string | null;
-  vId: string | null;
-  cond: string;
-  C: string;
-  U: string;
-}
-
-export const CALC_FIELDS_F25 = ['tau', 'rc', 'q', 'cAirPred', 'cAir', 'er', 'uRatio'] as const;
+export const CALC_FIELDS_F25 = ['rtot', 'tauPred', 'tau', 'L', 'iInf', 'U'] as const;
 export type CalcFieldF25 = (typeof CALC_FIELDS_F25)[number];
-export const CALC_UNIT_F25: Record<CalcFieldF25, string> = { tau: 's', rc: 's', q: 'µC', cAirPred: 'pF', cAir: 'pF', er: '—', uRatio: '—' };
+/** Unidades que se pueden elegir en cada celda (con su factor a SI). */
+export const CALC_UNITS_F25: Record<CalcFieldF25, Record<string, number>> = {
+  rtot: { 'Ω': 1, 'mΩ': 1e-3, 'kΩ': 1e3 },
+  tauPred: { s: 1, ms: 1e-3 },
+  tau: { s: 1, ms: 1e-3 },
+  L: { H: 1, mH: 1e-3 },
+  iInf: { A: 1, mA: 1e-3 },
+  U: { J: 1, mJ: 1e-3 },
+};
 /** Celdas de cálculo que exigen incertidumbre. */
-export const CALC_WITH_U_F25: CalcFieldF25[] = ['tau', 'cAirPred', 'cAir', 'er'];
+export const CALC_WITH_U_F25: CalcFieldF25[] = ['tau', 'L', 'U'];
 
-export const CONDITIONS_F25 = ['V', 'Q'] as const;
-export const QUESTIONS_F25 = ['q1', 'q2', 'q3', 'q4'] as const;
+export const QUESTIONS_F25 = ['q1', 'q2', 'q3', 'q4', 'q5'] as const;
 export type QuestionF25 = (typeof QUESTIONS_F25)[number];
-/** Opción múltiple 1: ¿cómo es la corriente durante la carga? */
-export const MCQ1_OPTIONS_F25 = ['decays', 'grows', 'constant'] as const;
-/** Opción múltiple 2: en un flanco de la onda cuadrada, ¿qué hace v_C? */
-export const MCQ2_OPTIONS_F25 = ['continuous', 'jumps'] as const;
-/** Opción múltiple 3: con la batería conectada, ¿qué pasa con la energía al insertar la lámina? */
-export const MCQ3_OPTIONS_F25 = ['increases', 'same', 'decreases'] as const;
+/** Opción múltiple 1: al cerrar el conmutador (t = 0⁺), ¿cuánto vale v_L? */
+export const MCQ1_OPTIONS_F25 = ['source', 'zero', 'half'] as const;
+/** Opción múltiple 2: al abrir el lazo con corriente y sin diodo, ¿qué pasa? */
+export const MCQ2_OPTIONS_F25 = ['spark', 'smooth', 'nothing'] as const;
+/** Opción múltiple 3: en régimen, ¿cuánto vale la tensión entre los bornes de la bobina real? */
+export const MCQ3_OPTIONS_F25 = ['rl', 'zero', 'source'] as const;
 
-export const CHARGE_POINTS = 4;
-export const DISCHARGE_ROWS = 2;
-export const PLATE_ROWS = 3;
+export const RISE_ROWS = 3;
+export const DECAY_ROWS = 2;
 
 export interface F25Notebook {
   hypothesis: { question: string; prediction: string };
   instruments: Record<InstrumentF25, InstrumentRow>;
-  setup: Record<SetupFieldF25, Entry>;
   comp: CompRow;
-  charge: ChargeRow;
-  dischargeRows: DischargeRow[];
-  square: SquareRow;
-  plateRows: PlateRow[];
-  calc: Record<CalcFieldF25, Entry>;
+  riseRows: RiseRow[];
+  steady: SteadyRow;
+  decayRows: DecayRow[];
+  calc: Record<CalcFieldF25, CalcEntry>;
   mcq1: string;
   mcq2: string;
   mcq3: string;
@@ -113,23 +101,20 @@ export interface F25Notebook {
 }
 
 export const entry = (): Entry => ({ value: '', uncertainty: '', readingId: null });
-export const compRow = (): CompRow => ({ r1Id: null, r2Id: null, v0Id: null, cNom: '' });
-export const chargeRow = (): ChargeRow => ({ pIds: Array.from({ length: CHARGE_POINTS }, () => null), infId: null, crossId: null, tau: '' });
-export const dischargeRow = (): DischargeRow => ({ v0Id: null, crossId: null, rId: null, tau: '', rc: '' });
-export const squareRow = (): SquareRow => ({ hiId: null, loId: null, crossId: null, vpp: '', tau: '' });
-export const plateRow = (): PlateRow => ({ gapId: null, qId: null, vId: null, cond: '', C: '', U: '' });
+export const calcEntry = (): CalcEntry => ({ value: '', uncertainty: '', readingId: null, unit: '' });
+export const compRow = (): CompRow => ({ rLId: null, rId: null, lNom: '', rSense: '' });
+export const riseRow = (): RiseRow => ({ infId: null, crossId: null, tau: '' });
+export const decayRow = (): DecayRow => ({ i0Id: null, crossId: null, rId: null, tau: '' });
 
 export function emptyF25Notebook(): F25Notebook {
   return {
     hypothesis: { question: '', prediction: '' },
     instruments: Object.fromEntries(INSTRUMENTS_F25.map((k) => [k, { resolution: '', uncertainty: '', status: '' }])) as F25Notebook['instruments'],
-    setup: Object.fromEntries(SETUP_FIELDS_F25.map((k) => [k, entry()])) as F25Notebook['setup'],
     comp: compRow(),
-    charge: chargeRow(),
-    dischargeRows: Array.from({ length: DISCHARGE_ROWS }, dischargeRow),
-    square: squareRow(),
-    plateRows: Array.from({ length: PLATE_ROWS }, plateRow),
-    calc: Object.fromEntries(CALC_FIELDS_F25.map((k) => [k, entry()])) as F25Notebook['calc'],
+    riseRows: Array.from({ length: RISE_ROWS }, riseRow),
+    steady: { vLId: null, vRId: null },
+    decayRows: Array.from({ length: DECAY_ROWS }, decayRow),
+    calc: Object.fromEntries(CALC_FIELDS_F25.map((k) => [k, calcEntry()])) as F25Notebook['calc'],
     mcq1: '',
     mcq2: '',
     mcq3: '',
@@ -138,6 +123,13 @@ export function emptyF25Notebook(): F25Notebook {
     closure: '',
     history: [],
   };
+}
+
+/** Valor de una celda de cálculo en SI (con la unidad elegida), o NaN. */
+export function calcSI(e: CalcEntry, field: CalcFieldF25): number {
+  const f = CALC_UNITS_F25[field][e.unit];
+  const x = parseNum(e.value);
+  return f && Number.isFinite(x) ? x * f : NaN;
 }
 
 export { parseNum, isNum, answered };

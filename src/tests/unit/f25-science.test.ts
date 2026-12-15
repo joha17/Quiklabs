@@ -1,151 +1,148 @@
 /**
- * F25 — ciencia (§17, matriz «Unitarias»): oráculos de la especificación (10 µF a 5 V ⇒ 50 µC y 125 µJ; 100 kΩ y
- * 10 µF ⇒ τ = 1 s y v_C(τ) = 3,161 V; 1 kΩ y 100 nF ⇒ 100 µs; placas de 10 × 10 cm a 4 mm ⇒ 22,14 pF y 55,34 pF
- * con εr = 2,5), y el motor contra ellos: curva de carga y descarga, onda cuadrada, placas a V fija y a Q fija,
- * cargas de los instrumentos, balance de energía e incertidumbre.
+ * F25 — ciencia: el motor contra los oráculos de §8 (τ = 50 ms, I(τ) = 1,264 A, I∞ = 2 A y v_L ideal = 0), la
+ * extinción, la energía disipada, el diodo de supresión, la chispa y el libro de energía.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  capacitanceQV, chargeI, chargeOf, chargeV, dischargeV, edgeFactor, energyCV, energyQC, plateCapacitance, slabCapacitance, squareSteadyAmp, tauFromCharge,
-  tauFromDischarge, tauRC,
-} from '../../simulation/models/f25/equations';
-import { uCrossing, uProd } from '../../simulation/models/f25/uncertainty';
 import { F25_REFERENCE as R } from '../../simulation/models/f25/reference';
-import { energyResidualF25, plateCapF25, plateResidualF25, plateVoltageF25, trueTauF25 } from '../../simulation/f25-world/world';
-import type { F25Command } from '../../simulation/f25-world/commands';
-import type { F25Params } from '../../simulation/f25-world/types';
-import * as h from '../helpersF25';
+import { decayI, energyL, energySat, inductanceFrom, riseI, tauFromDecay, tauFromRise, tauRL } from '../../simulation/models/f25/equations';
+import { coilI, energyResidualF25, idealVLF25, pairVoltageF25, stepF25World, trueTauF25 } from '../../simulation/f25-world/world';
+import type { F25World } from '../../simulation/f25-world/types';
+import { cmdF25, worldF25 } from '../helpersF25';
 
-const rel = (a: number, b: number) => Math.abs(a - b) / Math.abs(b);
-
-/** Banco preparado (EPP, masa en GND, vernier y electrómetro en cero y calibrados) con el circuito armado a 5 V. */
-function bench(mode: F25Params['scientificMode'] = 'CURRICULAR', scenarios: string[] = []) {
-  const w = h.worldF25({ scientificMode: mode, scenarios: scenarios as never });
-  const C = (c: F25Command) => h.cmdF25(w, c);
-  const run = (s: number) => h.runF25(w, s);
-  for (const item of ['coat', 'goggles', 'shoes', 'hair'] as const) C({ type: 'equipPpe', item, on: true });
-  C({ type: 'startWork' });
-  h.prepareRoute(() => w, C, run);
-  const ids = h.emptyRouteIdsF25();
-  h.componentsRoute(() => w, C, run, ids);
-  h.buildRoute(() => w, C);
-  return { w, C, run, ids };
+/** Mundo curricular con EPP y el lazo armado: sensor, resistor, bobina (y diodo si se pide). */
+function built(opts: { r?: string; coil?: string; diode?: boolean; mode?: 'CURRICULAR' | 'REALISTIC'; V?: number } = {}): F25World {
+  const w = worldF25({ seed: 125, scientificMode: opts.mode ?? 'CURRICULAR' });
+  for (const item of ['coat', 'goggles', 'shoes', 'hair'] as const) cmdF25(w, { type: 'equipPpe', item, on: true });
+  cmdF25(w, { type: 'startWork' });
+  cmdF25(w, { type: 'placePart', id: 'cs01', slot: 'sense' });
+  cmdF25(w, { type: 'placePart', id: opts.r ?? 'r5', slot: 'rs' });
+  cmdF25(w, { type: 'placePart', id: opts.coil ?? 'l300', slot: 'l' });
+  if (opts.diode) cmdF25(w, { type: 'placePart', id: 'd01', slot: 'd' });
+  cmdF25(w, { type: 'setSupplyV', v: opts.V ?? 12 });
+  cmdF25(w, { type: 'supplyPower', on: true });
+  return w;
 }
 
-describe('F25 — oráculos de la especificación', () => {
-  it('capacitor: Q = CV y U = ½CV² = Q²/2C', () => {
-    const c = R.capacitor;
-    expect(rel(chargeOf(c.C, c.V), c.Q)).toBeLessThan(1e-12);
-    expect(rel(energyCV(c.C, c.V), c.U)).toBeLessThan(1e-12);
-    expect(rel(energyQC(c.Q, c.C), c.U)).toBeLessThan(1e-12);
-    expect(rel(capacitanceQV(c.Q, c.V), c.C)).toBeLessThan(1e-12);
-  });
+const stepTo = (w: F25World, t: number) => {
+  while (w.timeS < t - 1e-9) stepF25World(w);
+};
 
-  it('RC: τ = RC, v_C(τ) = 63,2 % y la corriente decae con la misma τ', () => {
-    const t = R.tau;
-    expect(tauRC(t.R, t.C)).toBeCloseTo(t.tau, 12);
-    expect(chargeV(t.V, t.tau, t.tau)).toBeCloseTo(t.Vtau, 3);
-    expect(dischargeV(t.V, t.tau, t.tau)).toBeCloseTo(t.V - t.Vtau, 3);
-    expect(chargeI(t.V, t.R, t.tau, t.tau) / (t.V / t.R)).toBeCloseTo(Math.exp(-1), 12);
-    expect(tauFromCharge(t.tau, 1 - Math.exp(-1))).toBeCloseTo(t.tau, 12);
-    expect(tauFromDischarge(2 * t.tau, Math.exp(-2))).toBeCloseTo(t.tau, 12);
-  });
-
-  it('onda cuadrada sobre 1 kΩ y 100 nF: τ = 100 µs, 63,2 % y 36,8 % del escalón', () => {
-    const r = R.rc;
-    expect(tauRC(r.R, r.C)).toBeCloseTo(r.tau, 15);
-    expect(chargeV(r.V, r.tau, r.tau)).toBeCloseTo(r.charge, 3);
-    expect(dischargeV(r.V, r.tau, r.tau)).toBeCloseTo(r.discharge, 3);
-    // Con T = 10τ la cuadrada de ±A llega casi a ±A.
-    expect(squareSteadyAmp(2, r.T, r.tau)).toBeGreaterThan(1.97);
-  });
-
-  it('placas: C = ε₀A/d, lámina que llena el hueco ⇒ εr·C, lámina parcial y borde', () => {
-    const p = R.plates;
-    expect(rel(plateCapacitance(p.A, p.d), p.C)).toBeLessThan(1e-3);
-    expect(rel(plateCapacitance(p.A, p.d, p.er), p.Cd)).toBeLessThan(1e-3);
-    expect(rel(slabCapacitance(p.A, p.d, p.d, p.er), p.Cd)).toBeLessThan(1e-3);
-    const half = slabCapacitance(p.A, p.d, p.d, p.er, 0.5);
-    expect(half).toBeGreaterThan(p.C);
-    expect(half).toBeLessThan(p.Cd);
-    expect(edgeFactor(0.1, 0.004)).toBeGreaterThan(1);
-    expect(edgeFactor(0.1, 0.008)).toBeGreaterThan(edgeFactor(0.1, 0.004));
-  });
-
-  it('entradas inválidas dan NaN y las incertidumbres son positivas', () => {
-    expect(tauRC(-1, 1e-6)).toBeNaN();
-    expect(plateCapacitance(0.01, 0)).toBeNaN();
-    expect(capacitanceQV(1, 0)).toBeNaN();
-    expect(uCrossing(250)).toBeGreaterThan(0);
-    expect(uProd(1, 1, 0.01, 1, 0.02)).toBeCloseTo(Math.hypot(0.01, 0.02), 9);
+describe('F25 — ecuaciones', () => {
+  it('oráculos de §8', () => {
+    expect(tauRL(R.tau.L, R.tau.R)).toBeCloseTo(0.05, 12);
+    expect(riseI(R.rise.V, R.rise.R, R.rise.tau, R.rise.tau)).toBeCloseTo(R.rise.Itau, 6);
+    expect(riseI(12, 6, 10, 0.05)).toBeCloseTo(R.steady.I, 9);
+    expect(energyL(0.3, 2)).toBeCloseTo(R.steady.U, 12);
+    expect(tauFromRise(0.05, 1 - Math.exp(-1))).toBeCloseTo(0.05, 9);
+    expect(tauFromDecay(0.05, Math.exp(-1))).toBeCloseTo(0.05, 9);
+    expect(decayI(2, 0.05, 0.05)).toBeCloseTo(2 / Math.E, 9);
+    expect(inductanceFrom(0.05, 6)).toBeCloseTo(0.3, 12);
+    expect(energySat(0.3, 0.8, 0.05, 0.5)).toBeCloseTo(energyL(0.3, 0.5), 12);
+    expect(energySat(0.3, 0.8, 0.05, 1.2)).toBeCloseTo(0.5 * 0.3 * 0.64 + 0.5 * 0.05 * (1.44 - 0.64), 12);
+    expect(Number.isNaN(tauRL(0.3, 0))).toBe(true);
   });
 });
 
-describe('F25 — motor contra los oráculos', () => {
-  it('curricular: la carga sigue V(1 − e^(−t/τ)) con τ = 1 s', () => {
-    const { w, C, run } = bench();
-    C({ type: 'setSwitch', pos: 'charge' });
-    expect(trueTauF25(w)).toBeCloseTo(1, 2);
-    run(1);
-    expect(w.caps.c10u.v).toBeCloseTo(R.tau.Vtau, 1);
-    run(9);
-    expect(w.caps.c10u.v).toBeCloseTo(5, 2);
-    C({ type: 'setSwitch', pos: 'discharge' });
-    run(1);
-    expect(w.caps.c10u.v).toBeCloseTo(5 * Math.exp(-1), 1);
+describe('F25 — motor contra los oráculos (modo curricular)', () => {
+  it('τ = 50 ms, I(τ) = 1,264 A, I∞ = 2 A y v_L ideal → 0', () => {
+    const w = built();
+    cmdF25(w, { type: 'setSwitch', pos: 'charge' });
+    expect(trueTauF25(w)).toBeCloseTo(0.05, 4);
+    stepTo(w, 0.05);
+    expect(coilI(w)).toBeCloseTo(R.rise.Itau, 3);
+    stepTo(w, 1.0);
+    expect(coilI(w)).toBeCloseTo(2, 3);
+    expect(Math.abs(idealVLF25(w))).toBeLessThan(1e-3);
+    // Bornes de la bobina real: R_L·I∞ = 2 V.
+    expect(pairVoltageF25(w, 'L')).toBeCloseTo(2, 2);
+    expect(Math.abs(energyResidualF25(w))).toBeLessThan(1e-9);
   });
 
-  it('la ruta lee τ de la carga con el cruce al 63 % dentro del 2 %', () => {
-    const { w, C, run, ids } = bench();
-    h.chargeRoute(() => w, C, run, ids);
-    expect(rel(w.readings[ids.cross].value, 1)).toBeLessThan(0.02);
-    expect(rel(w.readings[ids.inf].value, 5)).toBeLessThan(0.01);
+  it('extinción por el contacto de descarga: τ igual, energía ½LI² disipada', () => {
+    const w = built();
+    cmdF25(w, { type: 'setSwitch', pos: 'charge' });
+    stepTo(w, 1);
+    const I0 = coilI(w);
+    const heat0 = w.energy.heat;
+    cmdF25(w, { type: 'setSwitch', pos: 'discharge' });
+    stepTo(w, 1.05);
+    expect(coilI(w) / I0).toBeCloseTo(Math.exp(-1), 3);
+    stepTo(w, 2);
+    expect(Math.abs(coilI(w))).toBeLessThan(1e-6);
+    // Sin la fuente en el lazo, todo lo que se calentó en la extinción vino de la bobina.
+    expect(w.energy.source).toBeGreaterThan(0);
+    expect(w.energy.heat - heat0).toBeGreaterThan(0.5 * 0.3 * I0 * I0 * 0.999);
+    expect(Math.abs(energyResidualF25(w))).toBeLessThan(1e-9);
   });
 
-  it('realista: τ = (R + R_fuente)·C con las tolerancias, y la fuga baja la asíntota', () => {
-    const { w, C, run } = bench('REALISTIC');
-    const R0 = w.resistors.r100k.R;
-    C({ type: 'setSwitch', pos: 'charge' });
-    expect(rel(trueTauF25(w), R0 * w.caps.c10u.C)).toBeLessThan(0.02);
-    run(10);
-    expect(w.caps.c10u.v).toBeLessThan(5);
-    expect(w.caps.c10u.v).toBeGreaterThan(4.9);
+  it('abrir sin diodo: chispa con toda la energía; con diodo: extinción por el diodo hasta cero', () => {
+    const a = built();
+    cmdF25(a, { type: 'setSwitch', pos: 'charge' });
+    stepTo(a, 1);
+    cmdF25(a, { type: 'setSwitch', pos: 'open' });
+    expect(coilI(a)).toBe(0);
+    expect(a.energy.arc).toBeCloseTo(0.6, 3);
+    expect(a.evidence['err:E22']).toBe(1);
+    expect(Math.abs(energyResidualF25(a))).toBeLessThan(1e-9);
+    const b = built({ diode: true });
+    cmdF25(b, { type: 'setSwitch', pos: 'charge' });
+    stepTo(b, 1);
+    cmdF25(b, { type: 'setSwitch', pos: 'open' });
+    expect(b.energy.arc).toBe(0);
+    stepTo(b, 1.03);
+    expect(coilI(b)).toBeGreaterThan(0.5);
+    stepTo(b, 2);
+    expect(coilI(b)).toBe(0);
+    expect(b.evidence['err:E22']).toBeUndefined();
+    expect(Math.abs(energyResidualF25(b))).toBeLessThan(1e-9);
   });
 
-  it('placas: a V fija la lámina sube Q y U; a Q fija baja V; las energías cierran', () => {
-    const w = h.worldF25({ scientificMode: 'CURRICULAR' });
-    const C = (c: F25Command) => h.cmdF25(w, c);
-    const run = (s: number) => h.runF25(w, s);
-    for (const item of ['coat', 'goggles', 'shoes', 'hair'] as const) C({ type: 'equipPpe', item, on: true });
-    C({ type: 'startWork' });
-    h.prepareRoute(() => w, C, run);
-    C({ type: 'setGap', mm: 4 });
-    C({ type: 'lockCarriage', on: true });
-    expect(rel(plateCapF25(w), R.plates.C)).toBeLessThan(0.01);
-    C({ type: 'connectBattery', on: true });
-    run(2);
-    const q0 = w.plates.Q;
-    expect(rel(q0, R.plates.C * 6)).toBeLessThan(0.01);
-    C({ type: 'setSlab', f: 1 });
-    run(2);
-    expect(rel(w.plates.Q / q0, 2.5)).toBeLessThan(0.01);
-    C({ type: 'connectBattery', on: false });
-    const q1 = w.plates.Q;
-    C({ type: 'setSlab', f: 0 });
-    run(1);
-    expect(w.plates.Q).toBeCloseTo(q1, 18);
-    expect(rel(plateVoltageF25(w), 6 * 2.5)).toBeLessThan(0.01);
-    expect(Math.abs(plateResidualF25(w))).toBeLessThan(1e-15);
+  it('diodo al revés y puente en serie: la fuente entra en límite (E32, E21)', () => {
+    const a = built({ diode: false });
+    cmdF25(a, { type: 'supplyPower', on: false });
+    cmdF25(a, { type: 'placePart', id: 'd01', slot: 'd', reversed: true });
+    cmdF25(a, { type: 'supplyPower', on: true });
+    cmdF25(a, { type: 'setSwitch', pos: 'charge' });
+    stepTo(a, 0.5);
+    expect(a.supply.limited).toBe(true);
+    expect(a.evidence['err:E32']).toBe(1);
+    const b = built({ r: 'jumper01' });
+    cmdF25(b, { type: 'setSwitch', pos: 'charge' });
+    stepTo(b, 2);
+    expect(b.evidence['err:E21']).toBe(1);
+    expect(Math.abs(coilI(b))).toBeLessThan(3.05);
+    expect(Math.abs(energyResidualF25(b))).toBeLessThan(1e-6);
   });
 
-  it('cierra el libro de energía del circuito en carga, descarga y onda cuadrada', () => {
-    for (const mode of ['CURRICULAR', 'REALISTIC'] as const) {
-      const { w, C, run, ids } = bench(mode);
-      h.chargeRoute(() => w, C, run, ids);
-      h.dischargeRoute(() => w, C, run, ids);
-      h.squareRoute(() => w, C, run, ids);
-      expect(Math.abs(energyResidualF25(w))).toBeLessThan(1e-7);
-      expect(w.energy.source).toBeGreaterThan(0);
-    }
+  it('núcleo saturable: la corriente sube más rápido por encima de i_sat y el libro cierra', () => {
+    const w = built({ coil: 'lsat' });
+    cmdF25(w, { type: 'setSwitch', pos: 'charge' });
+    stepTo(w, 0.02);
+    const lin = riseI(12, 6, 0.02, 0.05);
+    expect(coilI(w)).toBeGreaterThan(lin);
+    expect(Math.abs(energyResidualF25(w))).toBeLessThan(1e-9);
+  });
+
+  it('el paso del motor no cambia la solución (refinamiento: τ exacta, independiente del paso)', () => {
+    const a = built();
+    cmdF25(a, { type: 'setSwitch', pos: 'charge' });
+    stepTo(a, 0.1);
+    const b = built();
+    b.params.dtS = 0.01;
+    cmdF25(b, { type: 'setSwitch', pos: 'charge' });
+    stepTo(b, 0.1);
+    expect(coilI(a)).toBeCloseTo(coilI(b), 9);
+  });
+});
+
+describe('F25 — modo realista', () => {
+  it('R_tot incluye sensor, conmutador y fuente; τ algo menor que L/(R + R_L)', () => {
+    const w = built({ mode: 'REALISTIC' });
+    cmdF25(w, { type: 'setSwitch', pos: 'charge' });
+    const L = w.coils.l300.L;
+    const Rn = w.resistors.r5.R + w.coils.l300.R;
+    const tau = trueTauF25(w);
+    expect(tau).toBeLessThan(L / Rn);
+    expect(tau).toBeCloseTo(L / (Rn + 0.1 + 0.02 + 0.05), 4);
   });
 });
