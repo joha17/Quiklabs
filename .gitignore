@@ -4,6 +4,7 @@ node_modules
 # Builds y salidas
 dist
 dist-ssr
+dist-atlas
 *.tsbuildinfo
 .vite
 coverage

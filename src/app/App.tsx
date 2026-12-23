@@ -1,15 +1,18 @@
-import { Suspense, useEffect } from 'react';
+import { lazy, Suspense, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LAB_MODULES } from './labModules';
 import { Landing } from './landing/Landing';
-import { isLab, isLegal, useShell, type LabId } from './shell';
+import { isAtlas, isLab, isLegal, useShell, type AtlasRoute, type LabId } from './shell';
 import { LegalPage } from './landing/LegalPage';
 import { labAccess, usePlatform } from './platform/session';
 import { ChangePasswordScreen, LoginScreen } from './platform/LoginScreen';
 import { StudentPanel } from './platform/StudentPanel';
 import { TeacherPanel } from './platform/TeacherPanel';
 import { AdminPanel } from './platform/AdminPanel';
+import { isAtlasId, type AtlasId } from '../labs/registry';
 
+// El atlas (y three.js con él) se descarga al abrirlo.
+const AtlasApp = lazy(() => import('./atlas/AtlasApp'));
 
 const Loading = () => <div className="scene-loading" role="status">…</div>;
 
@@ -34,6 +37,8 @@ export function App() {
   }, [refresh]);
   if (route === null) return <Landing />;
   if (isLegal(route)) return <LegalPage doc={route} />;
+  // En desarrollo el atlas abre sin API ni cuenta; publicado, exige sesión como los laboratorios.
+  if (isAtlas(route) && import.meta.env.DEV && !me) return <AtlasHost route={route} home={null} />;
   if (status === 'unknown') return <Loading />;
   if (route === 'login') return me ? <Go to="panel" /> : <LoginScreen />;
   if (!me) return <Go to="login" />;
@@ -43,12 +48,24 @@ export function App() {
     if (me.user.role === 'teacher') return <TeacherPanel />;
     return <StudentPanel />;
   }
+  // Todas las cuentas ven el atlas: no es una práctica de curso, no tiene modo ni entrega.
+  if (isAtlas(route)) return <AtlasHost route={route} home="panel" />;
   if (isLab(route)) {
     const access = labAccess(me, route);
     if (!access) return <LabBlocked />;
     return <LabHost id={route} mode={access.mode} />;
   }
   return <Landing />;
+}
+
+function AtlasHost({ route, home }: { route: AtlasRoute; home: 'panel' | null }) {
+  const open = useShell((s) => s.open);
+  const navigate = useCallback((id: AtlasId | null) => open(id ?? 'atlas'), [open]);
+  return (
+    <Suspense fallback={<Loading />}>
+      <AtlasApp session={isAtlasId(route) ? route : null} navigate={navigate} onExit={() => open(home)} />
+    </Suspense>
+  );
 }
 
 function LabBlocked() {

@@ -13,6 +13,10 @@ export type Subject = 'chemistry' | 'biology' | 'physics';
 /** Orden de presentación de las áreas. */
 export const SUBJECTS: Subject[] = ['chemistry', 'biology', 'physics'];
 
+/** Segmentos del módulo de laboratorios: las áreas con prácticas y Anatomía, que son las sesiones de `ATLAS`. */
+export type Area = Subject | 'anatomy';
+export const AREAS: Area[] = [...SUBJECTS, 'anatomy'];
+
 export const LABS = [
   { id: 'p01', subject: 'chemistry' },
   { id: 'p2', subject: 'chemistry' },
@@ -83,3 +87,26 @@ export const labTitleKey = (id: LabId): string => `menu.labs.${id}.title`;
 
 /** Los id de intento empiezan por `<labId>-<semilla en base 36>-`. */
 export const ATTEMPT_ID_PATTERN = new RegExp(`^(?:${LAB_IDS.join('|')})-([0-9a-z]+)-`);
+
+/**
+ * Atlas del cuerpo humano: once sesiones de exploración libre, una por sistema. Van en su propia lista porque no son
+ * prácticas: no tienen modo, intento, entrega ni nota, así que no entran en `LAB_IDS`, en los cursos ni en `ADAPTERS`.
+ */
+export const ATLAS = [
+  { id: 'afh01', graded: false },
+  { id: 'afh02', graded: false },
+  { id: 'afh03', graded: false },
+  { id: 'afh04', graded: false },
+  { id: 'afh05', graded: false },
+  { id: 'afh06', graded: false },
+  { id: 'afh07', graded: false },
+  { id: 'afh08', graded: false },
+  { id: 'afh09', graded: false },
+  { id: 'afh10', graded: false },
+  { id: 'afh11', graded: false },
+] as const satisfies readonly { id: string; graded: false }[];
+
+export type AtlasId = (typeof ATLAS)[number]['id'];
+export const ATLAS_IDS: AtlasId[] = ATLAS.map((a) => a.id);
+const ATLAS_SET = new Set<string>(ATLAS_IDS);
+export const isAtlasId = (x: unknown): x is AtlasId => typeof x === 'string' && ATLAS_SET.has(x);

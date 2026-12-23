@@ -13,4 +13,5 @@
 - [BIOLOGIA_B01.md](BIOLOGIA_B01.md): Biología — microscopía y estereoscopía (ilustraciones didácticas; parámetros ópticos por calibrar).
 - [GUIA_BIOLOGIA_B01.md](GUIA_BIOLOGIA_B01.md): guía completa de B01 para docentes y estudiantes (objetivos, procedimiento, libreta, evaluación, errores y escenarios).
 - [PRACTICA3.md](PRACTICA3.md) y [PRACTICA4.md](PRACTICA4.md): mechero y cationes; reacciones químicas.
+- [ATLAS_HUMANO.md](ATLAS_HUMANO.md): atlas del cuerpo humano, once sesiones sin nota; uso, arquitectura, matriz de cobertura y límites.
 - [GUIA_NUEVO_LABORATORIO.md](GUIA_NUEVO_LABORATORIO.md): cómo especificar y construir una práctica nueva (tecnologías, arquitectura, física, evaluación, pruebas, plataforma y tipos de decisiones), con plantilla de especificación.

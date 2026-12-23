@@ -713,7 +713,8 @@
     "subject": {
       "chemistry": "Química",
       "biology": "Biología",
-      "physics": "Física"
+      "physics": "Física",
+      "anatomy": "Anatomía"
     },
     "subjectAll": "Todas las áreas",
     "subjectFilter": "Filtrar por área",

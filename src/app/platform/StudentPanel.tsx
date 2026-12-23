@@ -48,25 +48,22 @@ export function StudentPanel() {
 
       <section className="pf-section" aria-labelledby="pf-labs">
         <h2 id="pf-labs">{t('pf.labs.title')}</h2>
-        {openLabs.length === 0 ? (
-          <p className="pf-empty">{t('pf.labs.none')}</p>
-        ) : (
-          <LabCards
-            grouped
-            only={openLabs}
-            extra={(id) => {
-              const l = byLab.get(id);
-              const c = l?.courseId ? courseOf(l.courseId) : null;
-              return (
-                <p className="pf-lab-meta">
-                  {c && <span>{c.code} · G{c.group}</span>}
-                  {l?.mode && <span className="pf-tag">{t(`pf.labs.mode.${l.mode}`)}</span>}
-                  {l?.closesAt && <span>{t('pf.labs.closes', { date: fmtDate(l.closesAt, true) })}</span>}
-                </p>
-              );
-            }}
-          />
-        )}
+        {openLabs.length === 0 && <p className="pf-empty">{t('pf.labs.none')}</p>}
+        <LabCards
+          grouped
+          only={openLabs}
+          extra={(id) => {
+            const l = byLab.get(id);
+            const c = l?.courseId ? courseOf(l.courseId) : null;
+            return (
+              <p className="pf-lab-meta">
+                {c && <span>{c.code} · G{c.group}</span>}
+                {l?.mode && <span className="pf-tag">{t(`pf.labs.mode.${l.mode}`)}</span>}
+                {l?.closesAt && <span>{t('pf.labs.closes', { date: fmtDate(l.closesAt, true) })}</span>}
+              </p>
+            );
+          }}
+        />
       </section>
 
       <section className="pf-section" aria-labelledby="pf-courses">

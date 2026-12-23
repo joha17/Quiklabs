@@ -53,3 +53,22 @@
 
 - Prueba e2e con **axe-core** en la pantalla inicial y en el laboratorio: sin violaciones *critical* ni *serious*
   (el lienzo se excluye y se compensa con la región de descripciones y el panel de acciones).
+
+## Atlas del cuerpo humano (AFH-01 a AFH-11)
+
+| Acción | Puntero o dedo | Alternativa |
+|---|---|---|
+| Elegir una estructura | Tocarla | Árbol con flechas, `Inicio`, `Fin` e `Intro` |
+| Girar y acercar | Arrastrar, rueda o pinza | `J` `L` `I` `K`, `+`, `−`, `0`, o botones |
+| Entrar y volver | Doble toque, «Volver» | `Intro` y `Retroceso`; ruta de escala con botones |
+| Mover una pieza | Arrastrar (se activa en «Desmontar») | Seis botones de dirección en su ficha |
+| Cortar | — | Selector de plano y deslizador |
+| Proceso | Barra inferior | `Espacio`, `N` y `R` con el foco en la vista |
+| Parámetro | Deslizador | Valor escrito, con intervalo y aviso si se sale |
+
+- Los atajos solo actúan con el foco en la vista 3D, nunca al escribir en un campo.
+- `aria-live` moderado: anuncia selección, cambio de fase y final, no cada paso.
+- Con movimiento reducido, del sistema o de Ajustes, la cámara no vuela y el proceso avanza por fases.
+- Dos fondos, oscuro y claro. Sin WebGL 2 hay un esquema 2D con los mismos procesos; se puede forzar con `?esquema`.
+- Los colores siempre van con etiqueta o forma: los cromosomas maternos y paternos y los iones tienen además nombre.
+- Verificación: axe-core (WCAG 2.1 A y AA) en portada, cuerpo, proceso, corte, desmontaje, esquema 2D y teléfono en ambos fondos, sin violaciones *critical* ni *serious*. En teléfono los controles de las barras miden al menos 44 px. No se ha probado con un lector de pantalla real.

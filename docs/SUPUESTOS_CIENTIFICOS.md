@@ -91,3 +91,48 @@ velocidad de disolución (±10 %), probabilidades de rasgado/rotura. Nunca cambi
 
 Para cada componente: `tomado de los envases = en recipientes + en filtro + en residuo + derramado + adherido + desechado (+ evaporado)`.
 Se verifica con tolerancia < 1 mg en las pruebas (conservación global < 1 µg).
+
+## Atlas del cuerpo humano (AFH-01 a AFH-11)
+
+Modelos en `src/simulation/atlas-models/`; intervalos y unidades en `src/atlas/params.ts`; fuentes consultadas en `src/atlas/sources.ts`, con enlace desde la ficha de cada proceso. La base es OpenStax *Anatomy and Physiology 2e*; las constantes que siguen tienen además una fuente propia.
+
+### Cantidades con unidad
+
+| Tema | Modelo | Valores |
+|---|---|---|
+| Corazón y vasos | Ocho compartimentos en serie con elastancia variable; el volumen total se conserva | mmHg, mL; reposo a 70 lat/min |
+| Hemoglobina | Hill: S = P^n / (P50^n + P^n) | P50 26,8 mmHg; n 2,7 |
+| Contenido de O₂ | 1,34 · Hb · S + 0,00003 · P | Hb 0,15 g/mL; lo unido y lo disuelto se suman una sola vez |
+| Gas alveolar | Balance de aire inspirado, consumo y producción | 760 mmHg; agua 47 mmHg; FiO₂ 0,21 |
+| Potencial de acción | Hodgkin y Huxley, 14 nodos | gNa 120, gK 36, gL 0,3 mS/cm²; reposo cerca de −65 mV |
+| Ojo | Ojo reducido | 58,8 D; retina a 17 mm |
+| Cóclea | Función de Greenwood | 20 Hz a 20 kHz |
+| Sarcómero | Longitud y tensión por tramos | actina 1,0 µm y miosina 1,6 µm, sin cambiar de longitud |
+| Glucosa renal | Saturación con transporte máximo | Tm 375 mg/min |
+| Cadena respiratoria | Protones por par de electrones | complejo I 4, II 0, III 4, IV 2 |
+| ATP sintasa | Anillo c8 humano | 8 H⁺ y 3 ATP por vuelta |
+| Bomba Na⁺/K⁺ | Conteo entero | 3 Na⁺, 2 K⁺ y 1 ATP por ciclo |
+| Traducción | Diez codones reales de la preproinsulina humana, más un paro añadido para cerrar el ejemplo | MALWMRLLPL |
+
+### Magnitudes relativas
+
+Hormonas, factores de crecimiento, actividad celular, afinidad de receptores y resistencia del callo van como «× referencia», «índice» o «rel.». Muestran la dirección y el orden de los cambios, no una medida clínica. Las enzimas usan pH óptimo y forma de Michaelis-Menten con Vmax y Km didácticas.
+
+### Simplificaciones
+
+- **Reposo de la neurona.** El modelo clásico descansa cerca de −65 mV; OpenStax usa −70 mV como valor típico. Se conserva el del modelo y el texto lo dice.
+- **Espermatogénesis.** Las fuentes dan de 64 a 74 días; se usa un valor de ese intervalo.
+- **Desarrollo inicial.** Se muestran 8 células hacia el día 3; hay variación normal.
+- **Cromosomas.** Mitosis y meiosis muestran pocos pares, no los 23, para poder seguirlos. Las fórmulas n y 2n sí se conservan.
+- **CO₂.** Se equilibra por completo con el alvéolo; por eso una barrera gruesa afecta mucho más al O₂.
+- **Glucosa.** Un solo compartimento. En ayuno largo la gluconeogénesis sostiene el valor.
+- **ATP por glucosa.** No se da una cifra fija: depende de la fuga de protones y del transporte.
+
+### Reglas que se cumplen en el dibujo
+
+- Pelo y uñas crecen solo desde sus matrices. La sangre venosa es rojo oscuro, nunca azul.
+- El eritrocito maduro no tiene núcleo ni mitocondrias y no sale de un vaso sano.
+- El complejo II no bombea protones. El ADN y el ARN se alargan de 5′ a 3′.
+- Actina y miosina se deslizan sin acortarse.
+
+**Pendiente:** revisión de textos, proporciones y tiempos por una persona especialista.
