@@ -1,0 +1,85 @@
+/**
+ * Registro de actores moleculares: enzimas, transportadores, hormonas y proteínas de reparación. Cada uno apunta al
+ * proceso donde trabaja y a la pieza que lo representa; al abrirlo se inicia ese proceso con sus parámetros.
+ * Compartimento, sustratos o ligandos y productos o respuesta están en `atlas.json` (`actor.<id>`).
+ */
+import type { Params } from '../simulation/atlas-world/types';
+import { PROCESSES } from './processes';
+import { SCENE_IDS, partsOf } from './structures';
+
+export interface ActorDef { id: string; family: string; cls: string; name: string; part: string; process: string; params?: Params; source: string }
+export const FAMILIES = ['glycolysis', 'energy', 'digestion', 'information', 'transport', 'hormones', 'repair'] as const;
+export const ACTORS: ActorDef[] = [
+  { id: 'hexokinase', family: 'glycolysis', cls: 'enzyme', name: 'part.hexokinase', part: 'hexokinase', process: 'glycolysis', source: 'openstax-24-2' },
+  { id: 'pgi', family: 'glycolysis', cls: 'enzyme', name: 'part.pgi', part: 'pgi', process: 'glycolysis', source: 'openstax-24-2' },
+  { id: 'pfk1', family: 'glycolysis', cls: 'enzyme', name: 'part.pfk1', part: 'pfk1', process: 'glycolysis', source: 'openstax-24-2' },
+  { id: 'aldolase', family: 'glycolysis', cls: 'enzyme', name: 'part.aldolase', part: 'aldolase', process: 'glycolysis', source: 'openstax-24-2' },
+  { id: 'tpi', family: 'glycolysis', cls: 'enzyme', name: 'part.tpi', part: 'tpi', process: 'glycolysis', source: 'openstax-24-2' },
+  { id: 'gapdh', family: 'glycolysis', cls: 'enzyme', name: 'part.gapdh', part: 'gapdh', process: 'glycolysis', source: 'openstax-24-2' },
+  { id: 'pgk', family: 'glycolysis', cls: 'enzyme', name: 'part.pgk', part: 'pgk', process: 'glycolysis', source: 'openstax-24-2' },
+  { id: 'pgm', family: 'glycolysis', cls: 'enzyme', name: 'part.pgm', part: 'pgm', process: 'glycolysis', source: 'openstax-24-2' },
+  { id: 'enolase', family: 'glycolysis', cls: 'enzyme', name: 'part.enolase', part: 'enolase', process: 'glycolysis', source: 'openstax-24-2' },
+  { id: 'pyruvateKinase', family: 'glycolysis', cls: 'enzyme', name: 'part.pyruvateKinase', part: 'pyruvateKinase', process: 'glycolysis', source: 'openstax-24-2' },
+  { id: 'pdhComplex', family: 'energy', cls: 'enzyme', name: 'part.pdhComplex', part: 'pdhComplex', process: 'pyruvateFate', source: 'openstax-24-2' },
+  { id: 'lactateDh', family: 'energy', cls: 'enzyme', name: 'part.lactateDh', part: 'lactateDh', process: 'pyruvateFate', params: { oxygen: 0 }, source: 'openstax-24-2' },
+  { id: 'citrateSynthase', family: 'energy', cls: 'enzyme', name: 'part.citrateSynthase', part: 'citrateSynthase', process: 'krebs', source: 'openstax-24-2' },
+  { id: 'aconitase', family: 'energy', cls: 'enzyme', name: 'part.aconitase', part: 'aconitase', process: 'krebs', source: 'openstax-24-2' },
+  { id: 'idh', family: 'energy', cls: 'enzyme', name: 'part.idh', part: 'idh', process: 'krebs', source: 'openstax-24-2' },
+  { id: 'akgdh', family: 'energy', cls: 'enzyme', name: 'part.akgdh', part: 'akgdh', process: 'krebs', source: 'openstax-24-2' },
+  { id: 'scs', family: 'energy', cls: 'enzyme', name: 'part.scs', part: 'scs', process: 'krebs', source: 'openstax-24-2' },
+  { id: 'sdh', family: 'energy', cls: 'enzyme', name: 'part.sdh', part: 'sdh', process: 'krebs', source: 'openstax-24-2' },
+  { id: 'fumarase', family: 'energy', cls: 'enzyme', name: 'part.fumarase', part: 'fumarase', process: 'krebs', source: 'openstax-24-2' },
+  { id: 'mdh', family: 'energy', cls: 'enzyme', name: 'part.mdh', part: 'mdh', process: 'krebs', source: 'openstax-24-2' },
+  { id: 'complexI', family: 'energy', cls: 'enzyme', name: 'part.complexI', part: 'complexI', process: 'respiratoryChain', source: 'etc-stoich' },
+  { id: 'complexII', family: 'energy', cls: 'enzyme', name: 'part.complexII', part: 'complexII', process: 'respiratoryChain', source: 'etc-stoich' },
+  { id: 'complexIII', family: 'energy', cls: 'enzyme', name: 'part.complexIII', part: 'complexIII', process: 'respiratoryChain', source: 'etc-stoich' },
+  { id: 'complexIV', family: 'energy', cls: 'enzyme', name: 'part.complexIV', part: 'complexIV', process: 'respiratoryChain', source: 'etc-stoich' },
+  { id: 'atpSynthaseA', family: 'energy', cls: 'motor', name: 'ui.actorName.atpSynthaseA', part: 'cRing', process: 'atpSynthase', source: 'atp-c8' },
+  { id: 'amylase', family: 'digestion', cls: 'enzyme', name: 'option.amylase', part: 'enzymeP', process: 'enzymes', params: { enzyme: 'amylase', ph: 7 }, source: 'openstax-23-7' },
+  { id: 'pepsin', family: 'digestion', cls: 'enzyme', name: 'option.pepsin', part: 'enzymeP', process: 'enzymes', params: { enzyme: 'pepsin', ph: 2 }, source: 'openstax-23-7' },
+  { id: 'trypsin', family: 'digestion', cls: 'enzyme', name: 'option.trypsin', part: 'enzymeP', process: 'enzymes', params: { enzyme: 'trypsin', ph: 8 }, source: 'openstax-23-7' },
+  { id: 'peptidase', family: 'digestion', cls: 'enzyme', name: 'option.peptidase', part: 'enzymeP', process: 'enzymes', params: { enzyme: 'peptidase', ph: 7.4 }, source: 'openstax-23-7' },
+  { id: 'lipase', family: 'digestion', cls: 'enzyme', name: 'option.lipase', part: 'enzymeP', process: 'enzymes', params: { enzyme: 'lipase', ph: 8 }, source: 'openstax-23-7' },
+  { id: 'lactase', family: 'digestion', cls: 'enzyme', name: 'option.lactase', part: 'enzymeP', process: 'enzymes', params: { enzyme: 'lactase', ph: 6 }, source: 'openstax-23-7' },
+  { id: 'sucrase', family: 'digestion', cls: 'enzyme', name: 'option.sucrase', part: 'enzymeP', process: 'enzymes', params: { enzyme: 'sucrase', ph: 6.2 }, source: 'openstax-23-7' },
+  { id: 'bileP', family: 'digestion', cls: 'emulsifier', name: 'part.bileP', part: 'bileP', process: 'digestion', source: 'openstax-23-7' },
+  { id: 'helicase', family: 'information', cls: 'enzyme', name: 'part.helicase', part: 'helicase', process: 'replication', source: 'openstax-bio-14' },
+  { id: 'primase', family: 'information', cls: 'enzyme', name: 'part.primase', part: 'primase', process: 'replication', source: 'openstax-bio-14' },
+  { id: 'polymeraseLead', family: 'information', cls: 'enzyme', name: 'part.polymeraseLead', part: 'polymeraseLead', process: 'replication', source: 'openstax-bio-14' },
+  { id: 'polymeraseLag', family: 'information', cls: 'enzyme', name: 'part.polymeraseLag', part: 'polymeraseLag', process: 'replication', source: 'openstax-bio-14' },
+  { id: 'ligase', family: 'information', cls: 'enzyme', name: 'part.ligase', part: 'ligase', process: 'replication', source: 'openstax-bio-14' },
+  { id: 'topoisomerase', family: 'information', cls: 'enzyme', name: 'part.topoisomerase', part: 'topoisomerase', process: 'replication', source: 'openstax-bio-14' },
+  { id: 'rnaPolymerase', family: 'information', cls: 'enzyme', name: 'part.rnaPolymerase', part: 'rnaPolymerase', process: 'transcription', source: 'openstax-3-4' },
+  { id: 'spliceosome', family: 'information', cls: 'complex', name: 'part.spliceosome', part: 'spliceosome', process: 'rnaProcessing', source: 'openstax-3-4' },
+  { id: 'ribosome', family: 'information', cls: 'complex', name: 'ui.actorName.ribosome', part: 'largeSubunit', process: 'translation', source: 'openstax-3-4' },
+  { id: 'synthetase', family: 'information', cls: 'enzyme', name: 'part.synthetase', part: 'synthetase', process: 'aminoacids', source: 'openstax-3-4' },
+  { id: 'hemoglobin', family: 'transport', cls: 'carrier', name: 'option.hemoglobin', part: 'proteinBody', process: 'workingProteins', params: { protein: 'hemoglobin' }, source: 'hill-hb' },
+  { id: 'carbonicAnhydrase', family: 'transport', cls: 'enzyme', name: 'part.carbonicAnhydrase', part: 'carbonicAnhydrase', process: 'gasTransport', source: 'openstax-22-5' },
+  { id: 'nakPump', family: 'transport', cls: 'pump', name: 'option.nak', part: 'proteinBody', process: 'workingProteins', params: { protein: 'nak' }, source: 'openstax-3-1' },
+  { id: 'aquaporin', family: 'transport', cls: 'channel', name: 'option.aquaporin', part: 'proteinBody', process: 'workingProteins', params: { protein: 'aquaporin' }, source: 'openstax-3-1' },
+  { id: 'glucoseTransporter', family: 'transport', cls: 'carrier', name: 'option.glut', part: 'proteinBody', process: 'workingProteins', params: { protein: 'glut' }, source: 'openstax-3-1' },
+  { id: 'myosin', family: 'transport', cls: 'motor', name: 'option.myosin', part: 'proteinBody', process: 'workingProteins', params: { protein: 'myosin' }, source: 'openstax-10-3' },
+  { id: 'kinesin', family: 'transport', cls: 'motor', name: 'option.kinesin', part: 'proteinBody', process: 'workingProteins', params: { protein: 'kinesin' }, source: 'openstax-3-2' },
+  { id: 'dynein', family: 'transport', cls: 'motor', name: 'option.dynein', part: 'proteinBody', process: 'workingProteins', params: { protein: 'dynein' }, source: 'openstax-3-2' },
+  { id: 'ionChannelA', family: 'transport', cls: 'channel', name: 'option.channel', part: 'proteinBody', process: 'workingProteins', params: { protein: 'channel' }, source: 'openstax-3-1' },
+  { id: 'insulinP', family: 'hormones', cls: 'peptideHormone', name: 'part.insulinP', part: 'insulinP', process: 'glycemia', source: 'openstax-17-9' },
+  { id: 'glucagonP', family: 'hormones', cls: 'peptideHormone', name: 'part.glucagonP', part: 'glucagonP', process: 'glycemia', params: { meal: 10 }, source: 'openstax-17-9' },
+  { id: 'adhP', family: 'hormones', cls: 'peptideHormone', name: 'part.adhP', part: 'adhP', process: 'waterBalance', params: { waterIntake: 0 }, source: 'openstax-26-2' },
+  { id: 'aldosteroneP', family: 'hormones', cls: 'steroidHormone', name: 'part.aldosteroneP', part: 'aldosteroneP', process: 'waterBalance', params: { saltIntake: 0 }, source: 'openstax-26-2' },
+  { id: 't4P', family: 'hormones', cls: 'amineHormone', name: 'part.t4P', part: 't4P', process: 'thyroidAxis', source: 'openstax-17-4' },
+  { id: 'pthP', family: 'hormones', cls: 'peptideHormone', name: 'part.pthP', part: 'pthP', process: 'calcium', params: { calciumIntake: 0 }, source: 'openstax-6-7' },
+  { id: 'calcitriolP', family: 'hormones', cls: 'steroidHormone', name: 'part.calcitriolP', part: 'calcitriolP', process: 'calcium', params: { calciumIntake: 0 }, source: 'openstax-6-7' },
+  { id: 'cortisolP', family: 'hormones', cls: 'steroidHormone', name: 'part.cortisolP', part: 'cortisolP', process: 'stressAxis', source: 'openstax-17-6' },
+  { id: 'adrenalineP', family: 'hormones', cls: 'amineHormone', name: 'part.adrenalineP', part: 'adrenalineP', process: 'stressAxis', source: 'openstax-17-6' },
+  { id: 'fshP', family: 'hormones', cls: 'peptideHormone', name: 'part.fshP', part: 'fshP', process: 'reproHormones', source: 'openstax-27-2' },
+  { id: 'lhP', family: 'hormones', cls: 'peptideHormone', name: 'part.lhP', part: 'lhP', process: 'reproHormones', source: 'openstax-27-2' },
+  { id: 'estradiolP', family: 'hormones', cls: 'steroidHormone', name: 'part.estradiolP', part: 'estradiolP', process: 'reproHormones', source: 'openstax-27-2' },
+  { id: 'progesteroneP', family: 'hormones', cls: 'steroidHormone', name: 'part.progesteroneP', part: 'progesteroneP', process: 'reproHormones', source: 'openstax-27-2' },
+  { id: 'platelet', family: 'repair', cls: 'cellFragment', name: 'ui.actorName.platelet', part: 'plateletsC', process: 'coagulation', source: 'openstax-18-5' },
+  { id: 'fibrin', family: 'repair', cls: 'structural', name: 'part.fibrin', part: 'fibrin', process: 'coagulation', source: 'openstax-18-5' },
+  { id: 'growthFactors', family: 'repair', cls: 'signal', name: 'part.growthFactors', part: 'growthFactors', process: 'woundRepair', source: 'openstax-4-6' },
+  { id: 'collagen', family: 'repair', cls: 'structural', name: 'ui.actorName.collagen', part: 'collagenFibril', process: 'keratinCollagen', source: 'openstax-4-3' },
+];
+/** Vistas donde aparece la pieza del actor; en los selectores genéricos, solo la de su proceso. */
+export const actorScenes = (a: ActorDef): string[] =>
+  a.part === 'enzymeP' || a.part === 'proteinBody' ? [PROCESSES[a.process].scene] : SCENE_IDS.filter((s) => partsOf(s).includes(a.part));

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import type { LabId, LabMode, Submission } from '../../../worker/core/types';
 import { labTitleKey } from '../../labs/registry';
 import { LabCards } from '../LabMenu';
+import { AtlasCard } from '../atlas/AtlasCard';
 import { api } from './api';
 import { usePlatform } from './session';
 import { Notice, PanelShell, errorText, fmtDate, pct } from './ui';
@@ -68,6 +69,8 @@ export function StudentPanel() {
           />
         )}
       </section>
+
+      <AtlasCard />
 
       <section className="pf-section" aria-labelledby="pf-courses">
         <h2 id="pf-courses">{t('pf.student.courses')}</h2>

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { useTranslation } from 'react-i18next';
 import { LAB_IDS, type AuditEntry, type Course, type License, type PublicUser, type Role } from '../../../worker/core/types';
 import { LabCards } from '../LabMenu';
+import { AtlasCard } from '../atlas/AtlasCard';
 import { PhotoManager } from './PhotoManager';
 import { api } from './api';
 import { usePlatform } from './session';
@@ -92,6 +93,7 @@ function OverviewTab() {
       <h2>{t('pf.labs.title')}</h2>
       <p className="pf-muted">{t('pf.labs.preview', { role: t('pf.role.admin').toLowerCase() })}</p>
       <LabCards grouped />
+      <AtlasCard />
     </section>
   );
 }

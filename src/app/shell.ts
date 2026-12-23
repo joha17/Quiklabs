@@ -4,14 +4,18 @@
  */
 import { create } from 'zustand';
 
-import { isLabId, LAB_IDS, type LabId } from '../labs/registry';
+import { ATLAS_IDS, isAtlasId, isLabId, LAB_IDS, type AtlasId, type LabId } from '../labs/registry';
 
 export type { LabId };
 export type LegalRoute = 'privacidad' | 'terminos' | 'cookies' | 'accesibilidad';
-export type Route = LabId | 'login' | 'panel' | LegalRoute;
-export const ROUTES: Route[] = [...LAB_IDS, 'login', 'panel', 'privacidad', 'terminos', 'cookies', 'accesibilidad'];
+/** `#atlas` es la portada del atlas del cuerpo humano; `#afh01`…`#afh11`, sus sesiones. */
+export type AtlasRoute = 'atlas' | AtlasId;
+export type Route = LabId | AtlasRoute | 'login' | 'panel' | LegalRoute;
+export const ROUTES: Route[] = [...LAB_IDS, 'atlas', ...ATLAS_IDS, 'login', 'panel', 'privacidad', 'terminos', 'cookies', 'accesibilidad'];
 
 export const isLegal = (r: Route | null): r is LegalRoute => r === 'privacidad' || r === 'terminos' || r === 'cookies' || r === 'accesibilidad';
+
+export const isAtlas = (r: Route | null): r is AtlasRoute => r === 'atlas' || isAtlasId(r);
 
 export const isLab = (r: Route | null): r is LabId => isLabId(r);
 

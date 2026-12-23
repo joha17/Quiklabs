@@ -69,6 +69,30 @@ vacía, por eso allí el fps no es representativo y se midió el tiempo de GPU.
   «recuperar» el tiempo de una pestaña oculta. El resultado científico no depende de los fps (pruebas 17.1-9 y 17.1-10).
 - La aceleración del tiempo se suspende mientras se vierte o se aprieta la piseta.
 
+## Atlas del cuerpo humano (AFH-01 a AFH-11)
+
+Presupuesto por vista: 200 llamadas y 500 000 triángulos en cualquier calidad, contornos y partículas incluidos. `atlas-registry.test.ts` construye las 107 vistas en los tres niveles, con ambos modelos corporales y las opciones que cambian la geometría, y falla si alguna se pasa.
+
+| | Alta | Media | Baja |
+|---|---|---|---|
+| Mediana de las 107 vistas | 30 llamadas / 149 k | 30 / 89 k | 18 / 32 k |
+| Máximo de llamadas (`inflammation`) | 117 | 117 | 103 |
+| Máximo de triángulos | 479 k | 284 k | 171 k |
+
+Las más pesadas:
+
+| Vista | Alta | Media | Baja |
+|---|---|---|---|
+| `exerciseBody` | 109 / 479 k | 109 / 278 k | 56 / 88 k |
+| `cavities` | 50 / 479 k | 50 / 284 k | 29 / 93 k |
+| `bodyMuscular` | 77 / 466 k | 77 / 276 k | 39 / 79 k |
+| `clot` | 15 / 464 k | 15 / 223 k | 8 / 66 k |
+| `bodySkeletal` | 45 / 455 k | 45 / 270 k | 24 / 85 k |
+
+En un equipo de escritorio con Linux, GeForce RTX 5070 y Chromium sin ventana a 1440×900, cada cuadro tardó entre 16 y 33 ms con capturas en curso. No se ha medido en equipos modestos ni en teléfonos reales; ahí actúa la calidad automática, que baja un nivel si no se llega a 28 fps.
+
+La calidad no cambia los valores: el dominio no conoce el nivel gráfico, y una prueba e2e compara el estado antes y después del cambio. En la consola, `window.__atlasStats` muestra llamadas, triángulos y milisegundos por cuadro.
+
 ## Cómo volver a medir
 
 ```bash

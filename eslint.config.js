@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'playwright-report', 'test-results', '.wrangler'] },
+  { ignores: ['dist', 'dist-atlas', 'node_modules', 'playwright-report', 'test-results', '.wrangler'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -36,7 +36,7 @@ export default tseslint.config(
   { files: ['src/tests/**/*.ts'], rules: { '@typescript-eslint/no-explicit-any': 'off' } },
   // Regla de arquitectura (§3.3): el dominio científico no puede importar Three.js, Rapier, React ni el motor.
   {
-    files: ['src/simulation/**/*.ts'],
+    files: ['src/simulation/**/*.ts', 'src/atlas/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

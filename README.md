@@ -348,6 +348,10 @@ Práctica de Física III: fuente de rayos con rendija y filtros, plataforma con 
 
 Trigésima práctica de Física: banco óptico con carril graduado, fuente con torreta de diodos láser y lámpara blanca, obturador y tornillos de alineación, portamuestras con una rendija simple de ancho variable y una diapositiva con tres pares de rendijas, pantalla en un carro con traba, tarjeta graduada y platina con fotodiodo, fotómetro con ganancia, cero y barrido, cinta métrica y luces de la sala. Alineación del haz, ancho de una rendija por sus mínimos, separación de dos rendijas por sus franjas, interfranja contra la distancia y contra la longitud de onda con datos propios. 40 errores `F30-Exx`, 12 escenarios y demostración automática (`#f30`). Detalle en [docs/F30.md](docs/F30.md); se habilita desde el registro de laboratorios, sin migración.
 
+## Atlas del cuerpo humano (AFH-01 a AFH-11)
+
+Once sesiones de exploración libre, una por sistema, sin nota ni entrega. Se va del cuerpo entero a la molécula: 107 vistas 3D procedurales y 91 procesos que se pausan, se aceleran y responden a sus parámetros. Se abre desde los paneles («Abrir el atlas»), en `#atlas`, o sin cuenta en `http://localhost:5173/atlas.html` con `npm run dev`. `npm run build:atlas` genera el sitio estático independiente en `dist-atlas/`. Código en `src/atlas/`, `src/app/atlas/`, `src/engine/atlas/` y `src/simulation/atlas-*/`. Matriz de cobertura y límites en [docs/ATLAS_HUMANO.md](docs/ATLAS_HUMANO.md).
+
 ## Biología B10 — Tejidos animales y anatomía comparada
 
 Del tejido al organismo sobre el microscopio y el estereoscopio compartidos: láminas de músculo, epitelio, conectivo y nervioso, invertebrados en lámina, muestras pequeñas, un visor 3D con modelos rotulables, aves, cráneos y huellas con luz rasante. Detalle en [docs/BIOLOGIA_B10.md](docs/BIOLOGIA_B10.md).

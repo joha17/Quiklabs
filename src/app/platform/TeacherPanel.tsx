@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { labTitleKey } from '../../labs/registry';
 import { LAB_IDS, type Course, type CourseLab, type LabId, type LabMode } from '../../../worker/core/types';
 import { LabCards } from '../LabMenu';
+import { AtlasCard } from '../atlas/AtlasCard';
 import { api } from './api';
 import { usePlatform } from './session';
 import { SubmissionReview } from './SubmissionReview';
@@ -214,6 +215,7 @@ export function TeacherPanel() {
         <p className="pf-muted">{t('pf.labs.preview', { role: t('pf.role.teacher').toLowerCase() })}</p>
         <LabCards grouped />
       </section>
+      <AtlasCard />
     </PanelShell>
   );
 }
