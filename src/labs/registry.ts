@@ -13,6 +13,10 @@ export type Subject = 'chemistry' | 'biology' | 'physics';
 /** Orden de presentación de las áreas. */
 export const SUBJECTS: Subject[] = ['chemistry', 'biology', 'physics'];
 
+/** Segmentos del módulo de laboratorios: las áreas con prácticas y Anatomía, que son las sesiones de `ATLAS`. */
+export type Area = Subject | 'anatomy';
+export const AREAS: Area[] = [...SUBJECTS, 'anatomy'];
+
 export const LABS = [
   { id: 'p01', subject: 'chemistry' },
   { id: 'p2', subject: 'chemistry' },

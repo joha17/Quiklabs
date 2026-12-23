@@ -8,7 +8,7 @@ Once sesiones de exploración libre, una por sistema, que van del cuerpo entero 
 |---|---|
 | Explorar en local, sin cuenta ni API | `npm install && npm run dev` y abrir `http://localhost:5173/atlas.html` |
 | Entregar el atlas solo, como sitio estático | `npm run build:atlas` → `dist-atlas/index.html` (se sirve con cualquier servidor estático) |
-| Usarlo dentro de Quiklabs | Panel de estudiante, docente o administración → «Abrir el atlas», o `#atlas` y `#afh01` … `#afh11` |
+| Usarlo dentro de Quiklabs | Panel → módulo de laboratorios → segmento «Anatomía», con una tarjeta por sesión, o `#atlas` y `#afh01` … `#afh11` |
 
 En Quiklabs hace falta haber iniciado sesión; no hace falta que el grupo tenga nada asignado. En `npm run dev` la portada `#atlas` se abre sin sesión. No hay migración de base de datos.
 

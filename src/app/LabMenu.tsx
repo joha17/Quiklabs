@@ -2,7 +2,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShell, type LabId } from './shell';
 import { tList } from './i18n';
-import { SUBJECTS, subjectOf, type Subject } from './labCatalog';
+import { AREAS, subjectOf, type Area } from './labCatalog';
+import { AnatomySection } from './atlas/AnatomySection';
 import { LAB_MODULES } from './labModules';
 import { LAB_IDS, labNumber } from '../labs/registry';
 import './menu.css';
@@ -20,12 +21,12 @@ interface LabCard {
 /**
  * Tarjetas de los laboratorios. En la portada van «bloqueadas» (el botón lleva a iniciar sesión: el acceso es por
  * licencia); en los paneles se muestran solo las prácticas que la cuenta puede abrir, con su botón de entrada.
- * Cada tarjeta lleva la insignia de su área (Química, Biología, Física); con `grouped` se agrupan por área y, si hay
- * más de una, aparece un filtro.
+ * Cada tarjeta lleva la insignia de su área (Química, Biología, Física); con `grouped` se agrupan por área, se suma el
+ * segmento Anatomía (sesiones del atlas) y, si hay más de una, aparece un filtro.
  */
 export function LabCards({ locked = false, only, extra, grouped = false }: { locked?: boolean; only?: LabId[]; extra?: (id: LabId) => ReactNode; grouped?: boolean } = {}) {
   const { t } = useTranslation();
-  const [filter, setFilter] = useState<Subject | 'all'>('all');
+  const [filter, setFilter] = useState<Area | 'all'>('all');
   const open = useShell((s) => s.open);
   const cards = useMemo<LabCard[]>(
     () =>
@@ -82,7 +83,8 @@ export function LabCards({ locked = false, only, extra, grouped = false }: { loc
     </li>
   );
   if (!grouped) return <ul className="lab-cards" aria-label={t('menu.listLabel')}>{visible.map(card)}</ul>;
-  const present = SUBJECTS.filter((sub) => visible.some((c) => subjectOf(c.id) === sub));
+  // Anatomía está siempre: no se asigna a un curso.
+  const present = AREAS.filter((sub) => sub === 'anatomy' || visible.some((c) => subjectOf(c.id) === sub));
   const shown = present.filter((sub) => filter === 'all' || filter === sub);
   return (
     <div className="lab-subjects">
@@ -96,6 +98,7 @@ export function LabCards({ locked = false, only, extra, grouped = false }: { loc
         </div>
       )}
       {shown.map((sub) => {
+        if (sub === 'anatomy') return <AnatomySection key={sub} />;
         const list = visible.filter((c) => subjectOf(c.id) === sub);
         return (
           <section key={sub} className="lab-subject" aria-labelledby={`lab-subject-${sub}`}>

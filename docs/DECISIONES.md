@@ -795,20 +795,21 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 ## Atlas del cuerpo humano (AFH-01 a AFH-11)
 
 - **AFH-1. Registro aparte.** Situación: la plataforma supone nota, libreta y entrega en cada laboratorio. Elección: `ATLAS` es un registro separado con `graded: false`. Consecuencia: no aparece en notas, asignaciones ni repetición en el servidor, y no hay adaptador de calificación falso ni migración D1.
-- **AFH-2. Acceso.** En producción lo abre cualquier persona con sesión iniciada, sin asignación previa. En `npm run dev` se abre sin cuenta. Para usarlo fuera de Quiklabs está `atlas.html` y `npm run build:atlas`, que escribe en `dist-atlas/` y no toca `dist/`.
-- **AFH-3. Sin versiones nuevas de bibliotecas.** Usa las del repositorio. No usa Rapier: el contacto entre piezas es un barrido entre volúmenes simples, suficiente para un desmontaje guiado. La prueba `lab-physics-contract` exige límites de mesada a todo motor nuevo; el atlas no tiene mesada, así que queda exceptuado allí de forma explícita y se comprueba su propio contacto.
-- **AFH-4. Geometría por código.** Órganos y tejidos salen de campos de distancia mallados al abrir la vista, y las partículas, de mallas instanciadas. No hay GLB, texturas ni posprocesado. Los módulos de escenas se descargan al necesitarlos.
-- **AFH-5. Los mismos volúmenes sirven para tocar, chocar y dibujar en 2D.** El esquema sin WebGL 2 proyecta los volúmenes de selección, así que muestra las mismas piezas y procesos.
-- **AFH-6. Escala por vista.** Cada vista tiene su tamaño real en metros y su barra. Las que mezclan tamaños muy distintos se declaran conceptuales y no muestran barra.
-- **AFH-7. Tiempo por proceso.** Cada proceso declara cuánto tiempo biológico pasa por segundo de pantalla. Los que no tienen una duración defendible dicen «tiempo didáctico, sin escala física».
-- **AFH-8. Un proceso puede vivir en varias sesiones.** Abrir uno que pertenece a otro sistema cambia de sesión y avisa. «Volver» regresa a la anterior.
-- **AFH-9. Guardado local.** El estado de un proceso pesa menos de 12 kB, por lo que basta `localStorage`. Un modelo incompatible reinicia solo ese proceso; un guardado ilegible se descarta con aviso. Siempre se retoma en pausa.
-- **AFH-10. «Siguiente evento» puede no encontrar ninguno.** En un estado estable, como la termorregulación en reposo, lo dice y propone cambiar un parámetro, en vez de avanzar en silencio.
-- **AFH-11. Movimiento reducido.** El dibujo cambia por fases y las mantiene 1,6 s; la cámara no vuela. El cálculo es el mismo.
-- **AFH-12. Calidad automática que solo baja.** Si el dibujo no llega a 28 fps durante un proceso, baja un nivel. No vuelve a subir, para que la imagen no oscile.
-- **AFH-13. Etiquetas que siguen a su pieza.** Cuando una pieza se aleja de su sitio inicial, la etiqueta y la zona de toque pasan a lo que se ve más cerca.
-- **AFH-14. Dos modelos corporales.** Femenino y masculino cambian silueta, pelo y órganos reproductores. El maniquí es neutro y no representa genitales externos.
-- **AFH-15. Gráficas apiladas.** Dos magnitudes con unidades distintas van en paneles separados, nunca con dos ejes en la misma gráfica.
+- **AFH-2. Segmento «Anatomía».** Las once sesiones aparecen en el módulo de laboratorios junto a Química, Biología y Física, con las mismas tarjetas y el mismo filtro. Se ven siempre, aunque el curso no tenga prácticas abiertas, porque no se asignan.
+- **AFH-3. Acceso.** En producción lo abre cualquier persona con sesión iniciada, sin asignación previa. En `npm run dev` se abre sin cuenta. Para usarlo fuera de Quiklabs está `atlas.html` y `npm run build:atlas`, que escribe en `dist-atlas/` y no toca `dist/`.
+- **AFH-4. Sin versiones nuevas de bibliotecas.** Usa las del repositorio. No usa Rapier: el contacto entre piezas es un barrido entre volúmenes simples, suficiente para un desmontaje guiado. La prueba `lab-physics-contract` exige límites de mesada a todo motor nuevo; el atlas no tiene mesada, así que queda exceptuado allí de forma explícita y se comprueba su propio contacto.
+- **AFH-5. Geometría por código.** Órganos y tejidos salen de campos de distancia mallados al abrir la vista, y las partículas, de mallas instanciadas. No hay GLB, texturas ni posprocesado. Los módulos de escenas se descargan al necesitarlos.
+- **AFH-6. Los mismos volúmenes sirven para tocar, chocar y dibujar en 2D.** El esquema sin WebGL 2 proyecta los volúmenes de selección, así que muestra las mismas piezas y procesos.
+- **AFH-7. Escala por vista.** Cada vista tiene su tamaño real en metros y su barra. Las que mezclan tamaños muy distintos se declaran conceptuales y no muestran barra.
+- **AFH-8. Tiempo por proceso.** Cada proceso declara cuánto tiempo biológico pasa por segundo de pantalla. Los que no tienen una duración defendible dicen «tiempo didáctico, sin escala física».
+- **AFH-9. Un proceso puede vivir en varias sesiones.** Abrir uno que pertenece a otro sistema cambia de sesión y avisa. «Volver» regresa a la anterior.
+- **AFH-10. Guardado local.** El estado de un proceso pesa menos de 12 kB, por lo que basta `localStorage`. Un modelo incompatible reinicia solo ese proceso; un guardado ilegible se descarta con aviso. Siempre se retoma en pausa.
+- **AFH-11. «Siguiente evento» puede no encontrar ninguno.** En un estado estable, como la termorregulación en reposo, lo dice y propone cambiar un parámetro, en vez de avanzar en silencio.
+- **AFH-12. Movimiento reducido.** El dibujo cambia por fases y las mantiene 1,6 s; la cámara no vuela. El cálculo es el mismo.
+- **AFH-13. Calidad automática que solo baja.** Si el dibujo no llega a 28 fps durante un proceso, baja un nivel. No vuelve a subir, para que la imagen no oscile.
+- **AFH-14. Etiquetas que siguen a su pieza.** Cuando una pieza se aleja de su sitio inicial, la etiqueta y la zona de toque pasan a lo que se ve más cerca.
+- **AFH-15. Dos modelos corporales.** Femenino y masculino cambian silueta, pelo y órganos reproductores. El maniquí es neutro y no representa genitales externos.
+- **AFH-16. Gráficas apiladas.** Dos magnitudes con unidades distintas van en paneles separados, nunca con dos ejes en la misma gráfica.
 
 ## Agente al azar en todas las prácticas
 

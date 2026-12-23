@@ -350,7 +350,7 @@ Trigésima práctica de Física: banco óptico con carril graduado, fuente con t
 
 ## Atlas del cuerpo humano (AFH-01 a AFH-11)
 
-Once sesiones de exploración libre, una por sistema, sin nota ni entrega. Se va del cuerpo entero a la molécula: 107 vistas 3D procedurales y 91 procesos que se pausan, se aceleran y responden a sus parámetros. Se abre desde los paneles («Abrir el atlas»), en `#atlas`, o sin cuenta en `http://localhost:5173/atlas.html` con `npm run dev`. `npm run build:atlas` genera el sitio estático independiente en `dist-atlas/`. Código en `src/atlas/`, `src/app/atlas/`, `src/engine/atlas/` y `src/simulation/atlas-*/`. Matriz de cobertura y límites en [docs/ATLAS_HUMANO.md](docs/ATLAS_HUMANO.md).
+Once sesiones de exploración libre, una por sistema, sin nota ni entrega. Se va del cuerpo entero a la molécula: 107 vistas 3D procedurales y 91 procesos que se pausan, se aceleran y responden a sus parámetros. Se abre desde el segmento «Anatomía» del módulo de laboratorios, en `#atlas`, o sin cuenta en `http://localhost:5173/atlas.html` con `npm run dev`. `npm run build:atlas` genera el sitio estático independiente en `dist-atlas/`. Código en `src/atlas/`, `src/app/atlas/`, `src/engine/atlas/` y `src/simulation/atlas-*/`. Matriz de cobertura y límites en [docs/ATLAS_HUMANO.md](docs/ATLAS_HUMANO.md).
 
 ## Biología B10 — Tejidos animales y anatomía comparada
 

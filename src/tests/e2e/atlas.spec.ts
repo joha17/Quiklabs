@@ -41,6 +41,22 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
+test('Anatomía es un segmento del módulo de laboratorios, con una tarjeta por sesión', async ({ page }) => {
+  await openPanel(page);
+  const section = page.getByTestId('labs-anatomy');
+  await expect(section.getByRole('heading', { name: /^Anatomía 11 laboratorios/ })).toBeVisible();
+  await expect(section.locator('[data-atlas]')).toHaveCount(11);
+  const filter = page.getByRole('group', { name: 'Filtrar por área' });
+  await filter.getByRole('button', { name: 'Física' }).click();
+  await expect(section).toHaveCount(0);
+  await filter.getByRole('button', { name: 'Anatomía' }).click();
+  await expect(page.locator('.lab-subject')).toHaveCount(1);
+  expect(await serious(page)).toEqual([]);
+  await section.screenshot({ path: 'test-results/atlas-anatomia.png' });
+  await section.getByRole('button', { name: 'Entrar al laboratorio: Sistema cardiovascular' }).click();
+  await ready(page, 'bodyCardiovascular');
+});
+
 test('del panel a la portada: once sesiones, sin violaciones graves de accesibilidad', async ({ page }) => {
   await openPanel(page);
   await page.getByRole('button', { name: /Abrir el atlas/ }).click();

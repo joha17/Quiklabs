@@ -1,4 +1,0 @@
-.atlas-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.5rem; padding: 1.1rem 1.3rem; border-radius: 14px; background: linear-gradient(100deg, #16283a, #2b4a63); color: #f3f7fa; }
-.atlas-card h2 { margin: 0; color: inherit; font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'DejaVu Serif', serif; }
-.atlas-card p { margin: 0.2rem 0 0; color: #d3dee8; }
-.atlas-card .btn { background: #ffc56e; border-color: #ffc56e; color: #20160a; }

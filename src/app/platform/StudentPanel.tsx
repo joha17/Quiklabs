@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import type { LabId, LabMode, Submission } from '../../../worker/core/types';
 import { labTitleKey } from '../../labs/registry';
 import { LabCards } from '../LabMenu';
-import { AtlasCard } from '../atlas/AtlasCard';
 import { api } from './api';
 import { usePlatform } from './session';
 import { Notice, PanelShell, errorText, fmtDate, pct } from './ui';
@@ -49,28 +48,23 @@ export function StudentPanel() {
 
       <section className="pf-section" aria-labelledby="pf-labs">
         <h2 id="pf-labs">{t('pf.labs.title')}</h2>
-        {openLabs.length === 0 ? (
-          <p className="pf-empty">{t('pf.labs.none')}</p>
-        ) : (
-          <LabCards
-            grouped
-            only={openLabs}
-            extra={(id) => {
-              const l = byLab.get(id);
-              const c = l?.courseId ? courseOf(l.courseId) : null;
-              return (
-                <p className="pf-lab-meta">
-                  {c && <span>{c.code} · G{c.group}</span>}
-                  {l?.mode && <span className="pf-tag">{t(`pf.labs.mode.${l.mode}`)}</span>}
-                  {l?.closesAt && <span>{t('pf.labs.closes', { date: fmtDate(l.closesAt, true) })}</span>}
-                </p>
-              );
-            }}
-          />
-        )}
+        {openLabs.length === 0 && <p className="pf-empty">{t('pf.labs.none')}</p>}
+        <LabCards
+          grouped
+          only={openLabs}
+          extra={(id) => {
+            const l = byLab.get(id);
+            const c = l?.courseId ? courseOf(l.courseId) : null;
+            return (
+              <p className="pf-lab-meta">
+                {c && <span>{c.code} · G{c.group}</span>}
+                {l?.mode && <span className="pf-tag">{t(`pf.labs.mode.${l.mode}`)}</span>}
+                {l?.closesAt && <span>{t('pf.labs.closes', { date: fmtDate(l.closesAt, true) })}</span>}
+              </p>
+            );
+          }}
+        />
       </section>
-
-      <AtlasCard />
 
       <section className="pf-section" aria-labelledby="pf-courses">
         <h2 id="pf-courses">{t('pf.student.courses')}</h2>

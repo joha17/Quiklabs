@@ -10,7 +10,7 @@
    "disclaimer": "Modelos didácticos simplificados. No sirven para diagnosticar ni para tomar decisiones de salud.",
    "exit": "Salir del atlas",
    "open": "Atlas del cuerpo humano",
-   "openLead": "Once sistemas en 3D, del cuerpo entero a la molécula. Exploración libre, sin nota.",
+   "openLead": "Los once sistemas en 3D, del cuerpo entero a la molécula. Exploración libre, sin nota ni entrega.",
    "openButton": "Abrir el atlas",
    "actorName": {
     "atpSynthaseA": "ATP sintasa",
@@ -293,7 +293,9 @@
      "Esc",
      "Cerrar o quitar la selección"
     ]
-   ]
+   ],
+   "free": "Exploración libre",
+   "ungraded": "Sin nota"
   },
   "session": {
    "afh01": {
