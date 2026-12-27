@@ -81,7 +81,7 @@ export class Stage {
     this.height = Math.max(1, h);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
-    const atHome = this.atlas.kit && near(this.rig.snapshot(), this.rig.home);
+    const atHome = this.atHome;
     if (this.atlas.kit) {
       this.rig.home = this.fit();
       if (atHome) this.rig.apply(this.rig.home);
@@ -89,6 +89,11 @@ export class Stage {
     this.labelAt = 0;
     this.sized();
     this.invalidate();
+  }
+
+  /** La cámara sigue en el encuadre inicial de la vista. */
+  get atHome(): boolean {
+    return !!this.atlas.kit && near(this.rig.snapshot(), this.rig.home);
   }
 
   /** Ancho libre para el modelo: las etiquetas de los lados no se le montan encima. */

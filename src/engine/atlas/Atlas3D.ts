@@ -30,9 +30,9 @@ export const EMPTY_VIEW: ViewState = { hidden: new Set(), ghosted: new Set(), is
 const SELECT = new THREE.Color(0x4fd8ff);
 const FOCUS = new THREE.Color(0xffd27a);
 
-export async function loadBuilder(sceneId: string): Promise<{ build: SceneBuilder; real: boolean }> {
+export async function loadBuilder(sceneId: string, sex: Sex): Promise<{ build: SceneBuilder; real: boolean }> {
   const pack = await PACKS[SCENE_PACK[sceneId]]();
-  const models = pack.MODELS?.[sceneId];
+  const models = ((sex === 'f' && pack.MODELS_F) || pack.MODELS)?.[sceneId];
   return { build: pack.SCENES[sceneId], real: !!models && (await loadModels(models)) };
 }
 
@@ -57,7 +57,7 @@ export class Atlas3D {
   /** Construye una escena; `false` si otra apertura la adelantó. */
   async open(sceneId: string, ctx: { params: Params; sex: Sex }): Promise<boolean> {
     const n = ++this.opening;
-    const { build, real } = await loadBuilder(sceneId);
+    const { build, real } = await loadBuilder(sceneId, ctx.sex);
     if (n !== this.opening) return false;
     this.clear();
     const k = new Kit(this.quality, `${sceneId}:${ctx.sex}:${JSON.stringify(ctx.params)}`);

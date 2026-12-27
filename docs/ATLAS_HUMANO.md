@@ -50,7 +50,7 @@ Los originales no están en el repositorio. Para volver a generar los paquetes `
 node --max-old-space-size=8000 scripts/atlas-models/build.mjs <carpeta de los .obj> <VH_F_United.glb> [paquete…]
 ```
 
-Quien reutilice estos modelos debe conservar la cita, que aparece en la ayuda del atlas. Los cambios hechos están en DECISIONES, AFH-20 y AFH-21.
+Quien reutilice estos modelos debe conservar la cita, que aparece en la ayuda del atlas. Los cambios hechos están en DECISIONES, AFH-20, AFH-21 y AFH-23.
 
 ## Tipos de representación
 
@@ -256,7 +256,7 @@ Están en [docs/atlas/](atlas/), a 1440×900 y calidad automática: portada, los
 ## Límites conocidos
 
 - Los modelos son didácticos. Donde no hay calibración, la lectura dice «× referencia», «índice» o «tiempo didáctico». No sirven para diagnosticar.
-- El cuerpo femenino comparte huesos, músculos y silueta con el masculino; cambian los órganos reproductores.
+- El cuerpo femenino es una adaptación del masculino: cambia de proporciones (hombros, cintura, pelvis, miembros, estatura), de piel, de pelo y de órganos reproductores, pero no parte del escaneo de una mujer. La forma fina de cada hueso, incluida la pelvis, sigue siendo la del modelo masculino, y las glándulas mamarias no se representan como pieza.
 - Ninguna persona especialista en anatomía o fisiología ha revisado todavía los textos ni las proporciones.
 - El desplazamiento de piezas usa volúmenes simples (elipsoides, cápsulas y cajas), no la malla exacta: el contacto es aproximado.
 - El esquema 2D muestra las mismas piezas como siluetas, con los mismos procesos y controles, pero sin volumen ni textura.

@@ -80,11 +80,13 @@ export function AtlasCanvas({ onGesture }: { onGesture: () => void }) {
     const s = useAtlas.getState();
     const o = opened.current;
     const fresh = request.seq !== o.seq;
-    // La misma vista rehecha (otro parámetro, otro modelo corporal, otra calidad) conserva la cámara.
+    // La misma vista rehecha (otro parámetro, otro modelo corporal, otra calidad) conserva la cámara,
+    // salvo que nadie la haya movido: los dos cuerpos no miden lo mismo y cada uno tiene su encuadre.
     const keep = !fresh && o.sceneId === sceneId ? (o.stage === stage ? stage.rig.snapshot() : o.camera) : null;
+    const home = !fresh && o.sceneId === sceneId && o.stage === stage && stage.atHome;
     const { params } = sceneContext(sceneId, s.runtime.world, sex);
     s.send({ type: 'LOAD' });
-    stage.open({ sceneId, key, params, sex, direction: fresh && o.stage === stage ? request.direction : 'none', via: request.via, camera: keep ?? request.camera }, () => {
+    stage.open({ sceneId, key, params, sex, direction: fresh && o.stage === stage ? request.direction : 'none', via: request.via, camera: home ? null : keep ?? request.camera }, () => {
       stage.sizeM = SCENES[sceneId].size;
       stage.extent = stage.atlas.bounds.radius * 2;
       const c = defaultCut(stage.atlas.kit!.cut, stage.atlas.bounds);

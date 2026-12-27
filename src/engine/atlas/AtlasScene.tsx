@@ -56,6 +56,9 @@ function Painter({ stage, labels, onLost, onRestored, onStats }: { stage: Stage;
     last.current = now;
     const more = stage.tick(Math.min(dt, 0.05), now);
     gl.clippingPlanes = stage.atlas.clip ? [stage.atlas.clip] : [];
+    // three.js anota las mallas que dan sombra con el número del fotograma siguiente. Si una vista se cierra y la que se abre
+    // reutiliza esa malla, la da por subida y no la dibuja (la silueta desaparecía tras ver la piel). Un número más lo evita.
+    gl.info.render.frame++;
     gl.render(scene, stage.camera);
     cbs.current.onStats({ calls: gl.info.render.calls, triangles: gl.info.render.triangles, ms: gap });
     if (more) invalidate();

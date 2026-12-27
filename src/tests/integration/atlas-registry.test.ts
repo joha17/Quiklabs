@@ -1,4 +1,5 @@
 /** Atlas — registros: once sesiones, menú completo, vistas que se construyen de verdad y presupuesto gráfico en cada calidad. */
+import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import es from '../../locales/es/atlas.json';
@@ -9,7 +10,7 @@ import { SESSIONS, SESSION_IDS, pathTo, sessionTree, type TreeNode } from '../..
 import { MODEL_CREDITS, SOURCES } from '../../atlas/sources';
 import { SCENES, SCENE_IDS, SCALES, partsOf } from '../../atlas/structures';
 import { Atlas3D } from '../../engine/atlas/Atlas3D';
-import { loadModels, model, setModelSource } from '../../engine/atlas/models';
+import { femaleModel, loadModels, model, setModelSource } from '../../engine/atlas/models';
 import type { QualityLevel } from '../../engine/quality';
 import { ATLAS, ATLAS_IDS, LAB_IDS } from '../../labs/registry';
 import { MODELS } from '../../simulation/atlas-models';
@@ -150,12 +151,36 @@ describe('atlas · vistas 3D', () => {
   }, 300_000);
 
   it('los modelos reales se cargan y el atlas cita su procedencia', async () => {
-    expect(await loadModels(['bones', 'muscles', 'vessels', 'brain', 'viscera', 'skin', 'organs'])).toBe(true);
+    expect(await loadModels(['bones', 'muscles', 'vessels', 'brain', 'viscera', 'skin', 'skinF', 'organs'])).toBe(true);
     for (const id of ['heart.leftVentricle', 'kidney.cortex', 'larynx', 'facialM']) expect(model(id), id).toBeDefined();
     for (const c of MODEL_CREDITS) expect(T.ui[c.text]).toContain('CC Atribución 4.0');
   });
   it('cada vista dibuja exactamente las piezas de su ficha', () => {
     for (const id of SCENE_IDS) expect([...built[id].parts].sort(), id).toEqual([...partsOf(id)].sort());
+  });
+  it('el cuerpo femenino tiene sus propias proporciones y todo lo de dentro las sigue', async () => {
+    await loadModels(['bones', 'skin', 'skinF']);
+    // Medio ancho del tronco (sin brazos) a una altura relativa del cuerpo.
+    const width = (g: THREE.BufferGeometry, at: number, max: number) => {
+      const p = g.getAttribute('position');
+      g.computeBoundingBox();
+      const h = g.boundingBox!.max.y;
+      let w = 0;
+      for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) / h - at) < 0.006 && Math.abs(p.getX(i)) / h < max) w = Math.max(w, Math.abs(p.getX(i)) / h);
+      return w;
+    };
+    const [m, f] = [model('skin')!.geometry('HIGH'), femaleModel('skinF')!.geometry('HIGH')];
+    const ratio = (g: THREE.BufferGeometry) => width(g, 0.645, 0.088) / width(g, 0.5, 0.115);
+    expect(ratio(f)).toBeLessThan(ratio(m) * 0.88);
+    expect(f.boundingBox!.max.y).toBeLessThan(m.boundingBox!.max.y * 0.96);
+    // Los huesos siguen dentro de la piel: la pelvis se ensancha y el esqueleto baja de estatura con ella.
+    for (const id of ['skull', 'pelvisBone', 'femora', 'humeri']) {
+      const b = femaleModel(id)!.geometry('HIGH');
+      b.computeBoundingBox();
+      expect(f.boundingBox!.containsBox(b.boundingBox!), id).toBe(true);
+    }
+    const span = (g: THREE.BufferGeometry) => { g.computeBoundingBox(); return g.boundingBox!.max.x; };
+    expect(span(femaleModel('pelvisBone')!.geometry('HIGH'))).toBeGreaterThan(span(model('pelvisBone')!.geometry('HIGH')) * 0.94);
   });
   it('ninguna pasa de 200 llamadas ni de 500 000 triángulos en ninguna calidad', () => {
     for (const id of SCENE_IDS) for (const [q, c] of Object.entries(built[id].cost)) {
