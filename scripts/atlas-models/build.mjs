@@ -88,7 +88,7 @@ if (!want || want.includes('organs')) organs({ add, hra, raw });
 const ctx = new Map();
 for (const p of parts.values()) for (const m of p.list) if (m.ctx && m.ctx !== 'none') ctx.set(m.ctx, [...(ctx.get(m.ctx) ?? []), m]);
 if (ctx.has('muscle') && ctx.has('bone')) ctx.get('muscle').push(...ctx.get('bone'));
-const REACH = { bone: 2.2, muscle: 2.6, skin: 5, brain: 1.6, gut: 2.4, lung: 3, heart: 1.8, vessel: 1.2, h: 3, k: 1.5 };
+const REACH = { bone: 2.2, muscle: 2.6, skin: 5, skinF: 5, brain: 1.6, gut: 2.4, lung: 3, heart: 1.8, vessel: 1.2, h: 3, k: 1.5 };
 const bvhs = new Map();
 for (const p of parts.values()) for (const m of p.list) {
   const c = m.ctx ?? 'none';

@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { carve, bvhOf, compact, flip, mapPos, normals, principal, simplify, tubeMesh, union, volume, weld } from './lib.mjs';
+import { femaleSkin } from './female.mjs';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -145,19 +146,23 @@ export async function derived({ parts, add, want, hra, raw }) {
   const mouth = boxOf(lip);
   if (on('skin')) {
     const lipB = bvhOf([lip]);
-    const t = new THREE.Vector3();
-    const hit = {};
-    const mix = new Float32Array(skin.pos.length / 3);
-    for (let i = 0; i < mix.length; i++) { t.fromArray(skin.pos, i * 3); if (Math.abs(t.y - mouth.c[1]) < 3 && t.z > mouth.lo[2]) mix[i] = 0.5 * (1 - smooth(0.05, 0.3, lipB.closestPointToPoint(t, hit).distance)); }
-    // La cabeza y las manos conservan más detalle que el resto.
-    const fine = [];
-    const rest = [];
-    for (let i = 0; i < skin.idx.length; i += 3) { const v = skin.idx[i] * 3; ((skin.pos[v + 1] > 149 || (Math.abs(skin.pos[v]) > 23 && skin.pos[v + 1] < 90)) ? fine : rest).push(skin.idx[i], skin.idx[i + 1], skin.idx[i + 2]); }
-    const idx = [...simplify(skin.pos, Uint32Array.from(fine), 30000, 0.05, ['LockBorder']), ...simplify(skin.pos, Uint32Array.from(rest), 26000, 0.05, ['LockBorder'])];
     const ears = raw(/^External ear$/);
     parts.delete('skin');
-    add('skin', 'skin', Object.assign(compact({ pos: skin.pos, idx: Uint32Array.from(idx), mix }), { ctx: 'skin' }));
-    for (const e of ears) add('skin', 'skin', Object.assign(e, { ctx: 'skin' }));
+    const surface = (id, m) => {
+      const t = new THREE.Vector3();
+      const hit = {};
+      const mix = new Float32Array(m.pos.length / 3);
+      for (let i = 0; i < mix.length; i++) { t.fromArray(m.pos, i * 3); if (Math.abs(t.y - mouth.c[1]) < 3 && t.z > mouth.lo[2]) mix[i] = 0.5 * (1 - smooth(0.05, 0.3, lipB.closestPointToPoint(t, hit).distance)); }
+      // La cabeza y las manos conservan más detalle que el resto.
+      const fine = [];
+      const rest = [];
+      for (let i = 0; i < m.idx.length; i += 3) { const v = m.idx[i] * 3; ((m.pos[v + 1] > 149 || (Math.abs(m.pos[v]) > 23 && m.pos[v + 1] < 90)) ? fine : rest).push(m.idx[i], m.idx[i + 1], m.idx[i + 2]); }
+      const idx = [...simplify(m.pos, Uint32Array.from(fine), 30000, 0.05, ['LockBorder']), ...simplify(m.pos, Uint32Array.from(rest), 26000, 0.05, ['LockBorder'])];
+      add(id, id, Object.assign(compact({ pos: m.pos, idx: Uint32Array.from(idx), mix }), { ctx: id }));
+      for (const e of ears) add(id, id, { ...e, ctx: id });
+    };
+    surface('skin', skin);
+    surface('skinF', femaleSkin(skin));
 
     // Uñas: láminas curvas proyectadas sobre el dorso de cada falange distal.
     const sb = bvhOf([skin]);

@@ -38,11 +38,11 @@ export function warpTo(pairs: ReadonlyArray<readonly [Vec3, Vec3]>): (p: Vec3) =
   return (p) => warp(at, w, p);
 }
 export const volumeToReal = (v: Volume): Volume => (v.k === 'cap' ? { ...v, a: toReal(v.a), b: toReal(v.b) } : { ...v, c: toReal(v.c) });
-/** Copia deformada de una malla: conserva color y cara; las normales se recalculan. */
-export function fitGeometry(g: THREE.BufferGeometry): THREE.BufferGeometry {
+/** Copia deformada de una malla con `at`: conserva color y cara; las normales se recalculan. */
+export function fitGeometry(g: THREE.BufferGeometry, at: (p: Vec3) => Vec3): THREE.BufferGeometry {
   const out = g.clone();
   const p = out.getAttribute('position');
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, ...toReal([p.getX(i), p.getY(i), p.getZ(i)]));
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, ...at([p.getX(i), p.getY(i), p.getZ(i)]));
   out.computeVertexNormals();
   return out;
 }

@@ -6,8 +6,8 @@ import type { Kit, Update } from './kit';
 
 export interface SceneCtx { params: Params; sex: Sex }
 export type SceneBuilder = (k: Kit, c: SceneCtx) => Update;
-/** `MODELS`: paquetes de modelos reales que usa cada vista del módulo. */
-type Pack = { SCENES: Record<string, SceneBuilder>; MODELS?: Record<string, readonly ModelPack[]> };
+/** `MODELS`: paquetes de modelos reales que usa cada vista del módulo; `MODELS_F`, los del cuerpo femenino si cambian. */
+type Pack = { SCENES: Record<string, SceneBuilder>; MODELS?: Record<string, readonly ModelPack[]>; MODELS_F?: Record<string, readonly ModelPack[]> };
 
 export const PACKS: Record<string, () => Promise<Pack>> = {
   body: () => import('./scenes/body'),

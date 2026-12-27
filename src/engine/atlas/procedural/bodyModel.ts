@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { CAVITIES, FACE, LIPS, NODES, NODES_ORGAN, ORGANS, PAL, SKIN, SKIN_FINE, TUBES, type Organ, type Sex, type SystemId } from '../../../atlas/anatomy';
 import { ell, Kit, mergeGeometries, sphere, tubeGeometry, type MeshOpts, type Update, type V3 } from './kit';
-import { toReal } from '../models/fit';
-import { model } from '../models';
+import { toFemale } from '../models/female';
+import { femaleModel, model } from '../models';
 import { rodBetween, rodGeometry } from './bio';
 import { fieldOf, type Field, lip } from './sdf';
 import type { ThermoState } from '../../../simulation/atlas-models/endocrine';
@@ -66,6 +66,32 @@ export const REAL: Record<string, MeshOpts & { color?: number }> = {
 };
 const realOpts = (id: string, muscle: boolean): MeshOpts => (muscle ? { look: 'muscle', tones: [TENDON], flow: id === 'facialM' || id === 'lats' } : REAL[id] ?? {});
 
+/** Media melena del modelo femenino: sale por debajo del cabello corto de la colección, detrás de las orejas, y cae hasta los hombros. */
+function longHair(k: Kit): THREE.BufferGeometry {
+  const [U, V] = [Math.round(240 * k.d.geo), Math.round(30 * k.d.geo)];
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) {
+    const u = (i / U) * 2 - 1;
+    const v = j / V;
+    // El ángulo se mide desde la nuca; más abajo la melena se abre hacia delante.
+    const a = u * (1.38 + 0.34 * v * v);
+    const wave = 0.5 * Math.sin(v * 4 + u * 3);
+    const lock = 0.16 * Math.sin(a * 23 + wave * 2) + 0.09 * Math.sin(a * 51 + wave * 5 + 1) + 0.05 * Math.sin(a * 83 - wave * 4);
+    const tuck = 1.3 * Math.max(0, (Math.abs(u) - 0.88) / 0.12) ** 2 + 1.1 * Math.max(0, (v - 0.72) / 0.28) ** 2;
+    const full = Math.sin(Math.min(1, v * 2.2) * Math.PI * 0.5);
+    const out = lock * full - tuck;
+    const end = 19 + 0.35 * Math.sin(a * 23) + 0.25 * Math.sin(a * 41 + 2);
+    pos.push(...k.place([Math.sin(a) * (7 + 1.9 * full + out), 162 - v * end, -2.2 - Math.cos(a) * (8.6 + 1.1 * full - 0.5 * v + out)]));
+  }
+  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const p = j * (U + 1) + i; idx.push(p, p + 1, p + U + 1, p + 1, p + U + 2, p + U + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 export function buildBody(k: Kit, o: BodyOptions): Update {
   k.view([0.12, 0.05, 1]);
   // El cuerpo entero reúne muchas piezas y además proyecta sombra: malla más abierta para no pasar del presupuesto.
@@ -74,10 +100,12 @@ export function buildBody(k: Kit, o: BodyOptions): Update {
   const skin = o.skin ?? 'ghost';
   // Piel, huesos y órganos reales; lo que la colección no trae se deforma para encajar en ese mismo cuerpo.
   k.fit = k.real;
+  // La colección solo trae un cuerpo masculino completo: el femenino toma sus propias proporciones en todas las capas.
+  k.female = k.real && o.sex === 'f';
   if (k.real && skin !== 'none') {
     const ghost = skin === 'ghost';
-    k.part('skin', { fixed: ghost, anchor: [13, 122, 6] });
-    k.model('skin', 'skin', ghost ? 0x9fc3e6 : PAL.skin, ghost ? { ghost: true, op: 0.62, hit: false, tones: [0x9fc3e6] } : { look: 'skin', tones: [0xc47a70] });
+    k.part('skin', { fixed: ghost, anchor: k.female ? toFemale([13, 116, 6]) : [13, 122, 6] });
+    k.model('skin', k.female ? 'skinF' : 'skin', ghost ? 0x9fc3e6 : PAL.skin, ghost ? { ghost: true, op: 0.62, hit: false, tones: [0x9fc3e6] } : { look: 'skin', tones: [0xc47a70] });
     if (!ghost) {
       k.model('skin', 'eyebrows', 0x4a3225, { look: 'plain', hit: false });
       k.model('skin', 'faceEyes', 0xf1ede6, { look: 'cell', hit: false, tones: [0x5b4632, 0x08080a] });
@@ -134,6 +162,7 @@ export function buildBody(k: Kit, o: BodyOptions): Update {
   }
   if (k.real && o.systems.includes('integumentary')) {
     k.model('scalpHair', 'scalpHair', 0x3d271c, { look: 'plain' });
+    if (k.female && skin === 'solid') k.mesh('scalpHair', k.own(longHair(k)), 0x3d271c, { look: 'plain' });
     k.model('nails', 'nails', 0xf0cfc4, { look: 'cell' });
   } else if (o.systems.includes('integumentary')) {
     // Cabello: mechones que siguen el cráneo. Uñas: láminas en la cara dorsal de los dedos.
@@ -194,12 +223,13 @@ export function buildBody(k: Kit, o: BodyOptions): Update {
   }
   if (o.systems.includes('lymphatic')) {
     const n = k.swarm('lymphNodes', NODES.length, NODES_ORGAN.color, { geo: sphere(k.q), exact: true });
-    const at = k.fit ? NODES.map(toReal) : NODES;
+    const at = NODES.map((p) => k.place(p));
     at.forEach((p, i) => n.set(i, p[0], p[1], p[2], [0.62, 0.95, 0.62]));
     k.part('lymphNodes').hit.push(...at.map((p) => ell(p, 1.2)));
   }
   if (o.variant === 'cavities') for (const c of CAVITIES) k.blob(c.id, { add: c.add, blend: c.blend }, c.color, { op: 0.62, cell: 0.7 });
   k.fit = false;
+  k.female = false;
   if (o.variant === 'planes') {
     const plane = (id: string, rot: V3, at: V3, sx: number, sy: number, color: number) => {
       const p = k.part(id, { hit: [ell([at[0] + (id === 'sagittalPlane' ? 0 : sx * 0.4), at[1] + (id === 'transversePlane' ? 0 : sy * 0.42), at[2] + (id === 'coronalPlane' ? 0 : 20)], 5)] });
@@ -230,7 +260,7 @@ export function buildBody(k: Kit, o: BodyOptions): Update {
   const paths = flow ? TUBES.filter((t) => t.id === 'arteries' || t.id === 'aorta' || t.id === 'veins').flatMap((t) => t.list.filter((l) => l.r > 0.33).map((l) => ({ c: new THREE.CatmullRomCurve3(l.pts.map((p) => new THREE.Vector3(...p))), back: t.id === 'veins', r: l.r }))) : [];
   if (flow && k.real) {
     // Recorridos medidos por el centro de los vasos reales; los más gruesos llevan más glóbulos.
-    const list = (['arteries', 'veins'] as const).flatMap((id) => (model(id)?.paths ?? []).map((q) => ({ c: new THREE.CatmullRomCurve3(Array.from({ length: q.pts.length / 3 }, (_, i) => new THREE.Vector3(q.pts[i * 3], q.pts[i * 3 + 1], q.pts[i * 3 + 2]))), back: id === 'veins', r: Math.min(0.45, Math.max(0.13, q.r * 0.9)) })));
+    const list = (['arteries', 'veins'] as const).flatMap((id) => ((o.sex === 'f' ? femaleModel : model)(id)?.paths ?? []).map((q) => ({ c: new THREE.CatmullRomCurve3(Array.from({ length: q.pts.length / 3 }, (_, i) => new THREE.Vector3(q.pts[i * 3], q.pts[i * 3 + 1], q.pts[i * 3 + 2]))), back: id === 'veins', r: Math.min(0.45, Math.max(0.13, q.r * 0.9)) })));
     if (list.length) paths.splice(0, paths.length, ...list);
   }
   const heart = k.parts.get('heart');
@@ -250,7 +280,8 @@ export function buildBody(k: Kit, o: BodyOptions): Update {
         const y = 92 + ((i * 37) % 76);
         const fall = (f.t * 0.6 + i * 0.37) % 1;
         const r = y > 150 ? 8.6 : y > 136 ? 12 : 13;
-        drops.set(i, Math.cos(a) * r * (y > 150 ? 0.95 : 1.12), y - fall * 5, Math.abs(Math.sin(a)) * (r * 0.72) + 1, 0.8 * (1 - fall * 0.7));
+        const h = k.real && o.sex === 'f' ? 0.93 : 1;
+        drops.set(i, h * Math.cos(a) * r * (y > 150 ? 0.95 : 1.12), h * (y - fall * 5), h * (Math.abs(Math.sin(a)) * (r * 0.72) + 1), 0.8 * (1 - fall * 0.7));
       }
       if (skin === 'solid') {
         const d = th ? th.dil : 0.4;

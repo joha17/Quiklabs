@@ -8,8 +8,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { QualityLevel } from '../../quality';
 import type { Volume } from '../../../simulation/atlas-world/geometry';
 import type { Vec3 } from '../../../simulation/atlas-world/types';
+import { femaleSurface, pathToFemale, volumeToFemale } from './female';
 
-export type ModelPack = 'bones' | 'muscles' | 'vessels' | 'brain' | 'viscera' | 'skin' | 'organs';
+export type ModelPack = 'bones' | 'muscles' | 'vessels' | 'brain' | 'viscera' | 'skin' | 'skinF' | 'organs';
 const URLS: Record<ModelPack, () => Promise<{ default: string }>> = {
   bones: () => import('./bones.bin?url'),
   muscles: () => import('./muscles.bin?url'),
@@ -17,6 +18,7 @@ const URLS: Record<ModelPack, () => Promise<{ default: string }>> = {
   brain: () => import('./brain.bin?url'),
   viscera: () => import('./viscera.bin?url'),
   skin: () => import('./skin.bin?url'),
+  skinF: () => import('./skinF.bin?url'),
   organs: () => import('./organs.bin?url'),
 };
 
@@ -118,3 +120,33 @@ export async function loadModels(packs: readonly ModelPack[]): Promise<boolean> 
   return all.every(Boolean);
 }
 export const model = (id: string): Model | undefined => models.get(id);
+
+const women = new Map<string, Model>();
+/** El mismo modelo con las proporciones del cuerpo femenino; se calcula una vez y se comparte entre calidades. */
+export function femaleModel(id: string): Model | undefined {
+  const m = models.get(id);
+  const had = women.get(id);
+  if (!m || had) return had;
+  const made = new Map<QualityLevel, THREE.BufferGeometry>();
+  let surface: ReturnType<typeof femaleSurface> | null = null;
+  const w: Model = {
+    id,
+    hit: m.hit.map(volumeToFemale),
+    paths: m.paths.map(pathToFemale),
+    geometry(q) {
+      let g = made.get(q);
+      if (g) return g;
+      const src = m.geometry(q);
+      surface ??= femaleSurface(src.getAttribute('position') as THREE.BufferAttribute, src.getAttribute('normal') as THREE.BufferAttribute);
+      g = new THREE.BufferGeometry();
+      for (const k of ['aTone', 'aFib3']) g.setAttribute(k, src.getAttribute(k));
+      g.setAttribute('position', surface.position);
+      g.setAttribute('normal', surface.normal);
+      g.setIndex(src.index);
+      made.set(q, g);
+      return g;
+    },
+  };
+  women.set(id, w);
+  return w;
+}

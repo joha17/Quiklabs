@@ -42,3 +42,6 @@ export const MODELS: Record<string, readonly ModelPack[]> = {
   cavities: ['skin', 'bones'],
   exerciseBody: ALL,
 };
+/** Con cuerpo femenino la piel es otra malla; cejas, uñas y cabello siguen en el paquete común y solo hacen falta con piel opaca (el ejercicio no dibuja la piel). */
+const SOLID = ['bodyIntegumentary', 'thermoBody', 'planes'];
+export const MODELS_F: Record<string, readonly ModelPack[]> = Object.fromEntries(Object.entries(MODELS).map(([id, l]) => [id, l.flatMap((p): ModelPack[] => (p !== 'skin' || id === 'exerciseBody' ? [p] : SOLID.includes(id) ? ['skin', 'skinF'] : ['skinF']))]));
