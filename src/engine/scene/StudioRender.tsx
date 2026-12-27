@@ -1,5 +1,5 @@
 /**
- * Iluminación de estudio y oclusión ambiental para los labs (piloto en F30).
+ * Iluminación de estudio y oclusión ambiental compartida por todos los labs (vía `Lights` de LabScene).
  *
  * Frente a la luz pareja de `Lights` (mucho relleno y un sol casi cenital), aquí hay:
  *  - una luz principal más baja y de costado, con sombras suaves y largas que dan volumen;

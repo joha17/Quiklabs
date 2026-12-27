@@ -340,8 +340,8 @@ export function F04Scene({ lab, setting }: { lab: F04Lab3D; setting: QualitySett
       onCreated={({ gl, scene, camera }) => {
         lab.three = { gl, scene, camera };
         gl.localClippingEnabled = true;
-        gl.toneMapping = THREE.NeutralToneMapping;
-        gl.toneMappingExposure = 0.9;
+        gl.toneMapping = THREE.ACESFilmicToneMapping;
+        gl.toneMappingExposure = 1.05;
       }}
       data-testid="lab-3d"
     >

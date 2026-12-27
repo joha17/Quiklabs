@@ -863,8 +863,8 @@ export function FlameScene({ lab, setting }: { lab: FlameLab3D; setting: Quality
       camera={{ fov: 38, near: 1, far: 3000, position: [200, 40, 50] }}
       onCreated={({ gl, scene, camera }) => {
         lab.three = { gl, scene, camera };
-        gl.toneMapping = THREE.NeutralToneMapping;
-        gl.toneMappingExposure = 0.9;
+        gl.toneMapping = THREE.ACESFilmicToneMapping;
+        gl.toneMappingExposure = 1.05;
       }}
       data-testid="lab-3d"
     >

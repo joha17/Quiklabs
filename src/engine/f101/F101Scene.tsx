@@ -397,8 +397,8 @@ export function F101Scene({ lab, setting }: { lab: F101Lab3D; setting: QualitySe
       onCreated={({ gl, scene, camera }) => {
         lab.three = { gl, scene, camera };
         gl.localClippingEnabled = true;
-        gl.toneMapping = THREE.NeutralToneMapping;
-        gl.toneMappingExposure = 0.9;
+        gl.toneMapping = THREE.ACESFilmicToneMapping;
+        gl.toneMappingExposure = 1.05;
       }}
       data-testid="lab-3d"
     >
