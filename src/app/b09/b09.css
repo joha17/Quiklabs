@@ -31,7 +31,7 @@
 }
 /* Ocular: vista ilustrada derivada del estado, con su estado operativo en texto. */
 .eyepiece-panel {
-  position: absolute; left: 3.4rem; bottom: 3.6rem; z-index: 13; width: min(330px, calc(100% - 4rem));
+  position: absolute; left: 0.8rem; bottom: 3.6rem; z-index: 13; width: min(330px, calc(100% - 1.6rem));
   background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); padding: 0.5rem 0.7rem; font-size: 0.84rem; display: grid; gap: 0.35rem;
   border-left: 4px solid var(--accent);
 }

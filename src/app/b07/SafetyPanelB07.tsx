@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useB07 } from './store';
 import { gapLow, microscopeView } from '../../simulation/optical-world/world';
+import { SafetySummary } from '../common/chrome';
 
 /**
  * HUD de seguridad de B07 (§11): EPP, separación objetivo–preparación, vidrio roto, derrames, equipos encendidos y
@@ -12,37 +13,36 @@ export function SafetyPanelB07() {
   useB07((s) => s.version);
   const rt = useB07((s) => s.runtime);
   const dispatch = useB07((s) => s.dispatch);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   if (!rt) return null;
   const w = rt.world;
   const low = gapLow(w);
   return (
-    <aside className="p3-safety" aria-label={t('b07.safety.title')}>
+    <aside className="p3-safety" data-open={open} aria-label={t('b07.safety.title')}>
       <div className="p3-safety-head">
         <strong>🛡 {t('b07.safety.title')}</strong>
+        <SafetySummary />
         <button className="btn small ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '–' : '+'}</button>
       </div>
-      {open && (
-        <>
-          <dl className="p3-meters">
-            <dt>{t('b07.safety.ppe')}</dt>
-            <dd className={w.ppe ? 'ok' : 'pending'}>{w.ppe ? `● ${t('b07.safety.ppeOk')}` : `▲ ${t('b07.safety.ppeMissing')}`}</dd>
-            <dt>{t('b07.safety.gap')}</dt>
-            <dd className={low ? 'bad' : 'ok'}>{low ? `▲ ${t('b07.safety.gapLow')}` : `● ${t('b07.safety.gapOk')}`}</dd>
-            <dt>{t('b07.safety.glass')}</dt>
-            <dd className={w.shards > 0 ? 'bad' : 'ok'}>{w.shards > 0 ? `▲ ${t('b07.safety.shards')}` : `● ${t('b07.safety.noShards')}`}</dd>
-            <dt>{t('b07.safety.spill')}</dt>
-            <dd className={w.benchSpillMl > 0.005 ? 'pending' : 'ok'}>{w.benchSpillMl > 0.005 ? `▲ ${t('b07.safety.wet')}` : `● ${t('b07.safety.dry')}`}</dd>
-            <dt>{t('b07.safety.power')}</dt>
-            <dd className="ok">{t('b07.safety.powerState', { m: t(w.microscope.power ? 'b07.safety.on' : 'b07.safety.off') })}</dd>
-          </dl>
-          <div className="row">
-            {low && <button className="btn small" onClick={() => dispatch({ type: 'turnCoarse', deltaTurns: -0.5 })}>▼ {t('b07.act.backOff')}</button>}
-            {w.shards > 0 && <button className="btn small" onClick={() => dispatch({ type: 'cleanShards' })}>🗑 {t('b07.act.cleanShards')}</button>}
-            {w.benchSpillMl > 0.005 && <button className="btn small" onClick={() => dispatch({ type: 'wipe', targetId: 'bench', toolId: 'pp' })}>🧻 {t('b07.act.wipeSpill')}</button>}
-          </div>
-        </>
-      )}
+      <>
+        <dl className="p3-meters">
+          <dt>{t('b07.safety.ppe')}</dt>
+          <dd className={w.ppe ? 'ok' : 'pending'}>{w.ppe ? `● ${t('b07.safety.ppeOk')}` : `▲ ${t('b07.safety.ppeMissing')}`}</dd>
+          <dt>{t('b07.safety.gap')}</dt>
+          <dd className={low ? 'bad' : 'ok'}>{low ? `▲ ${t('b07.safety.gapLow')}` : `● ${t('b07.safety.gapOk')}`}</dd>
+          <dt>{t('b07.safety.glass')}</dt>
+          <dd className={w.shards > 0 ? 'bad' : 'ok'}>{w.shards > 0 ? `▲ ${t('b07.safety.shards')}` : `● ${t('b07.safety.noShards')}`}</dd>
+          <dt>{t('b07.safety.spill')}</dt>
+          <dd className={w.benchSpillMl > 0.005 ? 'pending' : 'ok'}>{w.benchSpillMl > 0.005 ? `▲ ${t('b07.safety.wet')}` : `● ${t('b07.safety.dry')}`}</dd>
+          <dt>{t('b07.safety.power')}</dt>
+          <dd className="ok">{t('b07.safety.powerState', { m: t(w.microscope.power ? 'b07.safety.on' : 'b07.safety.off') })}</dd>
+        </dl>
+        <div className="row">
+          {low && <button className="btn small" onClick={() => dispatch({ type: 'turnCoarse', deltaTurns: -0.5 })}>▼ {t('b07.act.backOff')}</button>}
+          {w.shards > 0 && <button className="btn small" onClick={() => dispatch({ type: 'cleanShards' })}>🗑 {t('b07.act.cleanShards')}</button>}
+          {w.benchSpillMl > 0.005 && <button className="btn small" onClick={() => dispatch({ type: 'wipe', targetId: 'bench', toolId: 'pp' })}>🧻 {t('b07.act.wipeSpill')}</button>}
+        </div>
+      </>
     </aside>
   );
 }

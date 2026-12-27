@@ -21,6 +21,7 @@ import { POUR_LIP07, levelsZ } from './layout';
 import { vesselMl } from '../../simulation/bonding-world/world';
 import { compTotal, liquidMl } from '../../simulation/solution-properties/conservation';
 import { lipOffset } from '../interaction/pourDock';
+import { allNameTags } from '../renderers/nameTagMode';
 
 // ─────────────────────────── Avance del dominio, interacción y audio ───────────────────────────
 
@@ -225,6 +226,7 @@ function NameTags() {
       if (HIDE_TAGS.has(o.kind)) continue;
       // Lo que está dentro de otro (pipeta, termómetro, pera, cilindro sobre el vidrio): solo la etiqueta del seleccionado.
       if (o.support !== 'bench' && o.support !== 'pan' && o.support !== 'hand' && !o.support.startsWith('tile_') && !o.support.startsWith('rack') && sel !== o.id && lab.controller.hovered !== o.id) continue;
+      if (!allNameTags() && sel !== o.id && lab.controller.hovered !== o.id) continue;
       seen.add(o.id);
       let slot = slots.current.get(o.id);
       if (!slot) {

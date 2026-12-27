@@ -27,6 +27,7 @@ import type { P4Object, P4World } from '../../simulation/reaction-world/types';
 import { lipPoint } from '../physics/geometry';
 import { PROFILE_OF, RACK4, TILE4, WASH_NOZZLE } from '../../practices/practice-04/instruments';
 import { BURNER } from '../../practices/practice-03/instruments';
+import { allNameTags } from '../renderers/nameTagMode';
 
 /**
  * ¿Sale líquido de verdad? Un vertido sigue registrado mientras el recipiente esté inclinado, pero la película que moja
@@ -442,6 +443,7 @@ function NameTags() {
       if (HIDE_TAGS.has(o.kind) || o.support.startsWith('disposed:') || o.support.startsWith('cap:') || o.support.startsWith('in:') || o.support.startsWith('tongs:')) continue;
       // Tubos, goteros y frascos gotero: solo la etiqueta del seleccionado, sostenido o apuntado (están juntos).
       if ((o.kind === 'tube' || o.kind === 'dropper' || o.kind === 'mgRibbon') && sel !== o.id && lab.controller.held?.id !== o.id && lab.controller.hovered !== o.id) continue;
+      if (!allNameTags() && sel !== o.id && lab.controller.held?.id !== o.id && lab.controller.hovered !== o.id) continue;
       seen.add(o.id);
       let slot = slots.current.get(o.id);
       if (!slot) {

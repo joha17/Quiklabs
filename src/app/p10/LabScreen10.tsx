@@ -12,6 +12,7 @@ import { DebugPanel10 } from './DebugPanel10';
 import { InstrumentsBar10 } from './InstrumentsBar10';
 import { Toasts10 } from './ui';
 import { DemoPanel10 } from './demo/DemoPanel10';
+import { ModelChip, NamesToggle } from '../common/chrome';
 
 function ZoomControls10() {
   const { t } = useTranslation();
@@ -25,12 +26,13 @@ function ZoomControls10() {
     <div className="zoom-ctrl" role="group" aria-label={t('cam.title')}>
       <button className="btn small" aria-label={t('cam.left')} title={`${t('cam.left')} (J)`} onClick={() => cam()?.orbit(0.3, 0)}>⟲</button>
       <button className="btn small" aria-label={t('cam.right')} title={`${t('cam.right')} (L)`} onClick={() => cam()?.orbit(-0.3, 0)}>⟳</button>
-      <button className="btn small" aria-label={t('cam.up')} title={`${t('cam.up')} (I)`} onClick={() => cam()?.orbit(0, -0.15)}>▲</button>
-      <button className="btn small" aria-label={t('cam.down')} title={`${t('cam.down')} (K)`} onClick={() => cam()?.orbit(0, 0.15)}>▼</button>
+      <button className="btn small cam-tilt" aria-label={t('cam.up')} title={`${t('cam.up')} (I)`} onClick={() => cam()?.orbit(0, -0.15)}>▲</button>
+      <button className="btn small cam-tilt" aria-label={t('cam.down')} title={`${t('cam.down')} (K)`} onClick={() => cam()?.orbit(0, 0.15)}>▼</button>
       <button className="btn small" aria-label={t('hud.zoomIn')} title={`${t('hud.zoomIn')} (+)`} onClick={() => cam()?.zoomBy(1.25)}>＋</button>
       <button className="btn small" aria-label={t('hud.zoomOut')} title={`${t('hud.zoomOut')} (−)`} onClick={() => cam()?.zoomBy(0.8)}>－</button>
       <button className="btn small" aria-label={t('p10.cam.eye')} title={`${t('p10.cam.eye')} (O)`} onClick={eye}>👁</button>
       <button className="btn small" aria-label={t('cam.reset')} title={`${t('cam.reset')} (0)`} onClick={() => cam()?.reset()}>⌂</button>
+      <NamesToggle />
     </div>
   );
 }
@@ -52,7 +54,7 @@ export function LabScreen10() {
         <div className={`canvas-wrap p3 p4 p5 p6 p10${demo ? ' demo' : ''}`}>
           <LabCanvas10 />
           <InstrumentsBar10 />
-          <div className="model-badge" role="note">{t(`p10.modelBadge.${model}`)}</div>
+          <ModelChip>{t(`p10.modelBadge.${model}`)}</ModelChip>
           {paused && !demo && <div className="paused-badge" role="status">{t('hud.paused')}</div>}
           {demo && <DemoPanel10 />}
           {!demo && mode === 'GUIDED' && <GuidePanel10 />}

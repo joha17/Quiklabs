@@ -18,6 +18,7 @@ import { QUALITY, pickQuality, type QualityLevel, type QualitySetting } from '..
 import { demoPointerTexture, nameTagTexture, softDotTexture } from '../renderers/textures';
 import { POUR_LIP10, buretteZ, erlenMouth } from './layout';
 import { lipOffset } from '../interaction/pourDock';
+import { allNameTags } from '../renderers/nameTagMode';
 
 // ─────────────────────────── Avance del dominio, interacción y audio ───────────────────────────
 
@@ -254,6 +255,7 @@ function NameTags() {
       if (HIDE_TAGS.has(o.kind)) continue;
       // En el baño, el balón y el Erlenmeyer, solo la etiqueta del seleccionado (están juntos).
       if (['beaker600', 'burette', 'flask', 'erlenmeyer', 'funnel:flask', 'pipette', 'sensor'].includes(o.support) && sel !== o.id && lab.controller.hovered !== o.id) continue;
+      if (!allNameTags() && sel !== o.id && lab.controller.hovered !== o.id) continue;
       seen.add(o.id);
       let slot = slots.current.get(o.id);
       if (!slot) {

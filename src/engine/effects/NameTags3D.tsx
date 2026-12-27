@@ -10,6 +10,7 @@ import { useLab3D } from '../scene/context';
 import { PROP_DIM, VESSEL_DIM } from '../physics/dimensions';
 import { toScene } from '../units';
 import { nameTagTexture } from '../renderers/textures';
+import { allNameTags } from '../renderers/nameTagMode';
 
 /** Alto de la etiqueta en cm de escena (el ancho sigue al texto). */
 const TAG_H = 1.15;
@@ -41,6 +42,8 @@ export function NameTags3D() {
     const cmPerPx = (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2)) / Math.max(1, size.height);
     const seen = new Set<string>();
     const place = (id: string, text: string, x: number, y: number, z: number) => {
+      // Solo el nombre del objeto seleccionado o apuntado, salvo que se pidan todos («Nombres» en la barra de cámara).
+      if (!allNameTags() && lab.host.getSelected() !== id && lab.controller.hovered !== id) return;
       seen.add(id);
       let slot = slots.current.get(id);
       if (!slot) {

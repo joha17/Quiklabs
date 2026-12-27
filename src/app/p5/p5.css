@@ -3,7 +3,7 @@
 
 /* Lupa de la balanza: escala del fiel y pesas, abajo al centro. */
 .balance-lens {
-  position: absolute; left: 3.4rem; bottom: 0.6rem; z-index: 13; width: min(230px, calc(100% - 4rem));
+  position: absolute; left: 0.8rem; bottom: 0.8rem; z-index: 13; width: min(230px, calc(100% - 1.6rem));
   background: var(--panel); color: var(--ink); border-radius: 12px; box-shadow: var(--shadow); padding: 0.45rem 0.65rem; font-size: 0.84rem;
   display: grid; gap: 0.3rem; border-left: 4px solid var(--accent, #2f7fd1);
 }

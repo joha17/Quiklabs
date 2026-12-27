@@ -20,6 +20,7 @@ import { demoPointerTexture, nameTagTexture } from '../renderers/textures';
 import { POUR_LIP01, surfaceZ } from './layout';
 import { fluidMl } from '../../simulation/density-world/world';
 import { lipOffset } from '../interaction/pourDock';
+import { allNameTags } from '../renderers/nameTagMode';
 
 // ─────────────────────────── Avance del dominio, interacción y audio ───────────────────────────
 
@@ -225,6 +226,7 @@ function NameTags() {
       if (HIDE_TAGS.has(o.kind)) continue;
       // Lo que está dentro de otro (pipeta, termómetro, pera, cilindro sobre el vidrio): solo la etiqueta del seleccionado.
       if ((o.support !== 'bench' && o.support !== 'pan' && o.support !== 'hand' && o.support !== 'iceBath01') && sel !== o.id && lab.controller.hovered !== o.id) continue;
+      if (!allNameTags() && sel !== o.id && lab.controller.hovered !== o.id) continue;
       seen.add(o.id);
       let slot = slots.current.get(o.id);
       if (!slot) {

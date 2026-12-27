@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useP10 } from './store';
 import { SENSOR_PROFILES, sensorReading } from '../../simulation/instruments/pressure-sensor';
+import { SafetySummary } from '../common/chrome';
 
 /**
  * HUD de seguridad de la Práctica 10 (§27): presión del reactor (nunca obstruir un sistema que genera gas), uniones
@@ -12,7 +13,7 @@ export function SafetyPanel10() {
   useP10((s) => s.version);
   const rt = useP10((s) => s.runtime);
   const dispatch = useP10((s) => s.dispatch);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   if (!rt) return null;
   const w = rt.world;
   const r = w.reactor;
@@ -24,34 +25,33 @@ export function SafetyPanel10() {
   const prof = SENSOR_PROFILES[w.sensor.model];
   const rd = sensorReading(w.sensor);
   return (
-    <aside className="p3-safety" aria-label={t('p10.safety.title')}>
+    <aside className="p3-safety" data-open={open} aria-label={t('p10.safety.title')}>
       <div className="p3-safety-head">
         <strong>🛡 {t('p10.safety.title')}</strong>
+        <SafetySummary />
         <button className="btn small ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '–' : '+'}</button>
       </div>
       <div className="p3-flame-line" aria-live="polite">{t(`p10.reactor.${r.stage}`)}{r.stoppered ? ` · ${t('p10.safety.sealed')}` : ''}</div>
-      {open && (
-        <>
-          <dl className="p3-meters">
-            <dt>{t('p10.safety.reactorP')}</dt>
-            <dd className={dp > 8 ? 'bad' : dp > 2 ? 'pending' : 'ok'}>{dp > 8 ? `▲ ${t('p10.safety.pHigh')}` : dp > 2 ? t('p10.safety.pSome') : `● ${t('p10.safety.pOk')}`}</dd>
-            <dt>{t('p10.safety.lines')}</dt>
-            <dd className={missing || loose || kink ? 'pending' : 'ok'}>
-              {missing ? t('p10.safety.missing', { n: missing }) : loose ? t('p10.safety.loose', { n: loose }) : kink ? t('p10.safety.kinked') : `● ${t('p10.safety.linesOk')}`}
-            </dd>
-            <dt>{t('p10.safety.burette')}</dt>
-            <dd className={w.burette.inverted && !w.burette.clamped ? 'bad' : 'ok'}>{w.burette.inverted ? (w.burette.clamped ? t('p10.safety.clamped') : `▲ ${t('p10.safety.unclamped')}`) : t('p10.safety.notMounted')}</dd>
-            <dt>{t('p10.safety.sensor')}</dt>
-            <dd className={w.sensor.overload || w.sensor.liquidIngress > 0 ? 'bad' : 'ok'}>
-              {t(`p10.sensorKind.${prof.kind}`)} · {prof.rangeKPa[0]}–{prof.rangeKPa[1]} kPa{w.sensor.overload ? ` · ▲ ${t('p10.safety.overload')}` : ''}{!Number.isFinite(rd) ? ` · ${t('p10.safety.cannotRead')}` : ''}
-            </dd>
-          </dl>
-          <div className="row">
-            {r.stoppered && <button className="btn small danger" onClick={() => dispatch({ type: 'insertStopper', on: false })}>⛔ {t('p10.safety.release')}</button>}
-            {w.syringe.held && <button className="btn small" onClick={() => dispatch({ type: 'setPlunger', targetMl: w.syringe.markMl, held: false })}>✋ {t('p10.safety.releasePlunger')}</button>}
-          </div>
-        </>
-      )}
+      <>
+        <dl className="p3-meters">
+          <dt>{t('p10.safety.reactorP')}</dt>
+          <dd className={dp > 8 ? 'bad' : dp > 2 ? 'pending' : 'ok'}>{dp > 8 ? `▲ ${t('p10.safety.pHigh')}` : dp > 2 ? t('p10.safety.pSome') : `● ${t('p10.safety.pOk')}`}</dd>
+          <dt>{t('p10.safety.lines')}</dt>
+          <dd className={missing || loose || kink ? 'pending' : 'ok'}>
+            {missing ? t('p10.safety.missing', { n: missing }) : loose ? t('p10.safety.loose', { n: loose }) : kink ? t('p10.safety.kinked') : `● ${t('p10.safety.linesOk')}`}
+          </dd>
+          <dt>{t('p10.safety.burette')}</dt>
+          <dd className={w.burette.inverted && !w.burette.clamped ? 'bad' : 'ok'}>{w.burette.inverted ? (w.burette.clamped ? t('p10.safety.clamped') : `▲ ${t('p10.safety.unclamped')}`) : t('p10.safety.notMounted')}</dd>
+          <dt>{t('p10.safety.sensor')}</dt>
+          <dd className={w.sensor.overload || w.sensor.liquidIngress > 0 ? 'bad' : 'ok'}>
+            {t(`p10.sensorKind.${prof.kind}`)} · {prof.rangeKPa[0]}–{prof.rangeKPa[1]} kPa{w.sensor.overload ? ` · ▲ ${t('p10.safety.overload')}` : ''}{!Number.isFinite(rd) ? ` · ${t('p10.safety.cannotRead')}` : ''}
+          </dd>
+        </dl>
+        <div className="row">
+          {r.stoppered && <button className="btn small danger" onClick={() => dispatch({ type: 'insertStopper', on: false })}>⛔ {t('p10.safety.release')}</button>}
+          {w.syringe.held && <button className="btn small" onClick={() => dispatch({ type: 'setPlunger', targetMl: w.syringe.markMl, held: false })}>✋ {t('p10.safety.releasePlunger')}</button>}
+        </div>
+      </>
     </aside>
   );
 }

@@ -23,6 +23,7 @@ import { gasFlows, hosePoints, isLit, mouthPos } from '../../simulation/flame-wo
 import { HOSE_R, routeHose, type HoseObstacle } from './hoseRoute';
 import type { Practice3Object } from '../../simulation/flame-world/types';
 import { BURNER, CAPSULE, HOLDER, RACK, TILE, TUBE } from '../../practices/practice-03/instruments';
+import { allNameTags } from '../renderers/nameTagMode';
 
 // ─────────────────────────── Avance del dominio, interacción y audio ───────────────────────────
 
@@ -603,6 +604,7 @@ function NameTags() {
       if (HIDE_TAGS.has(o.kind)) continue;
       // Asas y tubos: solo la etiqueta del seleccionado o sostenido (son muchos y están juntos).
       if ((o.kind === 'loop' || o.kind === 'tube') && sel !== o.id && lab.controller.held?.id !== o.id && lab.controller.hovered !== o.id) continue;
+      if (!allNameTags() && sel !== o.id && lab.controller.held?.id !== o.id && lab.controller.hovered !== o.id) continue;
       seen.add(o.id);
       let slot = slots.current.get(o.id);
       if (!slot) {
