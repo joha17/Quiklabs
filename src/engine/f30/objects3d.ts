@@ -302,7 +302,12 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
       fitC('tiltScrew', brass, 'cyl', id, knurl);
       // Rótulo de la torreta (módulo elegido) en su cara frontal.
       const L = G.laser;
-      const lab = screen(256, 96, L.turret.x0 + 1, L.turret.x1 - 1, L.turret.y0, L.turret.z0 + 1, L.turret.z1 - 1, () => undefined);
+      // Ventana rectangular inscrita en el disco elíptico de la torreta (antes el rótulo sobresalía del círculo).
+      const tcx = (L.turret.x0 + L.turret.x1) / 2;
+      const tcz = (L.turret.z0 + L.turret.z1) / 2;
+      const lw = (L.turret.x1 - L.turret.x0) * 0.62;
+      const lh = (L.turret.z1 - L.turret.z0) * 0.38;
+      const lab = screen(256, 128, tcx - lw / 2, tcx + lw / 2, L.turret.y0, tcz - lh / 2, tcz + lh / 2, () => undefined);
       // Haz: del obturador al plano de las rendijas y abanico hasta la pantalla.
       const beamMat = own(new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.85, toneMapped: false, depthWrite: false }));
       const fanMat = own(new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.16, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }));
@@ -362,7 +367,7 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
         if (acc < 0.3 && lastMod === src.module) return;
         acc = 0;
         lastMod = src.module;
-        lcd(lab.g, 256, 96, MODULE_LABEL[src.module] ?? '', '#101820', '#' + col.toString(16).padStart(6, '0'));
+        lcd(lab.g, 256, 128, MODULE_LABEL[src.module] ?? '', '#101820', '#' + col.toString(16).padStart(6, '0'));
         lab.redraw();
       };
       break;
