@@ -64,6 +64,8 @@ export function AtlasCanvas({ onGesture }: { onGesture: () => void }) {
   stageRef.current = stage;
 
   useEffect(() => {
+    // En desarrollo React monta, desmonta y vuelve a montar: el mismo escenario tiene que poder retomarse.
+    stage.start();
     useAtlas.getState().set({ stage });
     return () => { stage.dispose(); if (useAtlas.getState().stage === stage) useAtlas.getState().set({ stage: null }); };
   }, [stage]);

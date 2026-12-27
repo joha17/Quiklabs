@@ -71,25 +71,25 @@ vacía, por eso allí el fps no es representativo y se midió el tiempo de GPU.
 
 ## Atlas del cuerpo humano (AFH-01 a AFH-11)
 
-Presupuesto por vista: 200 llamadas y 500 000 triángulos en cualquier calidad, contornos y partículas incluidos. `atlas-registry.test.ts` construye las 107 vistas en los tres niveles, con ambos modelos corporales y las opciones que cambian la geometría, y falla si alguna se pasa.
+Presupuesto por vista: 200 llamadas y 500 000 triángulos en cualquier calidad, partículas incluidas. `atlas-registry.test.ts` construye las 107 vistas en los tres niveles, con ambos modelos corporales y las opciones que cambian la geometría, y falla si alguna se pasa. El presupuesto cuenta la geometría una vez. En Alta y Media la sombra vuelve a dibujar las piezas opacas: `limitShadows` la reparte entre las más ligeras hasta donde alcance el mismo presupuesto, y una prueba e2e comprueba el total dibujado en cada proceso.
 
 | | Alta | Media | Baja |
 |---|---|---|---|
-| Mediana de las 107 vistas | 30 llamadas / 149 k | 30 / 89 k | 18 / 32 k |
-| Máximo de llamadas (`inflammation`) | 117 | 117 | 103 |
-| Máximo de triángulos | 479 k | 284 k | 171 k |
+| Mediana de las 107 vistas | 18 llamadas / 118 k | 18 / 70 k | 18 / 44 k |
+| Máximo de llamadas (`immuneResponse`) | 103 | 103 | 103 |
+| Máximo de triángulos | 398 k | 281 k | 175 k |
 
-Las más pesadas:
+Las más pesadas en Alta:
 
 | Vista | Alta | Media | Baja |
 |---|---|---|---|
-| `exerciseBody` | 109 / 479 k | 109 / 278 k | 56 / 88 k |
-| `cavities` | 50 / 479 k | 50 / 284 k | 29 / 93 k |
-| `bodyMuscular` | 77 / 466 k | 77 / 276 k | 39 / 79 k |
-| `clot` | 15 / 464 k | 15 / 223 k | 8 / 66 k |
-| `bodySkeletal` | 45 / 455 k | 45 / 270 k | 24 / 85 k |
+| `circuit` | 14 / 398 k | 14 / 148 k | 14 / 89 k |
+| `clot` | 8 / 338 k | 8 / 162 k | 8 / 93 k |
+| `heart` | 33 / 333 k | 33 / 134 k | 33 / 84 k |
+| `exerciseBody` | 56 / 325 k | 56 / 281 k | 56 / 166 k |
+| `axonMembrane` | 29 / 319 k | 29 / 144 k | 29 / 88 k |
 
-En un equipo de escritorio con Linux, GeForce RTX 5070 y Chromium sin ventana a 1440×900, cada cuadro tardó entre 16 y 33 ms con capturas en curso. No se ha medido en equipos modestos ni en teléfonos reales; ahí actúa la calidad automática, que baja un nivel si no se llega a 28 fps.
+En un equipo de escritorio con Linux, GeForce RTX 5070 y Chromium sin ventana, a 760×560, 48 vistas en Alta tardaron unos 17 ms por cuadro, el ritmo de la pantalla; el corazón en marcha llegó a 33 ms en una lectura. No se ha medido en equipos modestos ni en teléfonos reales, y el material nuevo exige más a la tarjeta gráfica que el anterior. Baja quita las sombras y el relieve fino, y la calidad automática baja un nivel si no se llega a 28 fps.
 
 La calidad no cambia los valores: el dominio no conoce el nivel gráfico, y una prueba e2e compara el estado antes y después del cambio. En la consola, `window.__atlasStats` muestra llamadas, triángulos y milisegundos por cuadro.
 

@@ -1,4 +1,5 @@
 /** Metabolismo energético: célula, mitocondria, glucólisis, piruvato, Krebs, cadena respiratoria y ATP sintasa. */
+import { lip } from '../sdf';
 import * as THREE from 'three';
 import { ETC, type EtcState, type GlycoState, type KrebsState, type PyruvateState } from '../../../../simulation/atlas-models/cell';
 import type { SceneBuilder } from '..';
@@ -14,14 +15,14 @@ const cellView: SceneBuilder = (k) => {
   k.blob('plasmaMembrane', { add: [ell([0, 0, 0], [6.6, 5.2, 5])], relief: (x, y, z) => 0.12 * Math.sin(x * 1.7) * Math.sin(y * 1.9 + z) }, 0xf0b98a, { cell: 0.3, ghost: true, op: 0.7 });
   k.blob('nucleus', { add: [ell([-1.1, 0.5, 0], 2.05)], cut: [ell([-0.4, 1, 2.1], 1.5)], cutBlend: 0.1 }, COL.nucleus, { cell: 0.13, cap: 0xc9c2f2 });
   k.ball('nucleolus', [-0.9, 0.7, 0.35], 0.62, COL.nucleolus);
-  const pores = k.swarm('nucleus', 26, 0x5a4bb0, { r: 0.13, exact: true, outline: false });
+  const pores = k.swarm('nucleus', 26, 0x5a4bb0, { r: 0.13, exact: true });
   for (let i = 0; i < 26; i++) { const y = 1 - (2 * (i + 0.5)) / 26; const a = i * 2.4; const r = Math.sqrt(1 - y * y); pores.set(i, -1.1 + Math.cos(a) * r * 2.05, 0.5 + y * 2.05, Math.sin(a) * r * 2.05, 1); }
   k.tube('chromatin', Array.from({ length: 26 }, (_, i): V3 => [-1.1 + Math.sin(i * 1.9) * 1.1, 0.5 + Math.cos(i * 1.3) * 1.05, 0.2 + Math.sin(i * 0.9) * 0.9]), 0.075, 0xf2a0c8, { seg: 160, radial: 6 });
   for (let i = 0; i < 4; i++) {
     const r = 2.45 + i * 0.36;
     k.tube('roughER', Array.from({ length: 9 }, (_, j): V3 => { const a = 2.2 + (j / 8) * 2; return [-1.1 + Math.cos(a) * r, 0.5 + Math.sin(a) * r * 0.95, Math.sin(j * 1.9 + i) * 0.35]; }), 0.13, COL.er, { seg: 40, hit: i === 1 });
   }
-  const rib = k.swarm('ribosomes', 90, 0x3f5fae, { r: 0.085, exact: true, outline: false });
+  const rib = k.swarm('ribosomes', 90, 0x3f5fae, { r: 0.085, exact: true });
   const rnd = decor(4);
   for (let i = 0; i < 90; i++) {
     if (i < 60) { const q = i % 4; const r = 2.45 + q * 0.36 + 0.17; const a = 2.25 + rnd() * 1.9; rib.set(i, -1.1 + Math.cos(a) * r, 0.5 + Math.sin(a) * r * 0.95, 0.12 + rnd() * 0.2); } else rib.set(i, 1.6 + rnd() * 3.2, -1.5 + rnd() * 3.4, -1 + rnd() * 3);
@@ -51,7 +52,7 @@ const mitochondrionView: SceneBuilder = (k) => {
   k.view([0.35, 0.45, 1]);
   const L = 6.2;
   k.part('outerMembrane', { fixed: true, anchor: [-5, 2.1, 0] });
-  k.blob('outerMembrane', { add: [cap([-L + 2.6, 0, 0], [L - 2.6, 0, 0], 2.75)], shape: (d, _x, y, z) => Math.max(Math.abs(d + 0.1) - 0.1, z + y * 0.25 - 0.55) }, COL.mito, { cell: 0.16 });
+  k.blob('outerMembrane', { add: [cap([-L + 2.6, 0, 0], [L - 2.6, 0, 0], 2.75)], shape: (d, _x, y, z) => lip(0.1, Math.abs(d + 0.1) - 0.1, z + y * 0.25 - 0.55) }, COL.mito, { cell: 0.16 });
   // Crestas: láminas internas que entran desde ambos lados, unidas a la membrana interna.
   k.blob('innerMembrane', {
     add: [cap([-L + 2.6, 0, 0], [L - 2.6, 0, 0], 2.35)],
@@ -67,11 +68,11 @@ const mitochondrionView: SceneBuilder = (k) => {
   }, COL.mitoIn, { cell: 0.115, cap: 0xffd9b8 });
   k.part('intermembraneSpace', { fixed: true, hit: [cap([-3.6, 2.55, 0], [3.6, 2.55, 0], 0.14)], anchor: [2.6, 2.55, 0] });
   k.part('matrix', { fixed: true, hit: [ell([0.52, 0, -0.6], [0.3, 0.9, 0.6])], anchor: [0.52, 0.6, 0.2] });
-  const m = mol(k, 'matrix', 46, 'ion', 0xffe9d2, { exact: false, outline: false });
+  const m = mol(k, 'matrix', 46, 'ion', 0xffe9d2, { exact: false });
   const rnd = decor(9);
   const spots = Array.from({ length: m.n }, (): V3 => [-4.6 + rnd() * 9.2, -1.6 + rnd() * 3.2, -1.4 + rnd() * 1.5]);
   k.tube('mtDNA', Array.from({ length: 12 }, (_, i): V3 => [2.1 + Math.cos((i / 12) * TAU) * 0.4, 0.2 + Math.sin((i / 12) * TAU) * 0.52, 0.35 + Math.sin(i * 1.6) * 0.1]), 0.05, 0xb48cf0, { closed: true, seg: 60 });
-  const lolly = k.swarm('atpSynthaseM', 60, 0x6fd06a, { r: 0.1, exact: true, outline: false });
+  const lolly = k.swarm('atpSynthaseM', 60, 0x6fd06a, { r: 0.1, exact: true });
   let n = 0;
   for (let i = -4; i <= 4; i++) for (let j = 0; j < 4; j++) for (const s of [-1, 1]) if (n < 60) lolly.set(n++, i * 1.05 + s * 0.29, (i % 2 ? 1 : -1) * (-0.6 + j * 0.62) + (i % 2 ? 0.3 : -0.3), 0.36 - j * 0.02);
   k.part('atpSynthaseM', { hit: [ell([1.34, 0.4, 0.35], [0.14, 1, 0.14])] });
@@ -120,7 +121,7 @@ const glycolysis: SceneBuilder = (k) => {
   const tone = [0x5aa9e6, 0x67c587, 0xf26d6d, 0xf0b254, 0xa98be8, 0xe57a9a, 0x4fc3c7, 0x8fbf5a, 0xd99a5b, 0xf26d6d];
   const st: V3[] = GLYCO_ENZYMES.map((_, i) => (i < 5 ? [-7.2 + i * 3.6, 2.6, 0] : [7.2 - (i - 5) * 3.6, -2.6, 0]));
   GLYCO_ENZYMES.forEach((id, i) => enzyme(k, id, st[i], 1.05, tone[i], i + 3));
-  k.tubes('pathway', [{ pts: st.slice(0, 5).map((p): V3 => [p[0], p[1] + 0.95, -0.9]), r: 0.05 }, { pts: [[7.2, 3.55, -0.9], [9.2, 2.4, -0.9], [9.2, -0.5, -0.9], [7.2, -1.65, -0.9]], r: 0.05 }, { pts: st.slice(5).map((p): V3 => [p[0], p[1] + 0.95, -0.9]), r: 0.05 }], 0x54657e, { hit: false, outline: false });
+  k.tubes('pathway', [{ pts: st.slice(0, 5).map((p): V3 => [p[0], p[1] + 0.95, -0.9]), r: 0.05 }, { pts: [[7.2, 3.55, -0.9], [9.2, 2.4, -0.9], [9.2, -0.5, -0.9], [7.2, -1.65, -0.9]], r: 0.05 }, { pts: st.slice(5).map((p): V3 => [p[0], p[1] + 0.95, -0.9]), r: 0.05 }], 0x54657e, { hit: false });
   k.part('pathway', { fixed: true });
   const ch = new Chains(k, 'metabolite', 30, 8);
   const atp = mol(k, 'atpMol', 6, 'atp', COL.atp, { exact: true });
@@ -217,7 +218,7 @@ const krebs: SceneBuilder = (k) => {
   const pos = (i: number, r = R): V3 => { const a = Math.PI / 2 - (i / 8) * TAU; return [Math.cos(a) * r, Math.sin(a) * r, 0]; };
   const tone = [0x5aa9e6, 0x67c587, 0xf26d6d, 0xf0b254, 0xa98be8, 0x4fc3c7, 0x8fbf5a, 0xe57a9a];
   KREBS_ENZYMES.forEach((id, i) => { const p = pos(i); enzyme(k, id, [p[0], p[1] - 0.6, -0.2], 1, tone[i], i + 20); });
-  k.tube('krebsRing', Array.from({ length: 24 }, (_, i): V3 => { const p = pos(i / 3); return [p[0], p[1], -1.1]; }), 0.06, 0x54657e, { closed: true, hit: false, outline: false });
+  k.tube('krebsRing', Array.from({ length: 24 }, (_, i): V3 => { const p = pos(i / 3); return [p[0], p[1], -1.1]; }), 0.06, 0x54657e, { closed: true, hit: false });
   k.part('krebsRing', { fixed: true });
   const ch = new Chains(k, 'metabolite', 26, 2);
   const co2 = mol(k, 'co2Mol', 12, 'co2', COL.co2, { exact: true });
@@ -284,7 +285,7 @@ const respChain: SceneBuilder = (k) => {
   const q = mol(k, 'ubiquinone', 2, 'disc', 0xffe066, { exact: true });
   const cyt = k.swarm('cytochromeC', 1, 0xe05252, { r: 0.42, exact: true });
   const e = k.swarm('electron', 6, 0xfff27a, { r: 0.15, exact: true, glow: 0.7 });
-  const h = k.swarm('protonIon', 130, COL.h, { r: 0.15, outline: false });
+  const h = k.swarm('protonIon', 130, COL.h, { r: 0.15 });
   const nadh = mol(k, 'nadhMol', 3, 'star', COL.nadh, { exact: true });
   const suc = mol(k, 'fadh2Mol', 2, 'disc', COL.fad, { exact: true });
   const o2 = mol(k, 'oxygenMol', 4, 'o2', COL.o2, { exact: true });
@@ -372,7 +373,7 @@ const atpSynthase: SceneBuilder = (k) => {
     const c = Math.cos(a);
     const z = Math.sin(a);
     // Cada subunidad c es una horquilla de dos hélices; una lleva otro color para poder contar las vueltas.
-    k.tube('cRing', [[c * 1.22, -1.35, z * 1.22], [c * 1.22, 1.35, z * 1.22]], 0.36, i ? 0xeab54a : 0xff6b4a, { into: spin, seg: 3, radial: 8, outline: false });
+    k.tube('cRing', [[c * 1.22, -1.35, z * 1.22], [c * 1.22, 1.35, z * 1.22]], 0.36, i ? 0xeab54a : 0xff6b4a, { into: spin, seg: 3, radial: 8 });
     k.tube('cRing', [[c * 1.72, -1.35, z * 1.72], [c * 1.72, 1.35, z * 1.72]], 0.38, i ? 0xf7cf72 : 0xff8a66, { into: spin, seg: 3, radial: 9 });
   }
   const shaft = new THREE.Group();
@@ -395,7 +396,7 @@ const atpSynthase: SceneBuilder = (k) => {
   k.blob('oscp', { add: [ell([0, 7.75, 0], [1.5, 0.45, 1.3]), ell([1.2, 7.6, 0], [0.7, 0.5, 0.6])], blend: 0.4 }, 0xb7a6ea, { cell: 0.14 });
   k.part('matrixSide', { fixed: true, hit: [ell([-5.6, 4.6, 0], 0.35)] });
   k.part('imsSide', { fixed: true, hit: [ell([-5.6, -3.4, 0], 0.35)] });
-  const h = k.swarm('protonIon', 74, COL.h, { r: 0.2, outline: false, glow: 0.25 });
+  const h = k.swarm('protonIon', 74, COL.h, { r: 0.2, glow: 0.25 });
   const atp = mol(k, 'atpMol', 3, 'atp', COL.atp, { exact: true });
   const adp = mol(k, 'adpMol', 3, 'adp', COL.adp, { exact: true });
   const pi = mol(k, 'phosphateMol', 3, 'tetra', COL.pi, { exact: true });

@@ -39,8 +39,8 @@ const nephron: SceneBuilder = (k) => {
   seg('collectingDuct', COLL, 0.82, 0.22, TUB.coll, 60);
   // Vasos rectos y capilares peritubulares.
   k.tubes('peritubular', [{ pts: [[-9.6, -2.6, 0.3], [-5, -3, 1.3], [-3.2, -6, 1.2], [-1.6, -10.9, 1], [1.4, -9, 1.1], [1.8, -3, 1.2], [3, 1.4, 1.2], [9.6, 2.6, 0.6]], r: 0.24 }, { pts: [[-9.6, -2.6, 0.3], [-6.6, 1.6, 1.5], [-4.6, 7.4, 1.7], [-1, 5.8, 1.7], [2.6, 7.6, 1.7], [9.6, 2.6, 0.6]], r: 0.22 }], 0xa83c44);
-  const F = mol(k, 'filtrateWater', 150, 'ion', COL.water, { exact: true, outline: false });
-  const N = mol(k, 'sodiumIon', 70, 'ion', COL.na, { exact: true, outline: false });
+  const F = mol(k, 'filtrateWater', 150, 'ion', COL.water, { exact: true });
+  const N = mol(k, 'sodiumIon', 70, 'ion', COL.na, { exact: true });
   const g = mol(k, 'glucoseP', 40, 'hex', COL.glucose, { exact: true });
   const U = mol(k, 'ureaP', 30, 'pent', COL.urea, { exact: true });
   k.part('filtrateWater').hit.push(ell([-6.4, 7.6, 0.8], 0.4));
@@ -81,7 +81,7 @@ const glomerulus: SceneBuilder = (k) => {
   const X = 11;
   chamber(k, 'bowmanCapsule', [bx([0, -7.4, -1.2], [X, 1.6, 2.6])], 0.5, 0xf3cf9a, { z: -5, blend: 0, cell: 0.3 });
   k.blob('bowmanCapsule', { add: [bx([0, -8.6, -0.4], [X, 0.42, 2.6])] }, 0xf3cf9a, { cell: 0.24, name: 'floor' });
-  const flat = k.swarm('bowmanCapsule', 7, COL.nucleus, { geo: dot(k.q), exact: true, outline: false });
+  const flat = k.swarm('bowmanCapsule', 7, COL.nucleus, { geo: dot(k.q), exact: true });
   for (let i = 0; i < 7; i++) flat.set(i, -9 + i * 3, -8.3, 1.9, [0.6, 0.24, 0.3]);
   // Pared del capilar: endotelio con fenestras, membrana basal continua, pies de podocitos.
   const holes: V3[] = [];
@@ -99,7 +99,7 @@ const glomerulus: SceneBuilder = (k) => {
   const ft = k.swarm('footProcesses', 27 * 2, 0xffffff, { geo: cachedGeometry('foot', () => { const g = new THREE.CapsuleGeometry(0.3, 0.75, 4, 9); return g; }), exact: true });
   for (let i = 0; i < 27; i++) for (const j of [0, 1]) { ft.set(i * 2 + j, -10.4 + i * 0.8, -1.25, 0.9 - j * 1.8, 0.95); ft.color(i * 2 + j, i % 2 ? 0x7fb4e6 : 0x9ac8f0); }
   k.part('footProcesses').hit.push({ k: 'box', c: [0, -1.3, 0.6], h: [X, 0.5, 0.6] });
-  const slit = k.swarm('slitDiaphragm', 26, 0x5a4a7a, { geo: cachedGeometry('slit', () => new THREE.BoxGeometry(0.22, 0.08, 2.4)), exact: true, outline: false });
+  const slit = k.swarm('slitDiaphragm', 26, 0x5a4a7a, { geo: cachedGeometry('slit', () => new THREE.BoxGeometry(0.22, 0.08, 2.4)), exact: true });
   for (let i = 0; i < 26; i++) slit.set(i, -10 + i * 0.8, -1.12, 0.1, 1);
   k.part('slitDiaphragm').hit.push(ell([-0.4, -1.1, 1.2], [0.3, 0.2, 0.3]));
   // Techo del capilar y sangre: los eritrocitos y las proteínas grandes no cruzan.
@@ -108,8 +108,8 @@ const glomerulus: SceneBuilder = (k) => {
   k.part('redCellsG').hit.push(ell([-2, 4, 0], [1.3, 1.1, 1]));
   const alb = mol(k, 'albuminP', 26, 'dimer', COL.plasma, { exact: true });
   k.part('albuminP').hit.push(ell([4, 3.6, 0.8], [0.7, 0.5, 0.4]));
-  const W = mol(k, 'filtrateWater', 130, 'ion', COL.water, { exact: true, outline: false });
-  const N = mol(k, 'sodiumIon', 40, 'ion', COL.na, { exact: true, outline: false });
+  const W = mol(k, 'filtrateWater', 130, 'ion', COL.water, { exact: true });
+  const N = mol(k, 'sodiumIon', 40, 'ion', COL.na, { exact: true });
   const g = mol(k, 'glucoseP', 34, 'hex', COL.glucose, { exact: true });
   const U = mol(k, 'ureaP', 26, 'pent', COL.urea, { exact: true });
   for (const [id, x] of [['filtrateWater', -8], ['sodiumIon', -3], ['glucoseP', 1], ['ureaP', 8.4]] as const) k.part(id).hit.push(ell([x, -6.4, 1], 0.4));
@@ -166,8 +166,8 @@ const tubuleCell: SceneBuilder = (k) => {
   const g2 = side('glut2', 5.1, 2.1, 0x5fa85a);
   const aq = side('aquaporinC', -5.1, 3.8, 0x5fb8e8);
   const aq2 = side('aquaporinC', 5.1, -2.1, 0x5fb8e8);
-  const W = mol(k, 'filtrateWater', 70, 'ion', COL.water, { exact: true, outline: false });
-  const N = mol(k, 'sodiumIon', 60, 'ion', COL.na, { exact: true, outline: false });
+  const W = mol(k, 'filtrateWater', 70, 'ion', COL.water, { exact: true });
+  const N = mol(k, 'sodiumIon', 60, 'ion', COL.na, { exact: true });
   const K = mol(k, 'potassiumIon', 14, 'oct', COL.k, { exact: true });
   const g = mol(k, 'glucoseP', 50, 'hex', COL.glucose, { exact: true });
   const h = mol(k, 'protonE', 14, 'tetra', COL.h, { exact: true });
@@ -199,9 +199,9 @@ const tubuleSecretion: SceneBuilder = (k) => {
   const o2 = side('apicalExporter', -5.1, 1.4, 0xb04ad0);
   const pm = side('basalPump', 5.1, -1.8, 0xf0a83c);
   const A = mol(k, 'organicAcid', 90, 'star', 0xe05ac8, { exact: true });
-  const N = mol(k, 'sodiumIon', 40, 'ion', COL.na, { exact: true, outline: false });
+  const N = mol(k, 'sodiumIon', 40, 'ion', COL.na, { exact: true });
   const at = mol(k, 'atpP', 5, 'atp', COL.atp, { exact: true });
-  const W = mol(k, 'filtrateWater', 40, 'ion', COL.water, { exact: true, outline: false });
+  const W = mol(k, 'filtrateWater', 40, 'ion', COL.water, { exact: true });
   k.part('organicAcid').hit.push(ell([8.8, 4.4, 1.1], [0.6, 1.2, 0.4]), ell([-9.4, -5, 1], [0.8, 1.4, 0.4]));
   k.part('filtrateWater').hit.push(ell([-9.4, 6.6, 1], 0.4));
   return (f) => {
@@ -243,8 +243,8 @@ const concentration: SceneBuilder = (k) => {
   const nk = k.swarm('nkcc', 14, 0xf0d04a, { geo: cachedGeometry('nkccg', () => { const g = new THREE.CapsuleGeometry(0.2, 0.4, 4, 9); g.rotateZ(Math.PI / 2); return g; }), exact: true });
   for (let i = 0; i < 14; i++) nk.set(i, i % 2 ? -1.95 : -3.6, -7.4 + i * 0.82, 0.55, 1);
   k.part('nkcc').hit.push(ell([-2, -2, 0.6], [0.4, 3, 0.3]));
-  const W = mol(k, 'filtrateWater', 130, 'ion', COL.water, { exact: true, outline: false });
-  const N = mol(k, 'sodiumIon', 150, 'ion', COL.na, { exact: true, outline: false });
+  const W = mol(k, 'filtrateWater', 130, 'ion', COL.water, { exact: true });
+  const N = mol(k, 'sodiumIon', 150, 'ion', COL.na, { exact: true });
   const U = mol(k, 'ureaP', 40, 'pent', COL.urea, { exact: true });
   k.part('sodiumIon').hit.push(ell([-8.4, -8.8, 0.4], [0.8, 0.8, 0.3])); k.part('ureaP').hit.push(ell([4, -9.4, 0.4], [0.5, 0.5, 0.3])); k.part('filtrateWater').hit.push(ell([-6, 9.2, 0.6], 0.4));
   const all = path([...L.slice(0, 8), ...D.slice(1), ...C.slice(1)]);
@@ -279,7 +279,7 @@ const bladder: SceneBuilder = (k, o) => {
   wall.position.set(2, -4.6, 0);
   k.blob('detrusorM', { add: [ell([0, 4.4, 0], [4.2, 4, 3.4])], relief: (x, y, z) => 0.1 * Math.sin(x * 3) * Math.sin(y * 3) * Math.cos(z * 3), shape: (d, x, y, z) => Math.max(d, -(d + 0.75), z - 0.2, -(Math.hypot(x, z) - 0.5 + Math.max(0, y - 1.6) * 9)) }, 0xe08a7c, { cell: 0.2, into: wall });
   k.part('detrusorM').hit.push(ell([-1.8, 0.4, -0.4], [0.9, 3, 2]), ell([5.8, 0.4, -0.4], [0.9, 3, 2]), ell([2, 3.6, -0.4], [2.6, 0.8, 2]));
-  const ur = k.mesh('urineP', dot(k.q), URINE, { into: wall, op: 0.82, outline: false });
+  const ur = k.mesh('urineP', dot(k.q), URINE, { into: wall, op: 0.82 });
   ur.scale.set(3.5, 3.3, 2.75); ur.position.set(0, 4.4, -0.55);
   k.part('urineP').hit.push(ell([2, -2, 0], [2, 1.2, 1.6]));
   const uret: V3[][] = [[[-6.4, 10.4, -0.6], [-5, 6, -0.6], [-3.4, 1, -0.8], [-0.8, -2.6, -0.9]], [[9.8, 10.4, -0.6], [8.6, 6, -0.6], [7, 1, -0.8], [4.8, -2.6, -0.9]]];
@@ -304,9 +304,9 @@ const bladder: SceneBuilder = (k, o) => {
   k.tubes('pelvicNerve', [{ pts: af, r: 0.15 }, { pts: ef, r: 0.15 }], 0xf5d04c);
   k.tube('pudendalNerve', pu, 0.15, 0xf0a04a);
   const up: V3[] = [[-10.2, -4.4, 0.9], [-10.2, -1, 0.5], [-10.2, 3.4, 1.4], [-10.2, 7, 1.9]];
-  const sp = k.swarm('nerveSignal', 40, 0xffffff, { r: 0.19, exact: true, glow: 0.9, outline: false });
+  const sp = k.swarm('nerveSignal', 40, 0xffffff, { r: 0.19, exact: true, glow: 0.9 });
   k.part('nerveSignal').hit.push(ell([-6, -3.4, 0.8], 0.24));
-  const drop = k.swarm('urineP', 60, URINE, { r: 0.18, exact: true, outline: false });
+  const drop = k.swarm('urineP', 60, URINE, { r: 0.18, exact: true });
   const uP = uret.map((p) => path(p.map(([x, y, z]): V3 => [x, y, z + 0.5])));
   const R = [af, ef, pu, up].map((p) => path(p));
   const v = new THREE.Vector3();

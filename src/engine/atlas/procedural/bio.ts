@@ -164,8 +164,8 @@ export function bilayer(k: Kit, part: string, o: { w: number; d: number; y?: num
     if (x > o.w / 2 + 0.01 || o.holes?.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r)) continue;
     spots.push([x + ax, y0 + (o.wave?.(x, z) ?? 0), z + az]);
   }
-  const heads = k.swarm(part, spots.length * 2, o.color ?? COL.membrane, { geo: cachedGeometry(`lipid:${k.q}`, () => new THREE.SphereGeometry(1, k.q === 'HIGH' ? 10 : 7, k.q === 'HIGH' ? 7 : 5)), exact: true, outline: false });
-  const tails = k.swarm(part, spots.length * 2, COL.tail, { geo: cachedGeometry('tail', () => new THREE.CylinderGeometry(1, 1, 1, 5, 1, true)), exact: true, outline: false });
+  const heads = k.swarm(part, spots.length * 2, o.color ?? COL.membrane, { geo: cachedGeometry(`lipid:${k.q}`, () => new THREE.SphereGeometry(1, k.q === 'HIGH' ? 10 : 7, k.q === 'HIGH' ? 7 : 5)), exact: true });
+  const tails = k.swarm(part, spots.length * 2, COL.tail, { geo: cachedGeometry('tail', () => new THREE.CylinderGeometry(1, 1, 1, 5, 1, true)), exact: true });
   spots.forEach(([x, y, z], i) => {
     for (const s of [1, -1]) {
       const n = i * 2 + (s > 0 ? 0 : 1);
@@ -185,7 +185,7 @@ export function cell(k: Kit, part: string, c: V3, r: V3 | number, color: number,
     const nr = o.nr ?? m * 0.42;
     const nc = o.nc ?? c;
     k.ball(o.nucleus ?? part, nc, nr, COL.nucleus, { hit: !!o.nucleus });
-    k.ball(o.nucleus ?? part, [nc[0] + nr * 0.3, nc[1] + nr * 0.25, nc[2] + nr * 0.72], nr * 0.34, COL.nucleolus, { hit: false, outline: false });
+    k.ball(o.nucleus ?? part, [nc[0] + nr * 0.3, nc[1] + nr * 0.25, nc[2] + nr * 0.72], nr * 0.34, COL.nucleolus, { hit: false });
   }
   if (o.organelles !== false) {
     const rnd = decor(o.seed ?? c[0] * 31 + c[1] * 17 + 5);
@@ -209,7 +209,7 @@ export function reticulum(k: Kit, part: string, c: V3, s: number, color: number 
   }
   if (!dots) return;
   const n = 34;
-  const d = k.swarm(part, n, 0x3e5f9e, { r: s * 0.045, exact: true, outline: false });
+  const d = k.swarm(part, n, 0x3e5f9e, { r: s * 0.045, exact: true });
   for (let i = 0; i < n; i++) {
     const q = i % 4;
     const r = s * (0.75 + q * 0.26) + s * 0.09;
@@ -301,7 +301,7 @@ export function redCells(k: Kit, part: string, n: number, at: (u: number, out: T
 export function sheet(k: Kit, part: string, nx: number, nz: number, size: V3, color: number, at: (i: number, j: number) => V3, o: { nucleus?: boolean; squash?: number; hit?: boolean } = {}): void {
   const n = nx * nz;
   const c = k.swarm(part, n, color, { geo: cachedGeometry(`tile:${k.q}`, () => roundedBox(k.q)), exact: true });
-  const nu = o.nucleus === false ? null : k.swarm(part, n, COL.nucleus, { geo: cachedGeometry(`nuc:${k.q}`, () => new THREE.SphereGeometry(1, 12, 9)), exact: true, outline: false });
+  const nu = o.nucleus === false ? null : k.swarm(part, n, COL.nucleus, { geo: cachedGeometry(`nuc:${k.q}`, () => new THREE.SphereGeometry(1, 12, 9)), exact: true });
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const p = at(i, j);
     c.set(i * nz + j, p[0], p[1], p[2], [size[0] * 0.97, size[1] * 0.97, size[2] * 0.97]);
@@ -334,13 +334,16 @@ export function chamber(k: Kit, part: string, add: Volume[], wall: number, color
   const holes = o.holes?.length ? fieldOf({ add: o.holes }) : null;
   const minus = o.minus?.length ? fieldOf({ add: o.minus }) : null;
   const z0 = o.z ?? Infinity;
+  // Labio redondeado: un corte rasante sobre una pared fina dejaría un filo más delgado que la malla.
+  const k0 = wall * 0.7;
+  const lip = (a: number, b: number) => { const h = Math.max(k0 - Math.abs(a - b), 0) / k0; return Math.max(a, b) + h * h * k0 * 0.25; };
   k.blob(part, {
     add, blend: o.blend ?? 0.5, relief: o.relief,
     shape: (d, x, y, z) => {
       let v = Math.abs(d + wall / 2) - wall / 2;
-      if (holes) v = Math.max(v, -holes(x, y, z));
-      if (minus) v = Math.max(v, -minus(x, y, z));
-      return Math.max(v, z - z0);
+      if (holes) v = lip(v, -holes(x, y, z));
+      if (minus) v = lip(v, -minus(x, y, z));
+      return z0 === Infinity ? v : lip(v, z - z0);
     },
   }, color, { cell: o.cell ?? wall / 2, ...o });
 }

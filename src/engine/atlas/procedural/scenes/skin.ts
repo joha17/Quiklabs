@@ -31,7 +31,7 @@ const tissues: SceneBuilder = (k) => {
   const E: V3 = [-9.4, 4.3, 0];
   slab(k, 'epitheliumT', [E[0] - 3.8, E[0] + 3.8], [-1.6, 1.4], () => E[1] - 2.6, () => E[1] - 2, 0xf2c4b0, { cell: 0.24 });
   sheet(k, 'epitheliumT', 8, 3, [0.46, 1.1, 0.48], 0xf09a86, (i, j) => [E[0] - 3.3 + i * 0.94, E[1] - 0.9, -1 + j * 0.98]);
-  const vil = k.swarm('epitheliumT', 8 * 3 * 9, 0xffd0c2, { geo: rodGeometry(), exact: true, outline: false });
+  const vil = k.swarm('epitheliumT', 8 * 3 * 9, 0xffd0c2, { geo: rodGeometry(), exact: true });
   for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) for (let q = 0; q < 9; q++) vil.set((i * 3 + j) * 9 + q, E[0] - 3.3 + i * 0.94 + ((q % 3) - 1) * 0.24, E[1] + 0.36, -1 + j * 0.98 + (Math.floor(q / 3) - 1) * 0.24, [0.07, 0.42, 0.07]);
   const C: V3 = [0, 4.3, 0];
   const rnd = decor(9);
@@ -39,15 +39,15 @@ const tissues: SceneBuilder = (k) => {
   for (let i = 0; i < 16; i++) { const y = C[1] - 2.4 + rnd() * 3.4; const z = -1.4 + rnd() * 2.4; const s = (rnd() - 0.5) * 2.4; fib.push({ pts: [[C[0] - 3.7, y, z], [C[0] - 1.2, y + s * 0.5 + 0.3, z], [C[0] + 1.2, y + s * 0.6 - 0.3, z], [C[0] + 3.7, y + s, z]], r: 0.13 }); }
   k.tubes('connectiveT', fib, 0xf4e6cf);
   k.tubes('connectiveT', Array.from({ length: 6 }, (_, i) => ({ pts: [[C[0] - 3.6, C[1] - 2 + i * 0.6, 0.6], [C[0] - 1, C[1] - 1 + i * 0.4, 1], [C[0] + 1, C[1] - 1.8 + i * 0.6, 0.8], [C[0] + 3.6, C[1] - 1.4 + i * 0.5, 0.5]] as V3[], r: 0.05 })), 0xd98a3a);
-  for (const [x, y] of [[-2, 0.2], [1.5, -1.3], [2.3, 0.6]]) { k.blob('connectiveT', { add: [ell([x, C[1] + y, 0.9], [0.62, 0.3, 0.25]), cap([x - 0.4, C[1] + y, 0.9], [x - 1.4, C[1] + y + 0.25, 0.9], 0.18, 0.04), cap([x + 0.4, C[1] + y, 0.9], [x + 1.4, C[1] + y - 0.25, 0.9], 0.18, 0.04)], blend: 0.2 }, 0x8fd0b0, { cell: 0.09, name: `f${x}` }); k.ball('connectiveT', [x, C[1] + y, 1.1], [0.28, 0.17, 0.14], COL.nucleus, { hit: false, outline: false }); }
+  for (const [x, y] of [[-2, 0.2], [1.5, -1.3], [2.3, 0.6]]) { k.blob('connectiveT', { add: [ell([x, C[1] + y, 0.9], [0.62, 0.3, 0.25]), cap([x - 0.4, C[1] + y, 0.9], [x - 1.4, C[1] + y + 0.25, 0.9], 0.18, 0.04), cap([x + 0.4, C[1] + y, 0.9], [x + 1.4, C[1] + y - 0.25, 0.9], 0.18, 0.04)], blend: 0.2 }, 0x8fd0b0, { cell: 0.09, name: `f${x}` }); k.ball('connectiveT', [x, C[1] + y, 1.1], [0.28, 0.17, 0.14], COL.nucleus, { hit: false }); }
   k.ball('connectiveT', [0.2, C[1] + 0.7, 0.9], 0.55, 0xffe08a);
   // Músculos.
   const M = -4.2;
   for (let i = 0; i < 5; i++) { const y = M + 1.7 - i * 0.85; const z = i % 2 ? 0.35 : -0.35; k.blob('skeletalT', { add: [cap([-13, y, z], [-6.6, y, z], 0.48)], shape: (d, x) => Math.max(d, Math.abs(x + 9.8) - 3) }, 0xd2675c, { cell: 0.15, stripes: 7, name: `sk${i}` }); }
-  const nk = k.swarm('skeletalT', 12, COL.nucleus, { geo: dot(k.q), exact: true, outline: false });
+  const nk = k.swarm('skeletalT', 12, COL.nucleus, { geo: dot(k.q), exact: true });
   for (let i = 0; i < 12; i++) { const r = i % 5; nk.set(i, -12.2 + i * 0.44, M + 1.7 - r * 0.85 + 0.4, (r % 2 ? 0.35 : -0.35) + 0.24, [0.28, 0.1, 0.12]); }
-  for (let i = 0; i < 4; i++) { const y = M + 1.8 - i * 1.3; for (let j = 0; j < 2; j++) k.blob('cardiacT', { add: [cap([-3 + j * 3, y, 0], [-0.4 + j * 3, y, 0], 0.42), ...(i < 3 ? [cap([-2.6 + j * 3, y, 0], [-1.2 + j * 3, y - 1.3, 0], 0.26)] : [])], blend: 0.3 }, 0xc2413f, { cell: 0.13, stripes: 7, name: `ca${i}${j}` }); k.ball('cardiacT', [-1.7, y, 0.42], [0.3, 0.18, 0.12], COL.nucleus, { hit: false, outline: false }); k.box('cardiacT', [-0.2, y, 0], [0.05, 0.46, 0.44], 0x5a1f2b, { hit: false }); }
-  for (let i = 0; i < 7; i++) { const x = 6.6 + (i % 2) * 2.4 + Math.floor(i / 2) * 0.3; const y = M + 1.7 - i * 0.56; k.blob('smoothT', { add: [ell([x, y, 0], [2.1, 0.36, 0.36])] }, 0xe58a80, { cell: 0.13, name: `sm${i}` }); k.ball('smoothT', [x, y, 0.3], [0.36, 0.14, 0.1], COL.nucleus, { hit: false, outline: false }); }
+  for (let i = 0; i < 4; i++) { const y = M + 1.8 - i * 1.3; for (let j = 0; j < 2; j++) k.blob('cardiacT', { add: [cap([-3 + j * 3, y, 0], [-0.4 + j * 3, y, 0], 0.42), ...(i < 3 ? [cap([-2.6 + j * 3, y, 0], [-1.2 + j * 3, y - 1.3, 0], 0.26)] : [])], blend: 0.3 }, 0xc2413f, { cell: 0.13, stripes: 7, name: `ca${i}${j}` }); k.ball('cardiacT', [-1.7, y, 0.42], [0.3, 0.18, 0.12], COL.nucleus, { hit: false }); k.box('cardiacT', [-0.2, y, 0], [0.05, 0.46, 0.44], 0x5a1f2b, { hit: false }); }
+  for (let i = 0; i < 7; i++) { const x = 6.6 + (i % 2) * 2.4 + Math.floor(i / 2) * 0.3; const y = M + 1.7 - i * 0.56; k.blob('smoothT', { add: [ell([x, y, 0], [2.1, 0.36, 0.36])] }, 0xe58a80, { cell: 0.13, name: `sm${i}` }); k.ball('smoothT', [x, y, 0.3], [0.36, 0.14, 0.1], COL.nucleus, { hit: false }); }
   // Nervioso.
   const N: V3 = [9.4, 4.4, 0];
   const den: Array<{ pts: V3[]; r: (t: number) => number }> = [];
@@ -73,7 +73,7 @@ const skinBlock: SceneBuilder = (k) => {
   slab(k, 'papillaryDermis', X, Z, () => 1.9, (x, z) => PAP(x, z) - 0.04, 0xf7b9a4, { cell: 0.25, minus, hit: [-6, 2.3, 2.2] });
   slab(k, 'reticularDermis', X, Z, () => -3.2, () => 1.86, 0xf3cdbb, { cell: 0.3, minus, hit: [-6, -0.8, 2.2] });
   slab(k, 'hypodermis', X, Z, () => -7, () => -3.24, 0xf7dc92, { cell: 0.27, minus, hit: [-6, -5, 2.2], relief: (x, y, z) => 0.2 * (Math.abs(Math.sin(x * 1.5) * Math.sin(y * 1.6 + 0.4)) - 0.4) * (z > 1.6 ? 1 : 0.6) });
-  const fl = k.swarm('reticularDermis', 40, 0xfff1e4, { geo: rodGeometry(), exact: true, outline: false });
+  const fl = k.swarm('reticularDermis', 40, 0xfff1e4, { geo: rodGeometry(), exact: true });
   const rnd = decor(3);
   for (let i = 0; i < 40; i++) { const x = -7 + rnd() * 14; const y = -2.9 + rnd() * 4.4; if (Math.abs(x + 2.3) < 1.5 || Math.hypot(x - 3.2, y + 1.8) < 1.9) continue; fl.set(i, x, y, 2.42, [0.045, 0.9 + rnd() * 0.7, 0.045], 0, 0, rnd() * 3); }
   // Folículo piloso, glándula sebácea y músculo erector.
@@ -98,14 +98,14 @@ const skinBlock: SceneBuilder = (k) => {
   for (const x of [-6.2, -4.6, 0.9, 5, 6.5]) { loops.push({ pts: [[x - 0.35, 0.9, 2.5], [x - 0.22, 2.1, 2.52], [x, 2.75, 2.54]], r: 0.1 }); veins.push({ pts: [[x, 2.75, 2.54], [x + 0.22, 2.1, 2.52], [x + 0.35, 0.5, 2.5]], r: 0.11 }); }
   k.tubes('dermalVessels', [{ pts: [[-7.4, 0.9, 2.5], [-3.6, 0.8, 2.3], [0, 0.9, 2.5], [7.4, 0.9, 2.5]], r: 0.2 }, { pts: [[5.4, 0.9, 2.5], [5.6, -2.4, 2.5], [6, -6.6, 2.5]], r: 0.24 }, ...loops], COL.artery);
   k.tubes('dermalVessels', [{ pts: [[-7.4, 0.45, 2.5], [-3.6, 0.35, 2.3], [0, 0.45, 2.5], [7.4, 0.45, 2.5]], r: 0.24 }, { pts: [[6.1, 0.45, 2.5], [6.4, -2.4, 2.5], [6.8, -6.6, 2.5]], r: 0.28 }, ...veins], COL.vein);
-  const cells = redCells(k, 'dermalVessels', 40, path([[-7.2, 0.9, 2.62], [-3.6, 0.8, 2.5], [0, 0.9, 2.7], [7.2, 0.9, 2.7]]), 0.13, 0.05, { outline: false });
+  const cells = redCells(k, 'dermalVessels', 40, path([[-7.2, 0.9, 2.62], [-3.6, 0.8, 2.5], [0, 0.9, 2.7], [7.2, 0.9, 2.7]]), 0.13, 0.05);
   k.tubes('dermalNerve', [{ pts: [[-7.4, -2.2, 2.5], [-5, -2, 2.5], [-3.9, 0, 2.5], [-3.8, 2.4, 2.5]], r: 0.1 }, { pts: [[-5, -2, 2.5], [-5.4, 0.6, 2.5], [-5.3, 2.4, 2.5]], r: 0.08 }], 0xf2c84b);
   k.ball('dermalNerve', [-3.8, 2.55, 2.5], [0.2, 0.36, 0.16], 0x67c587);
   k.ball('dermalNerve', [0.7, -4.6, 2.4], [0.72, 0.46, 0.4], 0xf0b254);
   k.tube('dermalNerve', [[0.7, -4.6, 2.5], [-1.2, -5.6, 2.5], [-7.4, -5.8, 2.5]], 0.1, 0xf2c84b);
   const a = new THREE.Vector3(-2.95, -1.6, 2.1);
   const b = new THREE.Vector3(-5.6, 2.4, 2.1);
-  const heat = k.swarm('heatS', 24, 0xff9a5c, { r: 0.11, outline: false, op: 0.85 });
+  const heat = k.swarm('heatS', 24, 0xff9a5c, { r: 0.11, op: 0.85 });
   k.part('heatS', { fixed: true });
   return (f) => {
     const s = f.s as ThermoState | null;
@@ -136,7 +136,7 @@ const epidermisColumn: SceneBuilder = (k) => {
     const n = Math.round((14 / (w * 2)) * rows);
     const per = Math.round(n / rows);
     const s = k.swarm(id, per * rows * 2, color, { geo: tileGeometry(k.q), exact: true });
-    const nu = op.nucleus ? k.swarm(id, per * rows, COL.nucleus, { geo: dot(k.q), exact: true, outline: false }) : null;
+    const nu = op.nucleus ? k.swarm(id, per * rows, COL.nucleus, { geo: dot(k.q), exact: true }) : null;
     const p: V3[] = [];
     for (let r = 0; r < rows; r++) for (let i = 0; i < per; i++) {
       const x = -7 + w + i * w * 2 + (r % 2) * w * 0.8;
@@ -154,11 +154,11 @@ const epidermisColumn: SceneBuilder = (k) => {
   layer('granularLayer', 3, -0.75, 0.32, 0.8, 0xf3b89b, { nucleus: true, wavy: 0 });
   layer('lucidLayer', 1, 1.15, 0.2, 1, 0xfbe6d2, { nucleus: false, wavy: 0 });
   layer('cornifiedLayer', 8, 1.65, 0.16, 1.16, 0xf0d3ac, { nucleus: false, wavy: 0 });
-  const gr = k.swarm('granularLayer', 70, 0x7a4a78, { r: 0.075, exact: true, outline: false });
+  const gr = k.swarm('granularLayer', 70, 0x7a4a78, { r: 0.075, exact: true });
   const rnd = decor(2);
   for (let i = 0; i < 70; i++) gr.set(i, -6.8 + rnd() * 13.6, -1 + rnd() * 1.7, 1.52, 1);
   // Desmosomas entre queratinocitos espinosos.
-  const des = k.swarm('desmosomes', 60, 0x7a3a34, { geo: tileGeometry(k.q), exact: true, outline: false });
+  const des = k.swarm('desmosomes', 60, 0x7a3a34, { geo: tileGeometry(k.q), exact: true });
   for (let i = 0; i < 60; i++) { const r = i % 4; const c = Math.floor(i / 4); const x = -7 + 1.24 + c * 1.24 + (r % 2) * 0.5 - 0.62 + 0.6; if (x < 6.8) des.set(i, x, -5 + r * 1.03 + 0.5 * (base(x) + 6.2), 1.47, [0.05, 0.16, 0.05]); }
   k.part('desmosomes').hit.push(ell([-3.9, -3.9, 1.5], 0.25), ell([2.3, -3.9, 1.5], 0.25));
   const mx = [-4.6, 0.4, 5];
@@ -166,11 +166,11 @@ const epidermisColumn: SceneBuilder = (k) => {
   k.blob('langerhans', { add: [ell([2.8, -3.2, 1.6], [0.4, 0.42, 0.3]), ...[0, 1, 2, 3, 4].map((i) => cap([2.8, -3.2, 1.6], [2.8 + Math.cos(i * 1.26) * 1.05, -3.2 + Math.sin(i * 1.26) * 0.9, 1.62], 0.14, 0.05))], blend: 0.2 }, 0x67c587, { cell: 0.09 });
   k.ball('merkelE', [-2.4, base(-2.4), 1.62], [0.36, 0.42, 0.24], 0x5aa9e6);
   k.tube('merkelE', [[-2.4, base(-2.4) - 0.4, 1.62], [-2.6, -7.6, 1.6], [-3.4, -8.5, 1.6]], 0.08, 0xf2c84b);
-  const mel = k.swarm('melanin', 90, 0x3a2418, { r: 0.085, exact: true, outline: false });
+  const mel = k.swarm('melanin', 90, 0x3a2418, { r: 0.085, exact: true });
   k.part('melanin').hit.push(ell([-4.6, -4.4, 1.6], [1.2, 0.4, 0.2]));
   // Cohorte marcada: asciende por los seis estratos, se aplana, pierde el núcleo y se descama.
   const co = k.swarm('markedCell', 3, 0x4fd0c0, { geo: tileGeometry(k.q), exact: true, glow: 0.4 });
-  const cn = k.swarm('markedCell', 3, COL.nucleus, { geo: dot(k.q), exact: true, outline: false });
+  const cn = k.swarm('markedCell', 3, COL.nucleus, { geo: dot(k.q), exact: true });
   k.part('markedCell').hit.push(ell([-0.6, -5.6, 1.9], 0.6));
   const flake = k.swarm('flakes', 14, 0xf0d3ac, { geo: tileGeometry(k.q), exact: true });
   k.part('flakes', { fixed: true }).hit.push(ell([3, 5.6, 0.6], [1, 0.8, 0.5]));
@@ -217,7 +217,7 @@ const wound: SceneBuilder = (k) => {
   const fibr: Array<[THREE.Vector3, THREE.Vector3]> = [];
   const rnd = decor(6);
   for (let i = 0; i < 40; i++) { const p = () => { const a = rnd() * Math.PI; const r = 0.4 + rnd() * 0.6; return new THREE.Vector3(Math.cos(a) * 3.1 * r, 4 - Math.sin(a) * 4.6 * r, 2.05); }; fibr.push([p(), p()]); }
-  const fib = k.swarm('fibrinW', 40, 0xffe9c0, { geo: rodGeometry(), exact: true, outline: false });
+  const fib = k.swarm('fibrinW', 40, 0xffe9c0, { geo: rodGeometry(), exact: true });
   k.part('fibrinW').hit.push(ell([0, 2.6, 2.1], [1.6, 0.8, 0.2]));
   const col = k.swarm('collagenW', 60, 0xfff4e2, { geo: rodGeometry(), exact: true });
   k.part('collagenW').hit.push(ell([0, 0.6, 2.1], [1.6, 0.8, 0.2]));
@@ -232,14 +232,14 @@ const wound: SceneBuilder = (k) => {
   for (const s of [-1, 1]) k.tubes('dermalVesselsW', [{ pts: [[s * 9, -1.2, 2.05], [s * 7, -0.6, 2.05], [s * 5.2, -1.7, 2.05], [s * 5, 1.9, 2.05]], r: 0.18 }], COL.artery);
   // Lengua epitelial que migra desde ambos bordes.
   const ep = k.swarm('migratingEpithelium', 26, 0xf0a070, { geo: tileGeometry(k.q), exact: true });
-  const en = k.swarm('migratingEpithelium', 26, COL.nucleus, { geo: dot(k.q), exact: true, outline: false });
+  const en = k.swarm('migratingEpithelium', 26, COL.nucleus, { geo: dot(k.q), exact: true });
   k.part('migratingEpithelium').hit.push(ell([-2.6, 3.6, 1], [0.8, 0.5, 1]), ell([2.6, 3.6, 1], [0.8, 0.5, 1]));
   const wb = new THREE.Group();
   k.part('leukocytesW', { hit: [ell([-1.4, 1.6, 2.4], 0.6), ell([1.5, 0.2, 2.4], 0.6)] }).group.add(wb);
   const wbc = Array.from({ length: 7 }, (_, i) => { const g = new THREE.Group(); wb.add(g); leukocyte(k, 'leukocytesW', i % 3 === 2 ? 'monocyte' : 'neutrophil', i % 3 === 2 ? 0.52 : 0.38, g); return g; });
-  const fb = Array.from({ length: 6 }, (_, i) => { const g = new THREE.Group(); k.part('fibroblasts').group.add(g); k.blob('fibroblasts', { add: [ell([0, 0, 0], [0.6, 0.26, 0.22]), cap([-0.4, 0, 0], [-1.3, 0.2, 0], 0.15, 0.04), cap([0.4, 0, 0], [1.3, -0.2, 0], 0.15, 0.04)], blend: 0.2 }, 0x67c5a0, { cell: 0.09, name: 'f', into: g }); k.mesh('fibroblasts', sphere(k.q), COL.nucleus, { into: g, at: [0, 0, 0.17], scale: [0.26, 0.14, 0.1], outline: false }); g.userData.i = i; return g; });
+  const fb = Array.from({ length: 6 }, (_, i) => { const g = new THREE.Group(); k.part('fibroblasts').group.add(g); k.blob('fibroblasts', { add: [ell([0, 0, 0], [0.6, 0.26, 0.22]), cap([-0.4, 0, 0], [-1.3, 0.2, 0], 0.15, 0.04), cap([0.4, 0, 0], [1.3, -0.2, 0], 0.15, 0.04)], blend: 0.2 }, 0x67c5a0, { cell: 0.09, name: 'f', into: g }); k.mesh('fibroblasts', sphere(k.q), COL.nucleus, { into: g, at: [0, 0, 0.17], scale: [0.26, 0.14, 0.1] }); g.userData.i = i; return g; });
   k.part('fibroblasts').hit.push(ell([-0.8, 0.4, 2.3], [0.9, 0.4, 0.2]), ell([1, -0.4, 2.3], [0.9, 0.4, 0.2]));
-  const gf = k.swarm('growthFactors', 30, 0xc08af0, { r: 0.1, outline: false });
+  const gf = k.swarm('growthFactors', 30, 0xc08af0, { r: 0.1 });
   const A = new THREE.Vector3();
   const B = new THREE.Vector3();
   const grow = (m: THREE.Mesh, t: number) => { m.visible = t > 0.03; m.scale.set(1, Math.max(0.02, t), 1); m.position.y = -1.3 * (1 - t); };
@@ -298,7 +298,7 @@ const hairFollicle: SceneBuilder = (k) => {
   k.part('oldHair', { hit: [cap([0.3, 2, 0.4], [0.3, 9.6, 0.4], 0.35)] }).group.add(old);
   k.tube('oldHair', [[0, -1, 0], [0, 4, 0], [0.4, 8, 0]], 0.4, 0x8a6a50, { into: old });
   k.mesh('oldHair', sphere(k.q), 0xd8c0a8, { into: old, at: [0, -1.1, 0], scale: [0.56, 0.6, 0.5] });
-  const sc = k.swarm('hairCuticle', 60, 0xc09070, { geo: cachedGeometry('ringC', () => { const g = new THREE.TorusGeometry(1, 0.07, 6, 22); g.rotateX(Math.PI / 2); return g; }), exact: true, outline: false });
+  const sc = k.swarm('hairCuticle', 60, 0xc09070, { geo: cachedGeometry('ringC', () => { const g = new THREE.TorusGeometry(1, 0.07, 6, 22); g.rotateX(Math.PI / 2); return g; }), exact: true });
   k.part('hairCuticle').hit.push(cap([0.45, 6, 0.3], [0.45, 8, 0.3], 0.08));
   k.blob('sebaceousH', { add: [ell([-1.9, 3, 0.1], [0.85, 0.55, 0.6]), ell([-2.1, 2.2, 0.1], [0.75, 0.6, 0.6]), ell([-1.5, 3.7, 0.1], [0.6, 0.42, 0.5])], blend: 0.3 }, 0xffe27a, { cell: 0.12 });
   k.blob('arrectorH', { add: [cap([1.2, -0.6, 0.1], [4.6, 4.8, 0.1], 0.28, 0.2)] }, 0xc7544a, { cell: 0.12, stripes: 4 });
@@ -382,7 +382,7 @@ const collagen: SceneBuilder = (k) => {
   // Fibrilla: moléculas escalonadas un cuarto de su longitud.
   const fib = k.swarm('collagenFibril', 60, 0xf6ead6, { geo: rodGeometry(), exact: true });
   k.part('collagenFibril').hit.push({ k: 'box', c: [3.4, -1.6, 0], h: [10.6, 1, 0.8] });
-  const band = k.swarm('collagenFibril', 14, 0xb98a5a, { geo: cachedGeometry('bandR', () => { const g = new THREE.TorusGeometry(1, 0.05, 6, 30); g.rotateY(Math.PI / 2); return g; }), exact: true, outline: false });
+  const band = k.swarm('collagenFibril', 14, 0xb98a5a, { geo: cachedGeometry('bandR', () => { const g = new THREE.TorusGeometry(1, 0.05, 6, 30); g.rotateY(Math.PI / 2); return g; }), exact: true });
   for (let i = 0; i < 14; i++) band.set(i, -5.9 + i * 1.4, -1.6, 0, [1, 1.12, 1.12]);
   const rows: Array<[number, number, number, number]> = [];
   for (let r = 0; r < 12; r++) { const a = r * 2.4; const q = 0.28 + 0.72 * Math.sqrt(r / 12); for (let i = 0; i < 5; i++) rows.push([-7 + i * 4.3 + (r % 5) * 0.86, Math.sin(a) * q, Math.cos(a) * q, i]); }
@@ -428,7 +428,7 @@ const diffusion: SceneBuilder = (k) => {
   k.part('membraneD', { fixed: true, hit: [{ k: 'box', c: [0, -0.4, 0], h: [0.35, 4, 2.4] }] });
   const A = k.swarm('permeant', 160, 0xffb04a, { r: 0.16 });
   const B = mol(k, 'impermeantS', 60, 'oct', 0x7a6ae0, { exact: false });
-  const wtr = k.swarm('waterD', 90, 0xbfeaff, { r: 0.09, outline: false });
+  const wtr = k.swarm('waterD', 90, 0xbfeaff, { r: 0.09 });
   const rnd = decor(12);
   const seeds = Array.from({ length: 160 }, (): V3 => [rnd(), rnd(), rnd()]);
   const imp0 = 200;

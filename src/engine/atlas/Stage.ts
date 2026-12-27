@@ -3,7 +3,8 @@
  * (`AtlasScene`) o, sin WebGL 2, el esquema 2D (`AtlasSchematic`): los dos usan el mismo escenario.
  */
 import * as THREE from 'three';
-import type { QualityLevel } from '../quality';
+import { QUALITY, type QualityLevel } from '../quality';
+import { tissueUniforms } from './procedural/tissue';
 import { metersPerUnit, scaleBar } from './scaleBar';
 import { Atlas3D, EMPTY_VIEW, type ViewState } from './Atlas3D';
 import { CameraRig, FOV } from './CameraRig';
@@ -12,7 +13,6 @@ import { AtlasController } from './controller';
 import type { AtlasHost, CameraSnap } from './host';
 import { COLUMN, LabelLayer, layoutLabels, type LabelBox, type LabelInput } from './labels';
 import { ScaleNavigator, type SceneRequest } from './ScaleNavigator';
-import { outlineUniforms } from './procedural/toon';
 
 const LABEL_MS = 180;
 
@@ -23,7 +23,9 @@ export class Stage {
   readonly controller: AtlasController;
   readonly host: AtlasHost;
   readonly plane = new THREE.Plane();
-  readonly ambient = new THREE.HemisphereLight(0xffffff, 0x7d93b5, 1.05);
+  readonly ambient = new THREE.HemisphereLight(0xfff6ee, 0x3b2a2a, 0.55);
+  private readonly key = new THREE.DirectionalLight(0xfff1e0, 3.1);
+  private readonly rim = new THREE.DirectionalLight(0xbfd8ff, 1.5);
   cut: CutState | null = null;
   sizeM = 0;
   width = 1;
@@ -46,10 +48,11 @@ export class Stage {
     this.controller = new AtlasController(this.atlas, this.rig, host);
     this.nav = new ScaleNavigator(this.atlas, this.rig, host);
     // Luz principal unida a la cámara: las piezas conservan el mismo sombreado al girar.
-    const key = new THREE.DirectionalLight(0xfff3e2, 2.7);
-    key.position.set(-0.6, 0.9, 1);
-    key.target.position.set(0, 0, -1);
-    this.camera.add(key, key.target);
+    this.camera.add(this.key, this.key.target, this.rim, this.rim.target);
+    this.key.castShadow = QUALITY[quality].shadows;
+    this.key.shadow.mapSize.setScalar(QUALITY[quality].shadowMapSize);
+    this.key.shadow.radius = 5;
+    tissueUniforms.uFine.value = quality === 'LOW' ? 0 : 1;
     this.rig.invalidate = () => this.invalidate();
     this.rig.onGesture = () => host.gesture();
     this.controller.onHover = (id) => this.setView({ ...this.atlas.view, hovered: id });
@@ -77,7 +80,6 @@ export class Stage {
     this.height = Math.max(1, h);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
-    outlineUniforms.uAspect.value = this.camera.aspect;
     const atHome = this.atlas.kit && near(this.rig.snapshot(), this.rig.home);
     if (this.atlas.kit) {
       this.rig.home = this.fit();
@@ -118,9 +120,35 @@ export class Stage {
       this.boxes = [];
       this.labelAt = 0;
       this.warm = 4;
+      this.light();
       opened();
       this.setCut(this.cut);
     });
+  }
+
+  /** Coloca las luces y ajusta la sombra al tamaño de la vista. */
+  private light(): void {
+    const r = this.atlas.bounds.radius;
+    tissueUniforms.uFreq.value = 11 / r;
+    if (this.key.castShadow) this.atlas.limitShadows();
+    const s = this.key.shadow;
+    s.camera.left = s.camera.bottom = -r * 1.15;
+    s.camera.right = s.camera.top = r * 1.15;
+    s.camera.near = r * 0.1;
+    s.camera.far = r * 7;
+    s.normalBias = r * 0.006;
+    s.bias = -0.0004;
+    s.camera.updateProjectionMatrix();
+  }
+
+  /** La luz acompaña a la cámara, pero apunta al centro de lo dibujado: las piezas se leen igual al girar. */
+  private aim(): void {
+    const r = this.atlas.bounds.radius;
+    const c = this.camera.worldToLocal(this.atlas.bounds.center.clone());
+    this.key.target.position.copy(c);
+    this.key.position.set(c.x - 1.5 * r, c.y + 2 * r, c.z + 2.2 * r);
+    this.rim.target.position.copy(c);
+    this.rim.position.set(c.x + 2 * r, c.y + 0.9 * r, c.z - 2 * r);
   }
 
   setView(v: ViewState): void {
@@ -156,6 +184,8 @@ export class Stage {
   /** Prepara un fotograma; `true` si hay que pedir otro. */
   tick(dt: number, now: number): boolean {
     const flying = this.rig.update(dt);
+    this.camera.updateMatrixWorld();
+    this.aim();
     const f = this.host.frame();
     this.atlas.frame(f.prev, f.cur, f.alpha);
     const sliding = this.drawLabels(now);
@@ -231,6 +261,7 @@ export class Stage {
   static get emptyView(): ViewState { return EMPTY_VIEW; }
 
   private disposed = false;
+  start(): void { this.disposed = false; }
   /** Cambiar de calidad estrena escenario: lo que el anterior tenía a medio abrir se descarta. */
   dispose(): void {
     this.disposed = true;

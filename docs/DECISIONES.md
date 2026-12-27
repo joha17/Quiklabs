@@ -798,7 +798,7 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **AFH-2. Segmento «Anatomía».** Las once sesiones aparecen en el módulo de laboratorios junto a Química, Biología y Física, con las mismas tarjetas y el mismo filtro. Se ven siempre, aunque el curso no tenga prácticas abiertas, porque no se asignan.
 - **AFH-3. Acceso.** En producción lo abre cualquier persona con sesión iniciada, sin asignación previa. En `npm run dev` se abre sin cuenta. Para usarlo fuera de Quiklabs está `atlas.html` y `npm run build:atlas`, que escribe en `dist-atlas/` y no toca `dist/`.
 - **AFH-4. Sin versiones nuevas de bibliotecas.** Usa las del repositorio. No usa Rapier: el contacto entre piezas es un barrido entre volúmenes simples, suficiente para un desmontaje guiado. La prueba `lab-physics-contract` exige límites de mesada a todo motor nuevo; el atlas no tiene mesada, así que queda exceptuado allí de forma explícita y se comprueba su propio contacto.
-- **AFH-5. Geometría por código.** Órganos y tejidos salen de campos de distancia mallados al abrir la vista, y las partículas, de mallas instanciadas. No hay GLB, texturas ni posprocesado. Los módulos de escenas se descargan al necesitarlos.
+- **AFH-5. Geometría por código.** Órganos y tejidos salen de campos de distancia mallados al abrir la vista, y las partículas, de mallas instanciadas. No hay GLB, imágenes de textura ni posprocesado. Los módulos de escenas se descargan al necesitarlos.
 - **AFH-6. Los mismos volúmenes sirven para tocar, chocar y dibujar en 2D.** El esquema sin WebGL 2 proyecta los volúmenes de selección, así que muestra las mismas piezas y procesos.
 - **AFH-7. Escala por vista.** Cada vista tiene su tamaño real en metros y su barra. Las que mezclan tamaños muy distintos se declaran conceptuales y no muestran barra.
 - **AFH-8. Tiempo por proceso.** Cada proceso declara cuánto tiempo biológico pasa por segundo de pantalla. Los que no tienen una duración defendible dicen «tiempo didáctico, sin escala física».
@@ -810,6 +810,9 @@ Especificación «B01 — revisión de instrumentos ópticos realistas y manipul
 - **AFH-14. Etiquetas que siguen a su pieza.** Cuando una pieza se aleja de su sitio inicial, la etiqueta y la zona de toque pasan a lo que se ve más cerca.
 - **AFH-15. Dos modelos corporales.** Femenino y masculino cambian silueta, pelo y órganos reproductores. El maniquí es neutro y no representa genitales externos.
 - **AFH-16. Gráficas apiladas.** Dos magnitudes con unidades distintas van en paneles separados, nunca con dos ejes en la misma gráfica.
+- **AFH-17. Aspecto realista en lugar de caricatura.** Situación: la primera versión usaba tintas planas y contorno negro, y se pidió un aspecto más real. Elección: `tissue.ts` sustituye a `toon.ts` con material físico (rugosidad, barniz húmedo, luz bajo la superficie), reflejos de un estudio generado en código, sombra y tono fílmico. Poros, manchas, vasos y fibras se calculan en el sombreador a partir de la posición. Consecuencia: no se descarga ninguna imagen, y quitar los contornos liberó triángulos para mallas más finas. Los colores que distinguen regiones (lóbulos, moléculas) se conservan como tinte apagado: son un código didáctico, no el color real del tejido.
+- **AFH-18. Bordes y miembros.** Los cortes se mallan siguiendo la arista y las paredes finas llevan canto redondeado, para que no salgan dentados. Las cápsulas encadenadas se evalúan como un solo miembro con radio continuo, sin bultos en las uniones.
+- **AFH-19. Maniquí neutro.** El cuerpo con piel tiene los ojos cerrados y no muestra genitales externos.
 
 ## Agente al azar en todas las prácticas
 

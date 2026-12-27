@@ -75,13 +75,13 @@ const jointTypes: SceneBuilder = (k, o) => {
   const cx = t === 'pivot' ? 0.4 : 0;
   const caps = k.ball('jointCapsule', [cx, cy, 0], t === 'plane' ? [4.2, 1.5, 3.2] : [3.4, 3, 2.9], 0xf0a898, { ghost: true, op: 0.6, hit: false });
   k.part('jointCapsule').hit.push(ell([cx - 2.7, cy + 1, 1.2], 0.5));
-  const syn = k.swarm('synovialFluid', 40, 0xffe9a0, { r: 0.12, outline: false, glow: 0.3 });
+  const syn = k.swarm('synovialFluid', 40, 0xffe9a0, { r: 0.12, glow: 0.3 });
   k.part('synovialFluid').hit.push(ell([cx - 1.4, cy - 0.2, 1.9], 0.4));
   // Eje de giro.
   const ax: Record<string, V3[]> = { hinge: [[-4.4, 0, 0], [4.4, 0, 0]], ball: [[-4, 0, 0], [4, 0, 0]], pivot: [[0.7, -10.5, 0], [0.7, 8, 0]], saddle: [[0, 0, -4], [0, 0, 4]], plane: [[-5, 0.05, 0], [5, 0.05, 0]], condyloid: [[-4.6, 0.6, 0], [4.6, 0.6, 0]] };
-  k.tube('jointAxis', ax[t] ?? ax.hinge, 0.06, 0x7ee0c8, { hit: false, outline: false });
-  if (t === 'ball' || t === 'condyloid' || t === 'saddle') k.tube('jointAxis', t === 'saddle' ? [[-4, 0, 0], [4, 0, 0]] : [[0, 0, -4], [0, 0, 4]], 0.06, 0x7ee0c8, { hit: false, outline: false });
-  if (t === 'ball') k.tube('jointAxis', [[0, -4, 0], [0, 4, 0]], 0.06, 0x7ee0c8, { hit: false, outline: false });
+  k.tube('jointAxis', ax[t] ?? ax.hinge, 0.06, 0x7ee0c8, { hit: false });
+  if (t === 'ball' || t === 'condyloid' || t === 'saddle') k.tube('jointAxis', t === 'saddle' ? [[-4, 0, 0], [4, 0, 0]] : [[0, 0, -4], [0, 0, 4]], 0.06, 0x7ee0c8, { hit: false });
+  if (t === 'ball') k.tube('jointAxis', [[0, -4, 0], [0, 4, 0]], 0.06, 0x7ee0c8, { hit: false });
   k.part('jointAxis', { fixed: true }).hit.push(ell(ax[t]?.[1] ?? [4, 0, 0], 0.3));
   return (f) => {
     const s = f.s as JointState | null;
@@ -139,7 +139,7 @@ const osteon: SceneBuilder = (k) => {
   const oc = k.swarm('osteocytes', 64, 0x8a5ad0, { geo: dot(k.q), exact: true });
   const cn: Array<{ pts: V3[]; r: number }> = [];
   for (let i = 0; i < 64; i++) { const c = cs[i < 26 ? 0 : 1 + (i % 4)]; const l = i % 3; const a = i * 2.4; const r = c[2] * (0.8 - l * 0.2); const y = c === cs[0] ? c[3] - l * 0.55 - 0.5 : c[3] - l * 0.12 + 0.02; oc.set(i, c[0] + Math.cos(a) * r, y, c[1] + Math.sin(a) * r, [0.17, 0.1, 0.17]); for (const d of [-0.5, 0, 0.5]) cn.push({ pts: [[c[0] + Math.cos(a) * r, y + 0.03, c[1] + Math.sin(a) * r], [c[0] + Math.cos(a + d * 0.4) * (r - c[2] * 0.2), y + 0.05, c[1] + Math.sin(a + d * 0.4) * (r - c[2] * 0.2)]], r: 0.022 }); }
-  k.tubes('canaliculi', cn, 0x6a4a9a, { radial: 4, outline: false, hit: false });
+  k.tubes('canaliculi', cn, 0x6a4a9a, { radial: 4, hit: false });
   k.part('canaliculi').hit.push(ell([1.2, 4.5, 1.2], 0.3));
   k.part('osteocytes').hit.push(ell([-1.4, 4.4, 1.2], 0.4));
   return () => {};
@@ -153,7 +153,7 @@ const boneRemodel: SceneBuilder = (k) => {
   const pit = (x: number) => 2.7 * Math.exp(-Math.pow(x / 3.6, 4));
   slab(k, 'oldBone', X, Z, () => -5.4, (x) => -pit(x), 0xf0e0b8, { cell: 0.26, cap: 0xfaf0d2, hit: [-7, -3, 1.2] });
   k.part('oldBone').hit.push(ell([7, -3, 1.2], 0.7));
-  for (let i = 0; i < 6; i++) k.tube('lamellaLines', Array.from({ length: 20 }, (_, j): V3 => [-9.3 + j * 0.98, -Math.max(0.5 + i * 0.75, pit(-9.3 + j * 0.98) + 0.15 + i * 0.4) , 1.62]), 0.03, 0xcdb27e, { hit: false, outline: false });
+  for (let i = 0; i < 6; i++) k.tube('lamellaLines', Array.from({ length: 20 }, (_, j): V3 => [-9.3 + j * 0.98, -Math.max(0.5 + i * 0.75, pit(-9.3 + j * 0.98) + 0.15 + i * 0.4) , 1.62]), 0.03, 0xcdb27e, { hit: false });
   const rim = k.blob('oldBone', { add: [bx([0, -1.4, -0.4], [4.6, 1.5, 2])], shape: (d, x, y) => Math.max(d, y, -pit(x) - y) }, 0xf0e0b8, { cell: 0.22, name: 'fill0', hit: false });
   const ost = k.blob('osteoid', { add: [bx([0, -1.4, -0.4], [4.6, 1.5, 2])], shape: (d, x, y) => Math.max(d, y, -pit(x) - y) }, 0xf2a3b4, { cell: 0.22, name: 'fill1' });
   const cyte: V3[] = [[-7, -1.8, 1.55], [-5, -3.4, 1.55], [-1.6, -4.2, 1.55], [2, -4, 1.55], [5.4, -3, 1.55], [7.6, -1.6, 1.55]];
@@ -165,15 +165,15 @@ const boneRemodel: SceneBuilder = (k) => {
   const oc = new THREE.Group();
   k.part('osteoclast', { hit: [ell([-1.4, 0.2, 0.2], [1.7, 1.2, 1])], anchor: [-1.4, 0.8, 1] }).group.add(oc);
   k.blob('osteoclast', { add: [ell([0, 0.6, 0], [1.7, 1.05, 1.1]), ell([-0.9, 0.9, 0], [0.9, 0.8, 0.8]), ell([0.9, 1, 0.1], [0.9, 0.75, 0.8])], blend: 0.5, relief: (x, y, z) => (y < 0.1 ? 0.13 * Math.sin(x * 9) * Math.cos(z * 7) : 0) }, 0xe06a5a, { cell: 0.12, into: oc });
-  for (const [x, y] of [[-0.9, 1], [-0.2, 1.2], [0.6, 1.1], [1, 0.6], [0, 0.5]]) k.mesh('osteoclast', sphere(k.q), COL.nucleus, { into: oc, at: [x, y, 0.92], scale: 0.27, outline: false });
+  for (const [x, y] of [[-0.9, 1], [-0.2, 1.2], [0.6, 1.1], [1, 0.6], [0, 0.5]]) k.mesh('osteoclast', sphere(k.q), COL.nucleus, { into: oc, at: [x, y, 0.92], scale: 0.27 });
   const oc2 = oc.clone();
   k.part('osteoclast').group.add(oc2);
-  const acid = mol(k, 'protonB', 26, 'ion', COL.h, { outline: false });
-  const caI = mol(k, 'calciumIon', 34, 'cube', COL.ca, { outline: false });
+  const acid = mol(k, 'protonB', 26, 'ion', COL.h);
+  const caI = mol(k, 'calciumIon', 34, 'cube', COL.ca);
   const rev = k.swarm('reversalCell', 6, 0x7fc4d8, { geo: dot(k.q), exact: true });
   k.part('reversalCell').hit.push(ell([0, -2.2, 0.4], [1, 0.3, 0.4]));
   const ob = k.swarm('osteoblast', 9, 0x5fb0e0, { geo: cachedGeometry('ob', () => { const g = new THREE.SphereGeometry(1, 14, 10); g.scale(1, 1.15, 1); return g; }), exact: true });
-  const obn = k.swarm('osteoblast', 9, COL.nucleus, { geo: dot(k.q), exact: true, outline: false });
+  const obn = k.swarm('osteoblast', 9, COL.nucleus, { geo: dot(k.q), exact: true });
   k.part('osteoblast').hit.push(ell([0, 0.4, 0.4], [3, 0.6, 0.6]));
   const vess = path([[-9.4, 3.4, 0], [-4, 3.8, 0.1], [2, 3.4, 0], [9.4, 3.8, 0]]);
   k.mesh('capillaryR', k.own(openTube([[-9.4, 3.4, 0], [-4, 3.8, 0.1], [2, 3.4, 0], [9.4, 3.8, 0]], 0.85, 0.15, { gap: 2.5, seg: 50 })), 0xe0605a);
@@ -193,7 +193,7 @@ const boneRemodel: SceneBuilder = (k) => {
     ost.visible = up > 0.03;
     ost.scale.y = Math.max(0.02, up);
     ost.position.y = -2.75 * (1 - up);
-    (ost.material as THREE.MeshToonMaterial).color.setHex(mix(0xf2a3b4, 0xf0e0b8, st === 4 ? s!.mineral : (s?.mineral ?? 0) * 0.7));
+    (ost.material as THREE.MeshPhysicalMaterial).color.setHex(mix(0xf2a3b4, 0xf0e0b8, st === 4 ? s!.mineral : (s?.mineral ?? 0) * 0.7));
     const surf = (x: number) => (st <= 2 ? -pit(x) * (1 - lvl) : -pit(x) * (1 - up));
     for (let i = 0; i < 20; i++) { const x = -9 + i * 0.95; const away = Math.abs(x) < 4.6 && st > 0 && st < 4; lin.set(i, x, 0.14, 0.4, away ? 0 : [0.55, 0.13, 0.6]); }
     const on = st === 1 ? 1 : 0;
@@ -303,7 +303,7 @@ const muscleFiber: SceneBuilder = (k) => {
   const cyl = (r = 1) => cachedGeometry(`cylx${r}`, () => { const g = new THREE.CylinderGeometry(r, r, 1, 18); g.rotateZ(Math.PI / 2); return g; });
   const aB = k.swarm('myofibril', my.length * N, 0xa8383a, { geo: cyl(), exact: true });
   const iB = k.swarm('myofibril', my.length * (N + 1), 0xf3a596, { geo: cyl(), exact: true });
-  const zB = k.swarm('zLines', my.length * (N + 1), 0x4a2030, { geo: cyl(), exact: true, outline: false });
+  const zB = k.swarm('zLines', my.length * (N + 1), 0x4a2030, { geo: cyl(), exact: true });
   k.part('myofibril').hit.push(...my.slice(0, 5).map((m) => cap([-8.6, m[1], m[2]], [8.6, m[1], m[2]], 0.56)));
   k.part('zLines').hit.push(ell([4.2, 0.65, 1.8], [0.2, 0.5, 0.2]));
   const sr = k.swarm('sarcoplasmicReticulum', my.length * N * 7, 0x6fb0e8, { geo: cachedGeometry('srx', () => { const g = new THREE.TorusGeometry(1, 0.07, 6, 20, 4.4); g.rotateY(Math.PI / 2); return g; }), exact: true });
@@ -312,8 +312,8 @@ const muscleFiber: SceneBuilder = (k) => {
   k.part('tTubule').hit.push(ell([0, 2.2, 0.8], 0.3));
   for (const x of [-7, -1.6, 4.6]) { k.ball('nucleiM', [x, -2.75, 1.1], [0.8, 0.26, 0.42], COL.nucleus); }
   for (const [x, y, z] of [[-3.4, -2.1, 1.7], [2, -2.1, 1.6], [6.8, -2.1, 1.7]]) k.ball('mitochondriaM', [x, y, z], [0.8, 0.3, 0.3], COL.mito);
-  const ca = mol(k, 'calciumIon', 110, 'cube', COL.ca, { outline: false });
-  const ap = k.swarm('impulse', 44, 0xfff07a, { r: 0.17, outline: false, glow: 0.9 });
+  const ca = mol(k, 'calciumIon', 110, 'cube', COL.ca);
+  const ap = k.swarm('impulse', 44, 0xfff07a, { r: 0.17, glow: 0.9 });
   return (f) => {
     const s = f.s as SarcoState | null;
     const L = sarcoLen(s);
@@ -347,7 +347,7 @@ const sarcomere: SceneBuilder = (k) => {
   k.part('thickFilament').hit.push(...ty.map((y) => cap([-Mx, y, 0], [Mx, y, 0], 0.4)));
   const HN = 3 * 2 * 2 * 9;
   const heads = k.swarm('myosinHead', HN, 0xf26d5a, { geo: cachedGeometry('head', () => { const g = new THREE.SphereGeometry(1, 10, 8); g.scale(1.5, 1, 1); return g; }), exact: true });
-  const necks = k.swarm('myosinHead', HN, 0xd8504a, { geo: rodGeometry(), exact: true, outline: false });
+  const necks = k.swarm('myosinHead', HN, 0xd8504a, { geo: rodGeometry(), exact: true });
   k.part('myosinHead').hit.push(cap([-Mx, 0.45, 0], [-1, 0.45, 0], 0.22), cap([1, 0.45, 0], [Mx, 0.45, 0], 0.22));
   k.ball('mLine', [0, 0, 0], [0.09, 2.7, 0.34], 0x7a4a9a);
   // Actina: dos cadenas de monómeros enrolladas, con tropomiosina y troponina; se mueven con el disco Z.
@@ -355,11 +355,11 @@ const sarcomere: SceneBuilder = (k) => {
   const side = [-1, 1].map((d) => {
     const g = new THREE.Group();
     k.part('thinFilament').group.add(g);
-    const ac = k.swarm('thinFilament', thinY.length * B * 2, 0x5aa9e6, { r: 0.19, exact: true, into: g, outline: true });
+    const ac = k.swarm('thinFilament', thinY.length * B * 2, 0x5aa9e6, { r: 0.19, exact: true, into: g });
     thinY.forEach(([, y], r) => { for (let i = 0; i < B; i++) for (const c of [0, 1]) { const a = i * 0.55 + c * Math.PI; ac.set((r * B + i) * 2 + c, d * (-(i + 0.5) * (An / B)), y + Math.sin(a) * 0.14, Math.cos(a) * 0.14, 1); } });
     const tg = new THREE.Group();
     k.part('tropomyosin').group.add(tg);
-    for (const [, y] of thinY) k.tube('tropomyosin', Array.from({ length: 40 }, (_, i): V3 => { const a = i * (B * 0.55 / 39) + 0.9; return [d * (-(i / 39) * An), y + Math.sin(a) * 0.29, Math.cos(a) * 0.29]; }), 0.05, 0xf2dc55, { into: tg, seg: 60, radial: 5, outline: false });
+    for (const [, y] of thinY) k.tube('tropomyosin', Array.from({ length: 40 }, (_, i): V3 => { const a = i * (B * 0.55 / 39) + 0.9; return [d * (-(i / 39) * An), y + Math.sin(a) * 0.29, Math.cos(a) * 0.29]; }), 0.05, 0xf2dc55, { into: tg, seg: 60, radial: 5 });
     const tn = k.swarm('troponin', thinY.length * 6, 0x67c587, { geo: dot(k.q), exact: true, into: tg });
     thinY.forEach(([, y], r) => { for (let i = 0; i < 6; i++) tn.set(r * 6 + i, d * (-(i + 0.6) * (An / 6.2)), y + 0.1, 0.36, [0.17, 0.13, 0.12]); });
     const zg = new THREE.Group();
@@ -371,9 +371,9 @@ const sarcomere: SceneBuilder = (k) => {
   k.part('thinFilament').hit.push(...thinY.flatMap(([, y]) => [cap([-8.4, y, 0], [-2, y, 0], 0.32), cap([8.4, y, 0], [2, y, 0], 0.32)]));
   k.part('tropomyosin').hit.push(cap([-6, 0.95, 0.3], [-4, 0.95, 0.3], 0.12));
   k.part('troponin').hit.push(ell([-3, 1.05, 0.4], 0.2), ell([3, 1.05, 0.4], 0.2));
-  const ti = k.swarm('titin', 6 * 10, 0x7fd0b8, { geo: dot(k.q), exact: true, outline: false });
+  const ti = k.swarm('titin', 6 * 10, 0x7fd0b8, { geo: dot(k.q), exact: true });
   k.part('titin').hit.push(cap([-8, 0, 0], [-6.4, 0, 0], 0.2), cap([8, 0, 0], [6.4, 0, 0], 0.2));
-  const ca = mol(k, 'calciumIon', 40, 'cube', COL.ca, { outline: false });
+  const ca = mol(k, 'calciumIon', 40, 'cube', COL.ca);
   const A = new THREE.Vector3();
   const C = new THREE.Vector3();
   return (f) => {
@@ -410,7 +410,7 @@ const crossBridge: SceneBuilder = (k) => {
   k.part('actinFilament', { hit: [cap([-9.4, 2.6, 0], [9.4, 2.6, 0], 0.95)] }).group.add(act);
   const N = 30;
   const ac = k.swarm('actinFilament', N * 2, 0x5aa9e6, { geo: dot(k.q), exact: true, into: act });
-  const sites = k.swarm('bindingSites', N, 0x1f5f9a, { geo: dot(k.q), exact: true, outline: false, into: act });
+  const sites = k.swarm('bindingSites', N, 0x1f5f9a, { geo: dot(k.q), exact: true, into: act });
   k.part('bindingSites', { hit: [ell([2.2, 1.95, 0.5], 0.3)] });
   const tm = new THREE.Group();
   k.part('tropomyosin', { hit: [cap([-9, 2.2, 0.8], [-7, 2.6, 0.8], 0.2)] }).group.add(tm);

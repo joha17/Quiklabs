@@ -33,14 +33,14 @@ export function lane(k: Kit, part: string, pts: V3[], color: number, glyph: Glyp
   if (o.inhibit) {
     // Retroalimentación negativa: línea discontinua acabada en barra.
     const n = 26;
-    const s = k.swarm(part, n, color, { geo: rodGeometry(), exact: true, outline: false });
+    const s = k.swarm(part, n, color, { geo: rodGeometry(), exact: true });
     for (let i = 0; i < n; i++) { p(i / n, v); p((i + 0.55) / n, w); rodBetween(s, i, v, w, 0.055); }
     p(1, v); p(0.96, w);
     const d = v.clone().sub(w).normalize();
     const m = k.mesh(part, k.own(new THREE.BoxGeometry(1.1, 0.16, 0.3)), color, { at: [v.x, v.y, v.z] });
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
   } else {
-    k.tube(part, pts, o.line ?? 0.055, color, { outline: false, hit: false, seg: 50, radial: 6 });
+    k.tube(part, pts, o.line ?? 0.055, color, { hit: false, seg: 50, radial: 6 });
     p(1, v); p(0.95, w);
     const d = v.clone().sub(w).normalize();
     const m = k.mesh(part, k.own(new THREE.ConeGeometry(0.24, 0.6, 14)), color, { at: [v.x, v.y, v.z] });
@@ -91,9 +91,9 @@ const hormoneSignal: SceneBuilder = (k) => {
   const pka = k.ball('kinase', [3.4, 1.9, 0.5], [0.72, 0.58, 0.5], 0x5aa9e6);
   const pep = mol(k, 'peptideHormone', 22, 'dimer', 0xffd23f, { exact: true });
   const ste = mol(k, 'steroidHormone', 22, 'hex', 0xff9a5c, { exact: true });
-  const camp = mol(k, 'secondMessengerP', 30, 'pent', 0x7ee0c8, { exact: true, outline: false });
+  const camp = mol(k, 'secondMessengerP', 30, 'pent', 0x7ee0c8, { exact: true });
   k.part('secondMessengerP').hit.push(ell([1.8, 0.2, 0.7], [0.8, 0.8, 0.3]));
-  const mr = k.swarm('mrnaH', 42, 0xf5b04c, { r: 0.13, exact: true, outline: false });
+  const mr = k.swarm('mrnaH', 42, 0xf5b04c, { r: 0.13, exact: true });
   const newP = k.swarm('newProteinH', 16, 0xf2dc55, { r: 0.2, exact: true });
   const rib = k.swarm('ribosomeH', 4, 0xa9b7d8, { geo: dot(k.q), exact: true });
   for (let i = 0; i < 4; i++) rib.set(i, 6.2 + i * 1.5, 4.6 - 0.3 * (i % 2), 0.4, [0.44, 0.36, 0.36]);
@@ -204,7 +204,7 @@ const axisLoop = (stress: boolean): SceneBuilder => (k) => {
     k.tube('tracheaN', [[0, 1.8, -0.8], [0, -4, -0.8]], 0.75, 0xe8ded0, { seg: 40, radial: 14 });
     // Células de destino con mitocondrias.
     for (const [x, y, i] of [[7.4, -4.4, 0], [10.6, -2.4, 1], [10.2, -6.4, 2]]) cell(k, 'bodyCellsN', [x, y, 0], [1.9, 1.7, 1.3], [0x8fc7dc, 0xa8d8b0, 0xe8b48a][i], { nr: 0.6, seed: i + 3 });
-    const hot = k.swarm('heatN', 24, 0xff9a5c, { r: 0.14, exact: true, outline: false, glow: 0.4 });
+    const hot = k.swarm('heatN', 24, 0xff9a5c, { r: 0.14, exact: true, glow: 0.4 });
     k.part('heatN', { fixed: true }).hit.push(ell([9, 0.2, 0.6], [1.4, 0.5, 0.4]));
     const l2 = lane(k, 'tshP', [[-0.8, 3.9, 0.6], [-2.4, 3, 0.8], [-2.6, 1.8, 0.8], [-1.8, 1.2, 0.7]], 0xf0a83c, 'dimer', { n: 12, size: 0.28 });
     const l3 = lane(k, 't4P', [[2.6, -0.8, 0.7], [4.6, -1, 0.9], [6, -2.6, 0.9], [7, -3.4, 0.9]], 0x5fb0ff, 'hex', { n: 16, size: 0.28 });
@@ -235,7 +235,7 @@ const axisLoop = (stress: boolean): SceneBuilder => (k) => {
     const l4 = lane(k, 'adrenalineP', [[2, -2.2, 0.9], [4.4, -1.6, 0.9], [6.4, -0.6, 0.9]], 0xff5a5a, 'star', { n: 14, size: 0.27 });
     const fb1 = lane(k, 'feedbackN', [[2.6, -1.4, 0.6], [5.2, 1.8, 0.6], [4.6, 4.2, 0.6], [1.9, 4.7, 0.6]], 0xe05a6a, 'hex', { n: 8, inhibit: true, size: 0.22 });
     const fb2 = lane(k, 'feedbackN', [[3, -1.6, 0.6], [6.8, 2.2, 0.6], [5.6, 7, 0.6], [2.2, 7.4, 0.6]], 0xe05a6a, 'hex', { n: 8, inhibit: true, size: 0.22 });
-    const sp = k.swarm('impulse', 10, 0xfff07a, { r: 0.18, exact: true, glow: 0.8, outline: false });
+    const sp = k.swarm('impulse', 10, 0xfff07a, { r: 0.18, exact: true, glow: 0.8 });
     const np = path([[-2, 7.2, 0.7], [-6, 5.6, 0.5], [-6.4, 1, 0.5], [-3.4, -1.8, 0.6], [-1.8, -2.4, 0.7]]);
     const v = new THREE.Vector3();
     const hg = k.parts.get('heartN')!.group;
@@ -268,12 +268,12 @@ const waterLoop: SceneBuilder = (k) => {
   // Conducto colector ampliado: acuaporinas en la membrana.
   k.mesh('collectingDuctN', k.own(openTube([[2, -2.6, 0], [2.3, -6, 0], [2, -9.6, 0]], 1.9, 0.5, { gap: 2.6, seg: 30 })), 0xf3c7a4);
   k.part('collectingDuctN').hit.push(cap([2, -3, -0.4], [2, -9.2, -0.4], 1.8));
-  k.tube('zoomLine', [[-6.2, -5, 0.6], [-3, -4.2, 0.6], [0, -4.4, 0.6]], 0.04, 0x8fa6c4, { hit: false, outline: false });
+  k.tube('zoomLine', [[-6.2, -5, 0.6], [-3, -4.2, 0.6], [0, -4.4, 0.6]], 0.04, 0x8fa6c4, { hit: false });
   k.part('zoomLine', { fixed: true });
   const aq = k.swarm('aquaporinN', 14, 0x5aa9e6, { geo: dot(k.q), exact: true });
   k.part('aquaporinN').hit.push(cap([3.6, -4, 0.9], [3.6, -8, 0.9], 0.3));
-  const wt = mol(k, 'waterP', 110, 'water', COL.water, { exact: true, outline: false });
-  const naM = mol(k, 'sodiumIon', 70, 'ion', COL.na, { exact: true, outline: false });
+  const wt = mol(k, 'waterP', 110, 'water', COL.water, { exact: true });
+  const naM = mol(k, 'sodiumIon', 70, 'ion', COL.na, { exact: true });
   const rc = redCells(k, 'redCellsL', 16, vp, 0.48, 0.7);
   const adh = lane(k, 'adhP', [[-0.8, 4.4, 0.6], [-0.6, 2.8, 0.9], [-1.4, 0.8, 1.6], [-0.4, -1.6, 1.4], [1.4, -3.2, 1.6]], 0x4fd0c0, 'pent', { n: 16, size: 0.27 });
   const ald = lane(k, 'aldosteroneP', [[7.2, 4.8, 0.6], [6.4, 2.6, 0.9], [5.6, 0.2, 1.6], [4.4, -2.4, 1.2], [3.4, -3.6, 1]], 0xff9a5c, 'hex', { n: 14, size: 0.27 });

@@ -70,13 +70,13 @@ const heart: SceneBuilder = (k) => {
   const pk: V3[][] = [[[2.6, -5.2, 0.5], [4, -5, 0.45], [4.9, -2.6, 0.45], [5, 0, 0.4]], [[2.6, -5.2, 0.5], [3.3, -5.9, 0.4], [4.3, -4.4, 0.4]], [[0.9, -4.7, 0.4], [-0.6, -3.9, 0.45], [-2.6, -1.9, 0.4], [-4.3, -0.2, 0.4]], [[0.9, -4.7, 0.4], [0, -4.4, 0.4], [-1.4, -3, 0.4]]];
   k.tubes('purkinje', [...lb, ...pk].map((pts, i) => ({ pts, r: i < 2 ? 0.095 : 0.06 })), 0xf5cf4e);
   const roads = [{ p: path(inter[0]), a: 0.0, b: 0.075 }, { p: path(inter[1]), a: 0.0, b: 0.08 }, { p: path(bach), a: 0.0, b: 0.08 }, { p: path(his), a: 0.15, b: 0.18 }, ...lb.map((q) => ({ p: path(q), a: 0.17, b: 0.21 })), ...pk.map((q) => ({ p: path(q), a: 0.21, b: 0.27 }))];
-  const pulse = k.swarm('impulse', roads.length * 4, 0xffffff, { r: 0.17, exact: true, glow: 0.9, outline: false });
+  const pulse = k.swarm('impulse', roads.length * 4, 0xffffff, { r: 0.17, exact: true, glow: 0.9 });
   k.part('impulse', { fixed: true, hit: [ell([-5.1, 6.1, 0.6], 0.05)] });
   const rp = path([[-4.65, 13, 0], [-4.6, 8, 0], [-4.4, 4.6, 0], [-3.2, 2, 0], [-1.6, -1.4, 0], [-0.4, -2.6, 0], [-0.6, 1, 0.2], [-0.5, 3.6, 0.5], [0.8, 6, 0.7], [4.4, 7.4, -0.6], [8, 7.8, -1]]);
   const rp2 = path([[-5.3, -6, -0.8], [-5.2, -1.5, -0.7], [-4.5, 3.6, 0], [-3.2, 2, 0], [-1.8, -1.2, 0], [-0.4, -2.6, 0], [-0.7, 1, 0.2], [-0.5, 3.6, 0.5], [0.8, 6, 0.7], [-1, 7, -1.2], [-7.6, 7.4, -1.4]]);
   const lp = path([[10, 5.6, 0], [7, 5.1, 0], [4.6, 4.6, 0], [2.9, 1.8, 0], [2.7, -1.6, 0], [3, -3.2, 0], [1.4, -0.4, 0], [0.8, 3.4, 0], [0.4, 7.6, 0], [2.6, 9.3, -1], [4.2, 6, -2.8]]);
   const lp2 = path([[10, 3.3, 0], [7, 3.8, 0], [4.6, 4.2, 0], [3, 1.8, 0], [3.2, -1.8, 0], [2.8, -3, 0], [1.2, -0.2, 0], [0.75, 3.6, 0], [0.4, 7.4, 0], [1.6, 10, -0.7], [1.5, 12.2, -0.7]]);
-  const cells = k.swarm('bloodH', 120, 0xffffff, { geo: rbcGeometry(k.q), outline: false });
+  const cells = k.swarm('bloodH', 120, 0xffffff, { geo: rbcGeometry(k.q) });
   k.part('bloodH', { fixed: true, hit: [ell([2.8, -1.4, 0], [0.7, 1, 0.4])] });
   // En la sístole la sangre pasa de venas a aurículas y de ventrículos a arterias; en la diástole, de aurícula a ventrículo y de arteria a los órganos.
   const U = [0, 0.2, 0.46, 0.76, 1];
@@ -143,7 +143,7 @@ const circuit: SceneBuilder = (k) => {
   const pa = T('pulmonaryArteries', [[-0.9, 1.6, 0.5], [-1, 3.6, 0.9], [0.1, 5.2, 0.9], [2.6, 6.3, 0.4], [2.9, 8, 0]], 0.56, DARK);
   const pv = T('pulmonaryVeins', [[-2.9, 8, 0], [-4.4, 6.6, -1], [-1, 5, -1.6], [3.4, 3.8, -1], [2.7, 2.4, 0]], 0.56, RED);
   const legs = [path(ao), path(sa), body, path(sv), path([[-2.4, 2.2, 0.3], [-1.8, 0, 0.3], [-1, -1.4, 0.3], [-1.1, 0.4, 0.4], [-0.9, 1.6, 0.5]]), path(pa), lung, path([...pv, [1.9, 0.2, 0.3], [1.5, -1.6, 0.3], [1.4, 0.2, 0.4], [1.4, 1.8, 0.4]])];
-  const cells = k.swarm('bloodC', 170, 0xffffff, { geo: rbcGeometry(k.q), outline: false });
+  const cells = k.swarm('bloodC', 170, 0xffffff, { geo: rbcGeometry(k.q) });
   k.part('bloodC', { fixed: true, hit: [ell([6.3, 0, 0.3], [0.4, 0.6, 0.3])] });
   const tag = k.swarm('tracer', 1, 0xffffff, { r: 0.42, exact: true, glow: 0.6 });
   k.part('tracer', { fixed: true });
@@ -177,7 +177,7 @@ export function leukocyte(k: Kit, part: string, kind: 'neutrophil' | 'lymphocyte
   if (kind === 'lymphocyte') k.mesh(part, sphere(k.q), nu, { scale: r * 0.76, into });
   else if (kind === 'monocyte') k.blob(part, { add: [ell([-0.25 * r, 0.1 * r, 0], 0.42 * r), ell([0.25 * r, 0.12 * r, 0], 0.42 * r)], cut: [ell([0, -0.35 * r, 0.1 * r], 0.32 * r)], blend: 0.1 * r }, nu, { cell: r / 11, into, name: 'mono' });
   else for (const [x, y, z] of kind === 'eosinophil' ? [[-0.32, 0.1, 0.1], [0.32, 0.05, 0.1]] : [[-0.42, 0.15, 0.1], [0, 0.38, 0.2], [0.4, 0.1, 0.1], [0.12, -0.32, 0.2]]) k.mesh(part, sphere(k.q), nu, { at: [x * r, y * r, z * r], scale: r * (kind === 'eosinophil' ? 0.33 : 0.27), into });
-  const g = k.swarm(part, 26, kind === 'eosinophil' ? 0xff8a6a : 0xc7b3f0, { r: r * 0.06, exact: true, outline: false, into });
+  const g = k.swarm(part, 26, kind === 'eosinophil' ? 0xff8a6a : 0xc7b3f0, { r: r * 0.06, exact: true, into });
   for (let i = 0; i < 26; i++) { const a = i * 2.4; const y = 1 - (2 * (i + 0.5)) / 26; const q = Math.sqrt(1 - y * y); g.set(i, Math.cos(a) * q * r * 0.78, y * r * 0.78, Math.sin(a) * q * r * 0.78); }
 }
 /** Plaqueta: disco pequeño con gránulos. */
@@ -191,7 +191,7 @@ const bloodFlow: SceneBuilder = (k) => {
   k.part('vesselB').hit.push(cap([-9, 4, -1], [-3, 4, -1], 0.5));
   const at = path(way);
   k.part('plasma', { fixed: true, hit: [ell([7.5, -2.6, 1], [1, 0.7, 0.8])], anchor: [7.5, -2.6, 1.6] });
-  const pl = k.swarm('plasma', 110, 0xffe6a8, { r: 0.09, outline: false });
+  const pl = k.swarm('plasma', 110, 0xffe6a8, { r: 0.09 });
   const rnd = decor(12);
   const lane = Array.from({ length: 130 }, (): V3 => { const a = rnd() * TAU; const r = Math.sqrt(rnd()); return [Math.cos(a) * r, -Math.abs(Math.sin(a)) * r + 0.25, rnd() * TAU]; });
   const red = k.swarm('erythrocytes', 96, 0xffffff, { geo: rbcGeometry(k.q) });
@@ -205,7 +205,7 @@ const bloodFlow: SceneBuilder = (k) => {
   k.blob('boneMarrow', { add: [ell([0, -7.4, -0.8], [12.5, 2.5, 2])], relief: (x, y) => 0.2 * Math.sin(x * 1.4) * Math.cos(y * 2) }, 0xf2dfb0, { cell: 0.35, ghost: true, op: 0.9 });
   const stages = [0x8d7fd6, 0xa06fb0, 0xb45f80, 0xc94f55, 0xd9413d];
   const cr = k.swarm('marrowCell', 15, 0xffffff, { geo: dot(k.q), exact: true });
-  const nu = k.swarm('marrowCell', 15, 0x5846a8, { geo: dot(k.q), exact: true, outline: false });
+  const nu = k.swarm('marrowCell', 15, 0x5846a8, { geo: dot(k.q), exact: true });
   const v = new THREE.Vector3();
   return (f) => {
     const s = f.s as BloodState | null;
@@ -260,7 +260,7 @@ const clot: SceneBuilder = (k) => {
   const free = k.swarm('plateletsC', 16, 0xf3cfa9, { geo: plateletGeometry(k.q), exact: true });
   k.part('plateletsC').hit.push(ell([0.2, 3.2, 0.7], [1.5, 0.8, 0.8]));
   const F = 80;
-  const fib = k.swarm('fibrin', F, 0xfff3cf, { geo: rodGeometry(), exact: true, outline: false });
+  const fib = k.swarm('fibrin', F, 0xfff3cf, { geo: rodGeometry(), exact: true });
   k.part('fibrin').hit.push(ell([0.2, 2.5, 1.2], [1.8, 0.5, 0.7]));
   const rnd = decor(31);
   const spot = Array.from({ length: 90 }, (): V3 => { const a = rnd() * TAU; const r = Math.sqrt(rnd()); return [0.2 + Math.cos(a) * r * 1.8, 2.5 + rnd() * 1.6, 0.5 + Math.sin(a) * r * 1.1]; });

@@ -8,7 +8,7 @@ import type { Volume } from '../../../../simulation/atlas-world/geometry';
 import { RELIEF } from '../bodyModel';
 import { both, dot, cap, ell, sphere, type Kit, type V3 } from '../kit';
 import { organ } from '../organs';
-import { fieldOf } from '../sdf';
+import { fieldOf, lip } from '../sdf';
 
 const TAU = Math.PI * 2;
 const NERVE = 0xf2c84b;
@@ -36,7 +36,7 @@ const neuron: SceneBuilder = (k) => {
   k.ball('neuronNucleus', B, 0.82, COL.nucleus);
   k.ball('neuronNucleus', [B[0] + 0.2, 0.15, 0.62], 0.28, COL.nucleolus, { hit: false });
   k.tubes('dendrites', den, 0xe8b04a, { radial: 7 });
-  const spines = k.swarm('dendrites', 90, 0xf6d38a, { r: 0.085, outline: false });
+  const spines = k.swarm('dendrites', 90, 0xf6d38a, { r: 0.085 });
   for (let i = 0; i < spines.n; i++) { const d = den[i % den.length]; const p = lin(d.pts[0], d.pts[2], (i * 0.618) % 1); spines.set(i, p[0], p[1] + (i % 2 ? 0.2 : -0.2), p[2] + 0.1, 1); }
   k.blob('axonHillock', { add: [cap([-6.4, 0, 0], [-5, 0, 0], 0.62, 0.34)] }, 0xffcf5f, { cell: 0.09 });
   k.tube('axonN', [[-5.2, 0, 0], [-2, 0.12, 0], [2, -0.1, 0], [6.6, 0, 0]], 0.26, 0xf4c65a);
@@ -55,10 +55,10 @@ const neuron: SceneBuilder = (k) => {
   for (const e of ends) k.ball('axonTerminals', e, [0.42, 0.36, 0.36], 0xffb347);
   const nodes = k.swarm('nodeRanvier', 14, 0x4f7fd0, { geo: dot(k.q), exact: true, glow: 0.35 });
   k.part('nodeRanvier').hit.push(...[1, 4, 7].map((i) => ell(at(i), 0.34)));
-  const ion = mol(k, 'sodiumIon', 44, 'ion', COL.na, { exact: true, outline: false });
-  const nt = k.swarm('transmitterN', 24, 0x7ee0c8, { r: 0.1, outline: false });
+  const ion = mol(k, 'sodiumIon', 44, 'ion', COL.na, { exact: true });
+  const nt = k.swarm('transmitterN', 24, 0x7ee0c8, { r: 0.1 });
   const roads = tips.slice(0, 8).map((e) => path([e, lin(e, B, 0.5), B]));
-  const epsp = k.swarm('inputSignal', 8, 0xfff07a, { r: 0.17, exact: true, glow: 0.8, outline: false });
+  const epsp = k.swarm('inputSignal', 8, 0xfff07a, { r: 0.17, exact: true, glow: 0.8 });
   const v = new THREE.Vector3();
   return (f) => {
     const s = f.s as AxonState | null;
@@ -121,8 +121,8 @@ const axonMembrane: SceneBuilder = (k) => {
   const pm = pump(k, 'nakPump', [X.pump, 0, 0], 0x4fb37e);
   k.part('outsideA', { fixed: true, hit: [ell([-10.6, 4.4, 0], 0.4)] });
   k.part('insideA', { fixed: true, hit: [ell([-10.6, -4.4, 0], 0.4)] });
-  const Na = mol(k, 'sodiumIon', 90, 'ion', COL.na, { outline: false });
-  const K = mol(k, 'potassiumIon', 90, 'oct', COL.k, { outline: false });
+  const Na = mol(k, 'sodiumIon', 90, 'ion', COL.na);
+  const K = mol(k, 'potassiumIon', 90, 'oct', COL.k);
   const atp = mol(k, 'atpMol', 2, 'atp', COL.atp, { exact: true });
   const rnd = decor(5);
   const spot = Array.from({ length: 90 }, (): V3 => [-11.5 + rnd() * 23, rnd(), -2.4 + rnd() * 3.6]);
@@ -195,12 +195,12 @@ const junction = (nmj: boolean): SceneBuilder => (k) => {
     k.tubes('reuptake', [-3.5, 3.5].map((x) => { const y = 3.3 - 2.6 * Math.sqrt(1 - (x / 5.2) ** 2); return { pts: [[x, y - 0.4, 0.4], [x, y + 0.42, 0.4]] as V3[], r: 0.26 }; }), 0xb77ad9);
   }
   const ves = k.swarm('synVesicles', 12, 0xf7dca0, { geo: dot(k.q), exact: true, op: 0.62 });
-  const inner = k.swarm('synVesicles', 60, 0x7ee0c8, { r: 0.075, exact: true, outline: false });
+  const inner = k.swarm('synVesicles', 60, 0x7ee0c8, { r: 0.075, exact: true });
   k.part('synVesicles').hit.push(ell([1.2, 3, 0.4], [1.4, 0.8, 0.5]));
-  const nt = k.swarm('neurotransmitter', 84, 0x7ee0c8, { r: 0.095, outline: false, glow: 0.25 });
-  const cai = mol(k, 'calciumIon', 26, 'cube', COL.ca, { exact: true, outline: false });
-  const post = mol(k, 'sodiumIon', 24, 'ion', COL.na, { exact: true, outline: false });
-  const wave = k.swarm('impulse', 5, 0xfff07a, { geo: dot(k.q), exact: true, glow: 0.8, outline: false });
+  const nt = k.swarm('neurotransmitter', 84, 0x7ee0c8, { r: 0.095, glow: 0.25 });
+  const cai = mol(k, 'calciumIon', 26, 'cube', COL.ca, { exact: true });
+  const post = mol(k, 'sodiumIon', 24, 'ion', COL.na, { exact: true });
+  const wave = k.swarm('impulse', 5, 0xfff07a, { geo: dot(k.q), exact: true, glow: 0.8 });
   const home = Array.from({ length: 12 }, (_, i): V3 => [-2.6 + (i % 6) * 1.04 + (i > 5 ? 0.5 : 0), i > 5 ? 3.6 : 2.55, 0.25 + 0.25 * Math.sin(i * 2)]);
   const mem = (x: number) => 3.42 - 2.58 * Math.sqrt(Math.max(0, 1 - (x / 5.2) ** 2));
   return (f) => {
@@ -266,7 +266,7 @@ const reflexArc: SceneBuilder = (k) => {
   k.tube('reflexHammer', [[0, 0, 0], [0, 4.6, 0]], 0.13, 0xb9c4d2, { into: ham1 });
   k.blob('reflexHammer', { add: [cap([-0.7, 0, 0], [0.7, 0, 0], 0.42, 0.62)] }, 0xd86a3c, { cell: 0.1, into: ham1 });
   const roads = [path(aff), path(eff), path(inh), path(eff2)];
-  const sp = k.swarm('impulse', 16, 0xfff07a, { r: 0.2, exact: true, glow: 0.85, outline: false });
+  const sp = k.swarm('impulse', 16, 0xfff07a, { r: 0.2, exact: true, glow: 0.85 });
   const v = new THREE.Vector3();
   const A = new THREE.Vector3();
   const Bv = new THREE.Vector3();
@@ -303,7 +303,7 @@ const autonomicMap: SceneBuilder = (k) => {
   const O: Record<string, V3> = { eyeA: [7.4, 8.6, 0], bronchiA: [8, 4.4, 0], heartA: [7.6, 0.2, 0], gutA: [7.8, -4.4, 0], sweatA: [-7.4, 4.2, 0], adrenalA: [-7.2, -0.6, 0], bladderA: [-7, -5.6, 0] };
   k.ball('eyeA', O.eyeA, 1.4, 0xf8f4ea);
   const iris = k.mesh('eyeA', sphere(k.q), 0x4a8ab0, { at: [7.4, 8.6, 1.02], scale: [0.86, 0.86, 0.5] });
-  const pupil = k.mesh('eyeA', sphere(k.q), 0x0c1016, { at: [7.4, 8.6, 1.4], scale: [0.4, 0.4, 0.2], outline: false });
+  const pupil = k.mesh('eyeA', sphere(k.q), 0x0c1016, { at: [7.4, 8.6, 1.4], scale: [0.4, 0.4, 0.2] });
   const br = new THREE.Group();
   br.position.set(...O.bronchiA);
   k.part('bronchiA', { hit: [ell(O.bronchiA, [1.6, 1.6, 0.6])] }).group.add(br);
@@ -330,8 +330,8 @@ const autonomicMap: SceneBuilder = (k) => {
   k.tube('pelvicNerveA', par(O.bladderA, false), 0.08, 0x5ab4ff);
   const roadsS = S.map((q) => path(q));
   const roadsP = [...Pn, par(O.bladderA, false)].map((q) => path(q));
-  const ps = k.swarm('impulse', 28, 0xffc08a, { r: 0.17, exact: true, glow: 0.8, outline: false });
-  const pp = k.swarm('impulse', 20, 0xa8dbff, { r: 0.17, exact: true, glow: 0.8, outline: false });
+  const ps = k.swarm('impulse', 28, 0xffc08a, { r: 0.17, exact: true, glow: 0.8 });
+  const pp = k.swarm('impulse', 20, 0xa8dbff, { r: 0.17, exact: true, glow: 0.8 });
   const v = new THREE.Vector3();
   const gp = path(gutPath);
   return (f) => {
@@ -359,14 +359,14 @@ const autonomicMap: SceneBuilder = (k) => {
 const brain: SceneBuilder = (k) => {
   k.view([0.95, 0.28, 0.6], 1.03);
   const g = ORGANS.find((x) => x.id === 'brain')!;
-  const F = fieldOf({ add: g.add, blend: 0.25, relief: RELIEF.gyri });
+  const F = fieldOf({ add: g.add, blend: 0.7, relief: RELIEF.gyri });
   const lobes: Array<[string, number, (x: number, y: number, z: number) => number]> = [
     ['temporalLobe', 0x8fc98a, (_x, y, z) => Math.max(y - (162.6 + (z < 2 ? -z * 0.12 : 0)), -z - 3.6)],
     ['frontalLobe', 0xf08f8f, (_x, y, z) => Math.max(162.7 - y, 1.1 - z - (y - 165) * 0.12)],
     ['parietalLobe', 0xf2c25c, (_x, y, z) => Math.max(162.7 - y, z - 1 + (y - 165) * 0.12, -z - 4.4 + (y - 168) * 0.4)],
     ['occipitalLobe', 0x9f8be0, (_x, y, z) => Math.max(z + 3.7 - Math.max(0, y - 162.7) * 0.1, z + 4.5 - (y - 168) * 0.4)],
   ];
-  for (const [id, color, m] of lobes) k.blob(id, { add: g.add, blend: 0.25, relief: RELIEF.gyri, shape: (_d, x, y, z) => Math.max(F(x, y, z), m(x, y, z) + 0.05) }, color, { cell: 0.22, name: id, hit: false });
+  for (const [id, color, m] of lobes) k.blob(id, { add: g.add, blend: 0.7, relief: RELIEF.gyri, shape: (_d, x, y, z) => Math.max(F(x, y, z), m(x, y, z) + 0.05) }, color, { cell: 0.22, name: id, hit: false });
   const S = (v: V3, r: V3) => both([ell(v, r)]);
   k.part('frontalLobe').hit.push(...S([3, 166, 5], [2.4, 3, 2.8]));
   k.part('parietalLobe').hit.push(...S([3, 167.4, -1.8], [2.4, 2.4, 2.4]));
@@ -394,8 +394,8 @@ const spinalCordView: SceneBuilder = (k) => {
     k.ball('dorsalGanglion', [s * 5.6, 0, -2.3], [1, 0.7, 0.7], 0x59b7ff);
     k.tube('spinalNerve', [[s * 6, 0, -1.8], [s * 7.4, -0.3, -0.8], [s * 9.4, -1, 0]], 0.5, NERVE);
   }
-  k.blob('meninges', { add: [ell([0, 0, 0], [5.2, 9, 4.1])], shape: (d, _x, y) => Math.max(Math.abs(d) - 0.13, y + 0.6, -2 - y) }, 0xd9c3e8, { cell: 0.2, op: 0.6 });
-  const ax = k.swarm('tracts', 90, 0xf2d27a, { geo: rodGeometry(), exact: true, outline: false });
+  k.blob('meninges', { add: [ell([0, 0, 0], [5.2, 9, 4.1])], shape: (d, _x, y) => lip(0.13, Math.abs(d) - 0.13, y + 0.6, -2 - y) }, 0xd9c3e8, { cell: 0.2, op: 0.6 });
+  const ax = k.swarm('tracts', 90, 0xf2d27a, { geo: rodGeometry(), exact: true });
   for (let i = 0; i < 90; i++) { const a = i * 2.4; const r = 2.4 + ((i * 0.37) % 1) * 1.1; ax.set(i, Math.cos(a) * r * 1.2, 2.1, Math.sin(a) * r * 0.9, [0.09, 0.18, 0.09]); }
   k.part('tracts').hit.push(ell([3.3, 2.1, 0], 0.4), ell([-3.3, 2.1, 0], 0.4));
   return () => {};

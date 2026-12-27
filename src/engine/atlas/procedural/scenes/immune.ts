@@ -28,7 +28,7 @@ const lymphCapillary: SceneBuilder = (k) => {
   k.part('lymphCapillaryP').hit.push(cap(lp[0], lp[1], 1.4), cap(lp[1], lp[2], 1.4), cap(lp[2], lp[3], 1.5), cap(lp[3], lp[4], 1.6));
   k.blob('lymphCapillaryP', { add: [ell([-10.7, -3.4, 0], [1.3, 1.42, 1.42])], shape: (d, x, _y, z) => Math.max(d, -(d + 0.24), x + 10.4, z - 0.75) }, LYM, { cell: 0.13 });
   const doors = [-8.8, -6.6, -4.4, -2.2].map((x) => { const g = new THREE.Group(); g.position.set(x, -2.05, 0.2); k.part('endothelialFlaps').group.add(g); k.mesh('endothelialFlaps', tileGeometry(k.q), 0x6cc48a, { into: g, at: [0.75, 0, 0], scale: [0.8, 0.1, 0.9] }); k.part('endothelialFlaps').hit.push(ell([x + 0.7, -2, 0.3], [0.8, 0.3, 0.8])); return g; });
-  const anch = k.swarm('anchoringFilaments', 12, 0xf6ead6, { geo: rodGeometry(), exact: true, outline: false });
+  const anch = k.swarm('anchoringFilaments', 12, 0xf6ead6, { geo: rodGeometry(), exact: true });
   for (let i = 0; i < 12; i++) rodBetween(anch, i, new THREE.Vector3(-8.6 + i * 0.75, -1.9, 0.6), new THREE.Vector3(-9 + i * 0.85, 0.2, 0.7), 0.035);
   k.part('anchoringFilaments').hit.push(ell([-5, -0.8, 0.7], [1.4, 0.5, 0.2]));
   const vx = [2.6, 8];
@@ -36,8 +36,8 @@ const lymphCapillary: SceneBuilder = (k) => {
   k.part('lymphValve').hit.push(...vx.map((x) => ell([x + 0.7, -3.45, 0.2], [0.8, 1.1, 0.7])));
   k.part('interstitium', { fixed: true, hit: [ell([5.6, 0.8, 0.4], [1.6, 0.8, 0.6])], anchor: [5.6, 0.8, 0.6] });
   for (const [x, y, i] of [[-10.6, 0.9, 0], [0.6, 0.4, 1], [9.6, 0.6, 2]]) cell(k, 'tissueCellsL', [x, y, -0.8], [1.8, 1.1, 1], [0xf0b7a0, 0xf2c8a0, 0xf0b7a0][i], { nr: 0.5, seed: i + 1, ghost: false, op: 0.95 });
-  const W = k.swarm('plasmaFluid', 130, 0xbfe6ff, { r: 0.12, outline: false });
-  const P = mol(k, 'plasmaProtein', 34, 'dimer', COL.plasma, { outline: false });
+  const W = k.swarm('plasmaFluid', 130, 0xbfe6ff, { r: 0.12 });
+  const P = mol(k, 'plasmaProtein', 34, 'dimer', COL.plasma);
   k.part('plasmaFluid').hit.push(ell([3.4, 1.6, 0.8], 0.5));
   const LY = [0, 1, 2].map((i) => { const g = new THREE.Group(); k.part('lymphocytesL').group.add(g); leukocyte(k, 'lymphocytesL', 'lymphocyte', 0.55, g); g.userData.i = i; return g; });
   k.part('lymphocytesL').hit.push(ell([5, -3.4, 0.6], 0.6));
@@ -86,7 +86,7 @@ const lymphNode: SceneBuilder = (k) => {
   k.tube('efferentVessel', eff, 0.72, LYM);
   k.tubes('nodeVessels', [{ pts: [[13, 1.8, 0.4], [8, 1.2, 0.5], [4, 0.8, 0.4], [1.4, 1.8, 0.2], [-1.4, 2.6, 0.2]], r: 0.3 }], COL.artery);
   k.tubes('nodeVessels', [{ pts: [[13, 0.8, 0.4], [8, 0.2, 0.5], [4, -0.1, 0.4], [1, -1.4, 0.2], [-1.6, -2.4, 0.2]], r: 0.34 }], COL.vein);
-  const L = k.swarm('lymphocytesN', 150, 0x6a5ac8, { r: 0.2, outline: false });
+  const L = k.swarm('lymphocytesN', 150, 0x6a5ac8, { r: 0.2 });
   k.part('lymphocytesN').hit.push(ell([-2.6, 0.8, 0.4], [0.5, 1.4, 0.3]));
   const D = [0, 1, 2, 3].map((i) => { const g = new THREE.Group(); k.part('dendriticN').group.add(g); k.blob('dendriticN', { add: [ell([0, 0, 0], 0.42), ...[0, 1, 2, 3, 4, 5].map((j) => cap([0, 0, 0], [Math.cos(j * 1.05) * 1, Math.sin(j * 1.05) * 1, 0.1 * (j % 2)], 0.15, 0.05))], blend: 0.2 }, 0xf0a04a, { cell: 0.09, name: 'd', into: g }); g.userData.i = i; return g; });
   k.part('dendriticN').hit.push(ell([-2.6, -2.2, 0.5], 0.6));
@@ -122,15 +122,15 @@ const inflammation: SceneBuilder = (k) => {
   mast.position.set(-5.6, 3.4, 0.4);
   k.mesh('mastCell', sphere(k.q), 0xd8a0e0, { into: mast, scale: [1.5, 1.3, 1], op: 0.6, ghost: true });
   k.mesh('mastCell', sphere(k.q), COL.nucleus, { into: mast, scale: 0.5 });
-  const gr = k.swarm('mastCell', 26, 0x8a3aa0, { r: 0.15, exact: true, outline: false, into: mast });
-  const med = k.swarm('mediators', 80, 0xc05ad8, { r: 0.11, outline: false });
+  const gr = k.swarm('mastCell', 26, 0x8a3aa0, { r: 0.15, exact: true, into: mast });
+  const med = k.swarm('mediators', 80, 0xc05ad8, { r: 0.11 });
   k.part('mediators').hit.push(ell([-3, 1.4, 0.9], [0.8, 0.8, 0.3]));
   const wbc = (id: string, kind: 'neutrophil' | 'monocyte', n: number, r: number) => { const p = k.part(id); return Array.from({ length: n }, () => { const g = new THREE.Group(); p.group.add(g); leukocyte(k, id, kind, r, g); return g; }); };
   const neu = wbc('neutrophilP', 'neutrophil', 8, 0.78);
   const mac = wbc('macrophageP', 'monocyte', 4, 1.1);
   k.part('neutrophilP').hit.push(ell([2, 0.8, 0.8], 0.8));
   k.part('macrophageP').hit.push(ell([4.4, 3.6, 0.8], 1.1));
-  const plasma = k.swarm('exudate', 60, 0xf7e2a0, { r: 0.12, outline: false });
+  const plasma = k.swarm('exudate', 60, 0xf7e2a0, { r: 0.12 });
   k.part('exudate').hit.push(ell([6, 0.6, 0.8], [0.8, 0.8, 0.3]));
   const rc = redCells(k, 'redCellsI', 26, path(bp), 0.72, 0.8);
   const rnd = decor(8);
@@ -181,13 +181,13 @@ const phagocyte: SceneBuilder = (k) => {
   const C: V3 = [2.2, 0, 0];
   const mem = k.swarm('macrophageP', N * 2, 0xf2c27a, { geo: dot(k.q), exact: true });
   k.part('macrophageP').hit.push(ell([2.6, 0, -0.6], [6.4, 6.4, 0.4]));
-  const body = k.mesh('cytoplasm', k.own(new THREE.CircleGeometry(1, N)), 0x6f8fc4, { op: 0.5, outline: false });
+  const body = k.mesh('cytoplasm', k.own(new THREE.CircleGeometry(1, N)), 0x6f8fc4, { op: 0.5 });
   k.part('cytoplasm').hit.push(ell([4.6, -3.4, -0.2], [1.6, 0.8, 0.2]));
   k.part('cytoplasm');
   k.blob('macNucleus', { add: [ell([6.2, 1.2, 0], [1.6, 2, 1.1]), ell([7.2, -0.4, 0], [1.2, 1.2, 1])], blend: 0.5, cut: [ell([4.6, 0.2, 0.4], 0.8)] }, COL.nucleus, { cell: 0.16 });
   for (const [x, y, r] of [[3.6, -4.6, 0.5], [7.2, -3.6, 1.2], [2.8, 4.6, 0.2]]) k.ball('mitoP', [x, y, 0.1], [0.75, 0.36, 0.34], COL.mito, { rot: [0, 0, r] });
   const lys = k.swarm('lysosome', 6, 0x9ad06a, { geo: dot(k.q), exact: true });
-  const enz = k.swarm('lysosomalEnzymes', 60, 0x3f8f3a, { r: 0.12, exact: true, outline: false });
+  const enz = k.swarm('lysosomalEnzymes', 60, 0x3f8f3a, { r: 0.12, exact: true });
   k.part('lysosome').hit.push(ell([5, -1.6, 0.4], 0.62));
   k.part('lysosomalEnzymes').hit.push(ell([5, -1.6, 1], 0.2));
   const ph = k.swarm('phagosome', 40, 0xf2a35a, { geo: dot(k.q), exact: true });
@@ -195,7 +195,7 @@ const phagocyte: SceneBuilder = (k) => {
   const bac = new THREE.Group();
   k.part('bacterium', { hit: [ell([-7, 0.2, 0.3], [1.6, 0.8, 0.7])], anchor: [-7, 0.2, 0.6] }).group.add(bac);
   const bm = k.mesh('bacterium', k.own((() => { const g = new THREE.CapsuleGeometry(0.72, 1.7, 8, 20); g.rotateZ(Math.PI / 2); return g; })()), 0x7fbf4a, { into: bac });
-  const fl = k.swarm('bacterium', 16, 0x5f9a34, { geo: rodGeometry(), exact: true, outline: false, into: bac });
+  const fl = k.swarm('bacterium', 16, 0x5f9a34, { geo: rodGeometry(), exact: true, into: bac });
   for (let i = 0; i < 16; i++) { const x = -0.9 + (i % 8) * 0.26; const d = i < 8 ? 1 : -1; fl.set(i, x, d * 0.95, 0.1, [0.03, 0.5, 0.03], 0, 0, x * 0.4 * -d); }
   const ops = k.swarm('opsoninP', 12, 0x5aa9e6, { geo: antibody(), exact: true });
   k.part('opsoninP').hit.push(ell([-7, 1.6, 0.4], [1.2, 0.4, 0.3]));
@@ -250,22 +250,22 @@ const immuneResponse: SceneBuilder = (k) => {
   const G = (id: string, n: number, make: (g: THREE.Group, i: number) => void, hit: V3, r = 1) => { const p = k.part(id); p.hit.push(ell(hit, r)); return Array.from({ length: n }, (_, i) => { const g = new THREE.Group(); p.group.add(g); make(g, i); return g; }); };
   const round = (id: string, color: number, r: number, nr: number, rec: number | null) => (g: THREE.Group) => {
     k.mesh(id, sphere(k.q), color, { into: g, scale: r, op: 0.72 });
-    k.mesh(id, sphere(k.q), COL.nucleus, { into: g, scale: nr, at: [0.1 * r, 0, 0], outline: false });
-    if (rec !== null) { const s = k.swarm(id, 10, rec, { geo: cachedGeometry('recS', () => new THREE.CapsuleGeometry(0.09, 0.3, 3, 6)), exact: true, outline: false, into: g }); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; s.set(i, Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05, 0.1, 1, 0, 0, a - Math.PI / 2); } }
+    k.mesh(id, sphere(k.q), COL.nucleus, { into: g, scale: nr, at: [0.1 * r, 0, 0] });
+    if (rec !== null) { const s = k.swarm(id, 10, rec, { geo: cachedGeometry('recS', () => new THREE.CapsuleGeometry(0.09, 0.3, 3, 6)), exact: true, into: g }); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; s.set(i, Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05, 0.1, 1, 0, 0, a - Math.PI / 2); } }
   };
   const vir = k.swarm('antigenP', 44, 0xe0503a, { geo: cachedGeometry('virus', () => { const parts: THREE.BufferGeometry[] = [new THREE.SphereGeometry(0.3, 12, 9)]; for (let i = 0; i < 12; i++) { const a = i * 2.4; const b = Math.acos(1 - 2 * ((i + 0.5) / 12)); const d = new THREE.Vector3(Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)); const s = new THREE.SphereGeometry(0.08, 6, 5); s.translate(d.x * 0.4, d.y * 0.4, d.z * 0.4); parts.push(s); } return mergeGeometries(parts)!; }), exact: true });
   k.part('antigenP').hit.push(ell([-9.6, 4.4, 0.4], [1.8, 1.2, 0.5]));
   const mac = G('macrophageP', 3, (g) => leukocyte(k, 'macrophageP', 'monocyte', 1.35, g), [-9.6, -1.4, 0.4], 1.3);
-  const den = G('dendriticCell', 1, (g) => { k.blob('dendriticCell', { add: [ell([0, 0, 0], [1.1, 1, 0.9]), ...[0, 1, 2, 3, 4, 5, 6].map((j) => cap([0, 0, 0], [Math.cos(j * 0.9) * 2.3, Math.sin(j * 0.9) * 2.1, 0.2 * (j % 2)], 0.4, 0.1))], blend: 0.4 }, 0xf0a04a, { cell: 0.15, into: g }); k.mesh('dendriticCell', sphere(k.q), COL.nucleus, { into: g, at: [0, 0, 0.62], scale: 0.52, outline: false }); }, [-4.2, 4.6, 0.4], 1.5);
+  const den = G('dendriticCell', 1, (g) => { k.blob('dendriticCell', { add: [ell([0, 0, 0], [1.1, 1, 0.9]), ...[0, 1, 2, 3, 4, 5, 6].map((j) => cap([0, 0, 0], [Math.cos(j * 0.9) * 2.3, Math.sin(j * 0.9) * 2.1, 0.2 * (j % 2)], 0.4, 0.1))], blend: 0.4 }, 0xf0a04a, { cell: 0.15, into: g }); k.mesh('dendriticCell', sphere(k.q), COL.nucleus, { into: g, at: [0, 0, 0.62], scale: 0.52 }); }, [-4.2, 4.6, 0.4], 1.5);
   const th = G('tHelper', 5, round('tHelper', 0x5aa9e6, 0.95, 0.62, 0x2f6fb0), [0.2, 4.6, 0.4]);
   const tk = G('tKiller', 7, round('tKiller', 0xd85a6a, 0.95, 0.62, 0x9a2a3a), [5.4, 5.2, 0.4]);
   const bc = G('bCell', 5, round('bCell', 0x67c587, 0.95, 0.62, 0x2f8f5a), [0.4, -1.4, 0.4]);
-  const pc = G('plasmaCell', 7, (g) => { k.mesh('plasmaCell', sphere(k.q), 0x8fd6c0, { into: g, scale: [1.35, 1, 0.9], op: 0.75 }); k.mesh('plasmaCell', sphere(k.q), COL.nucleus, { into: g, at: [-0.55, 0, 0.1], scale: 0.5, outline: false }); for (let i = 0; i < 3; i++) k.tube('plasmaCell', [[0.1 + i * 0.25, -0.5, 0.55], [0.25 + i * 0.27, 0, 0.6], [0.1 + i * 0.25, 0.5, 0.55]], 0.06, COL.er, { into: g, outline: false }); }, [5.6, -1.6, 0.4], 1.2);
+  const pc = G('plasmaCell', 7, (g) => { k.mesh('plasmaCell', sphere(k.q), 0x8fd6c0, { into: g, scale: [1.35, 1, 0.9], op: 0.75 }); k.mesh('plasmaCell', sphere(k.q), COL.nucleus, { into: g, at: [-0.55, 0, 0.1], scale: 0.5 }); for (let i = 0; i < 3; i++) k.tube('plasmaCell', [[0.1 + i * 0.25, -0.5, 0.55], [0.25 + i * 0.27, 0, 0.6], [0.1 + i * 0.25, 0.5, 0.55]], 0.06, COL.er, { into: g }); }, [5.6, -1.6, 0.4], 1.2);
   const me = G('memoryCell', 6, round('memoryCell', 0xb48cf0, 0.8, 0.56, 0xf2dc55), [3, -6.6, 0.4]);
   const ab = k.swarm('antibodyP', 64, 0x4fd0c0, { geo: antibody(), exact: true });
   k.part('antibodyP').hit.push(ell([10.4, -1.4, 0.4], [1.2, 1.4, 0.4]));
-  const inf = G('infectedCell', 3, (g, i) => { k.mesh('infectedCell', sphere(k.q), 0xe8b48a, { into: g, scale: [1.5, 1.3, 1], op: 0.8 }); k.mesh('infectedCell', sphere(k.q), COL.nucleus, { into: g, scale: 0.5, outline: false }); const s = k.swarm('infectedCell', 6, 0xe0503a, { r: 0.16, exact: true, outline: false, into: g }); for (let j = 0; j < 6; j++) s.set(j, Math.cos(j + i) * 0.95, Math.sin(j + i) * 0.75, 0.75, 1); }, [10.6, 5.2, 0.4], 1.4);
-  const sig = k.swarm('cytokinesP', 40, 0xf5d04c, { r: 0.12, exact: true, outline: false });
+  const inf = G('infectedCell', 3, (g, i) => { k.mesh('infectedCell', sphere(k.q), 0xe8b48a, { into: g, scale: [1.5, 1.3, 1], op: 0.8 }); k.mesh('infectedCell', sphere(k.q), COL.nucleus, { into: g, scale: 0.5 }); const s = k.swarm('infectedCell', 6, 0xe0503a, { r: 0.16, exact: true, into: g }); for (let j = 0; j < 6; j++) s.set(j, Math.cos(j + i) * 0.95, Math.sin(j + i) * 0.75, 0.75, 1); }, [10.6, 5.2, 0.4], 1.4);
+  const sig = k.swarm('cytokinesP', 40, 0xf5d04c, { r: 0.12, exact: true });
   k.part('cytokinesP').hit.push(ell([-1.6, 4.4, 1], [0.6, 0.6, 0.3]));
   const V0 = Array.from({ length: 44 }, (_, i): V3 => [-12.4 + 5.6 * ((i * 0.618) % 1), 2.2 + 5 * ((i * 0.7549) % 1), 0.4 + 0.5 * Math.sin(i)]);
   const set = (list: THREE.Group[], amt: number, home: (i: number) => V3, a = 0.18) => list.forEach((g, i) => { const on = clamp01(amt * list.length - i + (i === 0 ? 0.001 : 0)); g.visible = on > 0.03; g.scale.setScalar(ease(on)); const w = wander(i + list.length, f0 * 0.5, a); const p = home(i); g.position.set(p[0] + w[0], p[1] + w[1], p[2]); });

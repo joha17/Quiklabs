@@ -159,7 +159,6 @@ export class Atlas3D {
         m.userData.u.uGlow.value = glow;
         m.userData.u.uGlowC.value = sel || v.hovered === p.id ? SELECT : FOCUS;
       }
-      for (const o2 of p.outlines) o2.visible = !ghost;
     }
   }
 
@@ -268,7 +267,7 @@ export class Atlas3D {
       let kept = Infinity;
       p.group.traverseVisible((o) => {
         const mesh = o as THREE.InstancedMesh;
-        if (!mesh.isMesh || mesh.userData.outline || best <= near || Math.abs(mesh.matrixWorld.determinant()) < 1e-12) return;
+        if (!mesh.isMesh || best <= near || Math.abs(mesh.matrixWorld.determinant()) < 1e-12) return;
         const g = mesh.geometry;
         if (!g.boundingBox) g.computeBoundingBox();
         if (!g.boundingSphere) g.computeBoundingSphere();
@@ -321,7 +320,24 @@ export class Atlas3D {
     return { pos: target.clone().addScaledVector(dir, d), target };
   }
 
-  /** Coste de la vista: mallas y triángulos con contornos y partículas. */
+  /** La sombra dibuja cada pieza otra vez: se reparte entre las piezas más ligeras hasta donde alcance el presupuesto. */
+  limitShadows(max = { calls: 195, triangles: 490_000 }): void {
+    const c = this.budget();
+    const cast: Array<{ m: THREE.Mesh; n: number }> = [];
+    this.root.traverse((o) => {
+      const m = o as THREE.InstancedMesh;
+      if (!m.isMesh || !m.castShadow) return;
+      const g = m.geometry;
+      cast.push({ m, n: ((g.index ? g.index.count : g.getAttribute('position').count) / 3) * (m.isInstancedMesh ? m.count : 1) });
+    });
+    cast.sort((a, b) => a.n - b.n);
+    for (const { m, n } of cast) {
+      m.castShadow = c.calls + 1 <= max.calls && c.triangles + n <= max.triangles;
+      if (m.castShadow) { c.calls++; c.triangles += n; }
+    }
+  }
+
+  /** Coste de la vista: mallas y triángulos, partículas incluidas. */
   budget(): { calls: number; triangles: number } {
     let calls = 0;
     let triangles = 0;

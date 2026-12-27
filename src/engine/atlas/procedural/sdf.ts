@@ -42,6 +42,63 @@ const volumeDistance = (v: Volume): Field => {
   };
 };
 
+/** Intersección con canto redondeado para paredes finas de semigrosor `w`: evita filos más delgados que la malla. */
+export const lip = (w: number, a: number, ...rest: number[]): number => {
+  const k = w * 1.4;
+  for (const b of rest) {
+    const h = Math.max(k - Math.abs(a - b), 0) / k;
+    a = Math.max(a, b) + h * h * k * 0.25;
+  }
+  return a;
+};
+
+/**
+ * Miembro continuo: cápsulas encadenadas punta con punta, con el radio interpolado por una curva. Fusionarlas de dos en
+ * dos sumaría volumen en cada unión y el brazo saldría con bultos.
+ */
+const chainDistance = (caps: Cap[]): Field => {
+  const n = caps.length;
+  const r = [caps[0].ra, ...caps.slice(1).map((c, i) => (c.ra + caps[i].rb) / 2), caps[n - 1].rb];
+  const len = caps.map((c) => Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1], c.b[2] - c.a[2]) || 1e-6);
+  // Pendientes monótonas: el radio nunca pasa de los valores dados.
+  const m = r.map((_, i) => {
+    if (i === 0 || i === n) return 0;
+    const a = (r[i] - r[i - 1]) / len[i - 1], b = (r[i + 1] - r[i]) / len[i];
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  });
+  m[0] = (r[1] - r[0]) / len[0];
+  m[n] = (r[n] - r[n - 1]) / len[n - 1];
+  return (x, y, z) => {
+    let best = Infinity;
+    for (let i = 0; i < n; i++) {
+      const { a, b } = caps[i];
+      const L = len[i];
+      const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2];
+      const px = x - a[0], py = y - a[1], pz = z - a[2];
+      let t = (px * bx + py * by + pz * bz) / (L * L);
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const dx = px - bx * t, dy = py - by * t, dz = pz - bz * t;
+      const t2 = t * t, t3 = t2 * t;
+      const rad = (2 * t3 - 3 * t2 + 1) * r[i] + (t3 - 2 * t2 + t) * L * m[i] + (3 * t2 - 2 * t3) * r[i + 1] + (t3 - t2) * L * m[i + 1];
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) - rad;
+      if (d < best) best = d;
+    }
+    return best;
+  };
+};
+
+type Cap = Extract<Volume, { k: 'cap' }>;
+/** Reúne las cápsulas que empiezan donde termina otra. */
+function parts(vols: Volume[]): Field[] {
+  const out: Array<Cap[] | Volume> = [];
+  for (const v of vols) {
+    const c = v.k === 'cap' ? out.find((o): o is Cap[] => Array.isArray(o) && Math.hypot(...o[o.length - 1].b.map((q, i) => q - v.a[i])) < 0.01) : undefined;
+    if (c) c.push(v as Cap);
+    else out.push(v.k === 'cap' ? [v] : v);
+  }
+  return out.map((o) => (!Array.isArray(o) ? volumeDistance(o) : o.length === 1 ? volumeDistance(o[0]) : chainDistance(o)));
+}
+
 export interface BlobSpec {
   add: Volume[];
   cut?: Volume[];
@@ -55,7 +112,7 @@ export interface BlobSpec {
 }
 
 export function fieldOf(s: BlobSpec): Field {
-  const add = s.add.map(volumeDistance);
+  const add = parts(s.add);
   const cut = (s.cut ?? []).map(volumeDistance);
   const k = s.blend ?? 0;
   const kc = s.cutBlend ?? k * 0.5;
@@ -120,6 +177,7 @@ export function meshField(f: Field, box: THREE.Box3, cell: number, color?: (x: n
   }
   const pos: number[] = [];
   const idx: number[] = [];
+  const cells: number[] = [];
   const cellV = new Int32Array(nx * ny * nz).fill(-1);
   const corner = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]];
   const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
@@ -142,12 +200,14 @@ export function meshField(f: Field, box: THREE.Box3, cell: number, color?: (x: n
       n++;
     }
     cellV[at(i, j, k)] = pos.length / 3;
+    cells.push(i, j, k);
     pos.push(ox + (i + sx / n) * cell, oy + (j + sy / n) * cell, oz + (k + sz / n) * cell);
   }
+  const quads: number[] = [];
   const quad = (a: number, b: number, c: number, d: number, flip: boolean) => {
     if (a < 0 || b < 0 || c < 0 || d < 0) return;
-    if (flip) idx.push(a, c, b, a, d, c);
-    else idx.push(a, b, c, a, c, d);
+    if (flip) quads.push(a, d, c, b);
+    else quads.push(a, b, c, d);
   };
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
     const a = v[at(i, j, k)] < 0;
@@ -156,10 +216,42 @@ export function meshField(f: Field, box: THREE.Box3, cell: number, color?: (x: n
     if (a !== v[at(i, j, k + 1)] < 0) quad(cellV[at(i - 1, j - 1, k)], cellV[at(i, j - 1, k)], cellV[at(i, j, k)], cellV[at(i - 1, j, k)], !a);
   }
   const N = pos.length / 3;
+  /** Arista viva dentro de una celda: punto que mejor cumple los planos de todas las caras que la cruzan. */
+  const crease = (q: number): void => {
+    const [i, j, k] = [cells[q * 3], cells[q * 3 + 1], cells[q * 3 + 2]];
+    const pl: number[] = [];
+    const h = cell * 0.04;
+    for (const [a, b] of edges) {
+      const va = v[at(i + corner[a][0], j + corner[a][1], k + corner[a][2])], vb = v[at(i + corner[b][0], j + corner[b][1], k + corner[b][2])];
+      if (va < 0 === vb < 0) continue;
+      const t = va / (va - vb);
+      const x = ox + (i + corner[a][0] + (corner[b][0] - corner[a][0]) * t) * cell;
+      const y = oy + (j + corner[a][1] + (corner[b][1] - corner[a][1]) * t) * cell;
+      const z = oz + (k + corner[a][2] + (corner[b][2] - corner[a][2]) * t) * cell;
+      const d = f(x, y, z);
+      const gx = f(x + h, y, z) - d, gy = f(x, y + h, z) - d, gz = f(x, y, z + h) - d;
+      const L = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
+      pl.push(gx / L, gy / L, gz / L, (gx * x + gy * y + gz * z) / L - d);
+    }
+    const p = [pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2]];
+    const m = pl.length / 4;
+    for (let it = 0; it < 24; it++) {
+      let fx = 0, fy = 0, fz = 0;
+      for (let e2 = 0; e2 < pl.length; e2 += 4) {
+        const r = pl[e2 + 3] - pl[e2] * p[0] - pl[e2 + 1] * p[1] - pl[e2 + 2] * p[2];
+        fx += pl[e2] * r; fy += pl[e2 + 1] * r; fz += pl[e2 + 2] * r;
+      }
+      p[0] += fx / m; p[1] += fy / m; p[2] += fz / m;
+    }
+    pos[q * 3] = Math.max(ox + i * cell, Math.min(ox + (i + 1) * cell, p[0]));
+    pos[q * 3 + 1] = Math.max(oy + j * cell, Math.min(oy + (j + 1) * cell, p[1]));
+    pos[q * 3 + 2] = Math.max(oz + k * cell, Math.min(oz + (k + 1) * cell, p[2]));
+  };
   const nor = new Float32Array(N * 3);
-  const col = color ? new Float32Array(N * 3) : null;
+  const col = new Float32Array(N * 3);
   const tint = new THREE.Color();
   const e = cell * 0.35;
+  const sharp = new Uint8Array(N);
   for (let q = 0; q < N; q++) {
     let x = pos[q * 3], y = pos[q * 3 + 1], z = pos[q * 3 + 2];
     let gx = 0, gy = 0, gz = 0;
@@ -169,7 +261,12 @@ export function meshField(f: Field, box: THREE.Box3, cell: number, color?: (x: n
       gz = f(x, y, z + e) - f(x, y, z - e);
       const L = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
       gx /= L; gy /= L; gz /= L;
-      if (pass === 0) {
+      if (pass === 0 && (L < e * 1.84 || Math.abs(f(x, y, z)) > cell * 0.05)) {
+        // El punto medio de la celda no cae en la superficie: aquí hay una arista (corte, borde de un orificio).
+        crease(q);
+        sharp[q] = 1;
+        x = pos[q * 3]; y = pos[q * 3 + 1]; z = pos[q * 3 + 2];
+      } else if (pass === 0) {
         // Un paso hacia la superficie exacta: silueta más lisa que la rejilla.
         const d = Math.max(-cell * 0.5, Math.min(cell * 0.5, f(x, y, z)));
         x -= gx * d; y -= gy * d; z -= gz * d;
@@ -177,15 +274,25 @@ export function meshField(f: Field, box: THREE.Box3, cell: number, color?: (x: n
     }
     pos[q * 3] = x; pos[q * 3 + 1] = y; pos[q * 3 + 2] = z;
     nor[q * 3] = gx; nor[q * 3 + 1] = gy; nor[q * 3 + 2] = gz;
-    if (col) {
-      tint.setHex(color!(x, y, z, gx, gy, gz));
-      col[q * 3] = tint.r; col[q * 3 + 1] = tint.g; col[q * 3 + 2] = tint.b;
-    }
+    // Oclusión: si al alejarse de la superficie el campo crece menos de lo debido, hay otra pared cerca (surco, pliegue).
+    let ao = 1;
+    for (const h of [cell * 1.6, cell * 4.5]) ao -= 0.42 * (1 - Math.max(0, Math.min(1, f(x + gx * h, y + gy * h, z + gz * h) / h)));
+    if (color) tint.setHex(color(x, y, z, gx, gy, gz)); else tint.setRGB(1, 1, 1);
+    // En sombra la carne se ve más roja, no gris.
+    col[q * 3] = tint.r * Math.pow(ao, 0.8); col[q * 3 + 1] = tint.g * ao; col[q * 3 + 2] = tint.b * ao;
+  }
+  // Cada cuadrilátero se parte a lo largo de la arista si la hay; si no, por la diagonal corta.
+  const d2 = (a: number, b: number) => (pos[a * 3] - pos[b * 3]) ** 2 + (pos[a * 3 + 1] - pos[b * 3 + 1]) ** 2 + (pos[a * 3 + 2] - pos[b * 3 + 2]) ** 2;
+  for (let q = 0; q < quads.length; q += 4) {
+    const [a, b, c, d] = [quads[q], quads[q + 1], quads[q + 2], quads[q + 3]];
+    const ac = sharp[a] + sharp[c], bd = sharp[b] + sharp[d];
+    if (ac === bd ? d2(a, c) <= d2(b, d) : ac > bd) idx.push(a, b, c, a, c, d);
+    else idx.push(a, b, d, b, c, d);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(idx);
   return g;
 }
