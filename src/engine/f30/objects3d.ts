@@ -16,6 +16,7 @@ import { centerMmF30, featuresF30, lineIrradianceF30, meterDisplayF30, pairUnder
 import { detX, headY } from '../../simulation/f30-world/geometry';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { bevelCylinder, capScrew, knurledKnob, realMaterials, roundedBox, ventSlots } from '../renderers/realism';
 import type { FrameCtxF } from './F30Lab3D';
 import { homeOf, objRoom } from './layout';
 
@@ -69,6 +70,32 @@ function fitCylY(m: THREE.Object3D, b: Box) {
 }
 
 type Shape = 'box' | 'cyl' | 'cylX' | 'cylY';
+
+/** Decoración de una pieza redondeada: recibe la malla (escala 1, centro en el de la caja) y su tamaño real en cm. */
+type Decor = (m: THREE.Mesh, w: number, h: number, d: number) => void;
+
+/**
+ * Caja del dominio dibujada con bordes redondeados: la geometría se hace a medida (cacheada por tamaño) en lugar de
+ * estirar un cubo unidad, así el radio del borde no se deforma. Si cambia el tamaño, se rehacen sus detalles.
+ */
+function fitRound(f: { mesh: THREE.Object3D; round?: number; decor?: Decor; dims?: string }, b: Box) {
+  const m = f.mesh as THREE.Mesh;
+  const w = Math.max(1e-3, b[1] - b[0]);
+  const h = Math.max(1e-3, b[5] - b[4]);
+  const d = Math.max(1e-3, b[3] - b[2]);
+  m.position.set((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, -(b[2] + b[3]) / 2);
+  m.scale.set(1, 1, 1);
+  const key = `${w.toFixed(2)}|${h.toFixed(2)}|${d.toFixed(2)}`;
+  if (f.dims === key) return;
+  f.dims = key;
+  m.geometry = roundedBox(w, h, d, f.round ?? 0.5);
+  for (const c of [...m.children]) m.remove(c);
+  f.decor?.(m, w, h, d);
+  m.traverse((c) => {
+    (c as THREE.Mesh).castShadow = true;
+    (c as THREE.Mesh).receiveShadow = true;
+  });
+}
 const FIT: Record<Shape, (m: THREE.Object3D, b: Box) => void> = { box: fitBox, cyl: fitCyl, cylX: fitCylX, cylY: fitCylY };
 
 function shadowed<O extends THREE.Object3D>(o: O): O {
@@ -118,26 +145,66 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
     disposables.push(m);
     return m;
   };
-  const cylGeo = own(new THREE.CylinderGeometry(1, 1, 1, seg));
-  const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
-  const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45 }));
-  const brass = own(new THREE.MeshStandardMaterial({ color: 0xb8913a, metalness: 0.8, roughness: 0.3 }));
-  const alu = own(new THREE.MeshStandardMaterial({ color: 0xb9c2ca, metalness: 0.75, roughness: 0.35 }));
-  const anod = own(new THREE.MeshStandardMaterial({ color: 0x2b3440, metalness: 0.5, roughness: 0.45 }));
-  const greyCase = own(new THREE.MeshStandardMaterial({ color: 0x5b6670, roughness: 0.55 }));
-  const caseMat = own(new THREE.MeshStandardMaterial({ color: 0x1f2a36, roughness: 0.7 }));
+  // Piloto de realismo: cilindros con canto biselado y materiales con textura (metal cepillado, anodizado, pintura).
+  const R3 = realMaterials(q);
+  const cylGeo = own(bevelCylinder(seg, 0.06));
+  const knurl = own(knurledKnob(q === 'LOW' ? 18 : 40));
+  const red = own(new THREE.MeshPhysicalMaterial({ color: 0xc62a1f, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.2 }));
+  const green = own(new THREE.MeshPhysicalMaterial({ color: 0x1f9a4e, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.2, emissive: 0x0a3a1c, emissiveIntensity: 0.6 }));
+  const brass = R3.brass;
+  const alu = R3.brushedAlu;
+  const anod = R3.anodBlack;
+  const greyCase = R3.paintDark;
+  const caseMat = R3.caseShell;
+  const steel = R3.brushedSteel;
+  const blackP = R3.plasticBlack;
+  const paint = R3.paintLight;
+  const holeMat = own(new THREE.MeshBasicMaterial({ color: 0x07090b }));
   const body = new THREE.Group();
   group.add(body);
 
   // Piezas que siguen una caja del dominio: [malla, objeto, parte, forma].
-  const fitted: Array<{ mesh: THREE.Object3D; obj: string; part: string; shape: Shape }> = [];
+  const fitted: Array<{ mesh: THREE.Object3D; obj: string; part: string; shape: Shape; round?: number; decor?: Decor; dims?: string }> = [];
   const fit = (mesh: THREE.Object3D, part: string, shape: Shape = 'box', obj = id) => {
     fitted.push({ mesh, obj, part, shape });
     body.add(shadowed(mesh));
     return mesh;
   };
   const fitB = (part: string, mat: THREE.Material, obj = id) => fit(new THREE.Mesh(unitBox, mat), part, 'box', obj) as THREE.Mesh;
-  const fitC = (part: string, mat: THREE.Material, shape: Shape = 'cyl', obj = id) => fit(new THREE.Mesh(cylGeo, mat), part, shape, obj) as THREE.Mesh;
+  /** Caja redondeada (radio máx. `r` cm) con detalles opcionales. */
+  const fitR = (part: string, mat: THREE.Material, r = 0.5, decor?: Decor, obj = id) => {
+    const m = fitB(part, mat, obj);
+    const f = fitted[fitted.length - 1];
+    f.round = r;
+    f.decor = decor;
+    return m;
+  };
+  const fitC = (part: string, mat: THREE.Material, shape: Shape = 'cyl', obj = id, geo: THREE.BufferGeometry = cylGeo) => fit(new THREE.Mesh(geo, mat), part, shape, obj) as THREE.Mesh;
+
+  // ── Detalles reutilizables (coordenadas locales en cm, escena: x, y arriba, z hacia la cámara) ──
+  /** Cuatro tornillos Allen sobre la cara superior, cerca de las esquinas. */
+  const topScrews: Decor = (m, w, h, d) => {
+    const ix = Math.min(1.6, w * 0.18);
+    const iz = Math.min(1.6, d * 0.18);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const sc = capScrew(0.38, R3.screw, holeMat);
+      sc.position.set(sx * (w / 2 - ix), h / 2, sz * (d / 2 - iz));
+      m.add(sc);
+    }
+  };
+  /** Perilla de traba moleteada en la cara frontal (hacia la cámara). */
+  const frontKnob = (dx: number, r = 0.9, len = 1.2, mat: THREE.Material = blackP): Decor => (m, _w, _h, d) => {
+    const k = new THREE.Mesh(knurl, mat);
+    k.rotation.x = Math.PI / 2;
+    k.scale.set(r, len, r);
+    k.position.set(dx, 0, d / 2 + len / 2);
+    const stem = new THREE.Mesh(cylGeo, steel);
+    stem.rotation.x = Math.PI / 2;
+    stem.scale.set(r * 0.35, 0.5, r * 0.35);
+    stem.position.set(dx, 0, d / 2 + 0.1);
+    m.add(k, stem);
+  };
+  const both = (...ds: Decor[]): Decor => (m, w, h, d) => ds.forEach((f) => f(m, w, h, d));
 
   // Colisionadores: uno por caja del dominio de este objeto (más los botones propios).
   const hitMat = mats.hit;
@@ -184,7 +251,19 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
 
   switch (o.kind) {
     case 'rail': {
-      fitB('beam', alu);
+      // Perfil de aluminio cepillado con dos ranuras en T arriba y tapas negras en los extremos.
+      fitR('beam', alu, 0.35, (m, w, h, d) => {
+        for (const z of [-d * 0.22, d * 0.22]) {
+          const slot = new THREE.Mesh(roundedBox(w - 1.2, 0.3, 0.7, 0.1, 1), holeMat);
+          slot.position.set(0, h / 2 - 0.12, z);
+          m.add(slot);
+        }
+        for (const sx of [-1, 1]) {
+          const cap = new THREE.Mesh(roundedBox(0.6, h + 0.1, d + 0.1, 0.25, 2), blackP);
+          cap.position.set(sx * (w / 2 + 0.25), 0, 0);
+          m.add(cap);
+        }
+      });
       // Escala del carril impresa en su cara frontal: cero en el plano de las rendijas, cm hasta 300.
       const R = G.rail;
       const s = canvasTex(4096, 96, (g) => drawScale(g, 4096, 96, R.x1 - R.x0, G.slitX - R.x0, 0, 310, 10));
@@ -196,14 +275,31 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'laser': {
-      fitB('carriage', anod);
-      fitB('post', mats.steel);
-      fitB('body', mats.plasticWhite);
-      const shutter = fitB('shutter', mats.blackPlastic);
-      const key = fitB('key', red);
-      const turret = fitC('turret', mats.darkMetal, 'cylY');
-      fitC('lateralScrew', brass, 'cylY');
-      fitC('tiltScrew', brass, 'cyl');
+      fitR('carriage', anod, 0.5, both(topScrews, frontKnob(0, 0.9, 1.3)));
+      fitR('post', steel, 0.6);
+      // Carcasa de chapa pintada (antes: plástico blanco translúcido), con rejilla de ventilación, placa de
+      // advertencia láser y pies del módulo.
+      fitR('body', paint, 0.9, (m, w, h, d) => {
+        const vents = ventSlots(w * 0.45, h * 0.45, 7, holeMat);
+        vents.rotation.y = Math.PI;
+        vents.position.set(-w * 0.12, h * 0.05, -d / 2 - 0.03);
+        m.add(vents);
+        const top = ventSlots(w * 0.3, d * 0.5, 5, holeMat);
+        top.rotation.x = -Math.PI / 2;
+        top.position.set(w * 0.28, h / 2 + 0.03, 0);
+        m.add(top);
+        const warn = new THREE.Mesh(own(new THREE.PlaneGeometry(3.4, 1.7)), own(new THREE.MeshStandardMaterial({ map: own(laserWarning()), roughness: 0.5 })));
+        warn.position.set(w / 2 - 2.6, h / 2 - 1.6, d / 2 + 0.02);
+        m.add(warn);
+        const seam = new THREE.Mesh(roundedBox(w + 0.04, 0.12, d + 0.04, 0.05, 1), R3.plasticCharcoal);
+        seam.position.y = -h / 2 + 1.2;
+        m.add(seam);
+      });
+      const shutter = fitR('shutter', blackP, 0.25);
+      const key = fitR('key', red, 0.5);
+      const turret = fitC('turret', anod, 'cylY');
+      fitC('lateralScrew', brass, 'cylY', id, knurl);
+      fitC('tiltScrew', brass, 'cyl', id, knurl);
       // Rótulo de la torreta (módulo elegido) en su cara frontal.
       const L = G.laser;
       const lab = screen(256, 96, L.turret.x0 + 1, L.turret.x1 - 1, L.turret.y0, L.turret.z0 + 1, L.turret.z1 - 1, () => undefined);
@@ -272,17 +368,17 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'holder': {
-      fitB('carriage', anod);
-      fitB('post', mats.steel);
-      fitB('frame', mats.darkMetal);
-      fitB('sideL', mats.darkMetal);
-      fitB('sideR', mats.darkMetal);
+      fitR('carriage', anod, 0.5, both(topScrews, frontKnob(0, 0.9, 1.3)));
+      fitR('post', steel, 0.6);
+      fitR('frame', anod, 0.3, topScrews);
+      fitR('sideL', anod, 0.3);
+      fitR('sideR', anod, 0.3);
       ringR = 10;
       break;
     }
     case 'single': {
-      const plate = fitB('plate', mats.blackPlastic);
-      const drum = fitC('drum', alu, 'cylY');
+      const plate = fitR('plate', blackP, 0.3);
+      const drum = fitC('drum', alu, 'cylY', id, knurl);
       // La rendija: una línea clara sobre la placa (ancho exagerado para verla).
       const slit = new THREE.Mesh(unitBox, own(new THREE.MeshBasicMaterial({ color: 0xdfe8f0 })));
       body.add(slit);
@@ -299,7 +395,7 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
           const half = Math.max(0.02, w.single.widthMm * 0.6);
           fitBox(slit, [b[0] - 0.02, b[1] + 0.02, G.axisY - half, G.axisY + half, b[4] + 1, b[5] - 1]);
         }
-        plate.material = w.single.chipped ? red : mats.blackPlastic;
+        plate.material = w.single.chipped ? red : blackP;
         drum.rotation.y = w.single.widthMm * 20 * Math.PI;
         acc += ctx.dt;
         if (acc < 0.2) return;
@@ -311,7 +407,7 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'double': {
-      const slide = fitB('slide', mats.blackPlastic);
+      const slide = fitR('slide', blackP, 0.3);
       // Tres pares (marcas claras) cada 10 mm a lo largo de la diapositiva.
       const marks: THREE.Mesh[] = [];
       const markMat = own(new THREE.MeshBasicMaterial({ color: 0xdfe8f0 }));
@@ -323,7 +419,7 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
       ringR = 6;
       update = (ctx, _ob, at) => {
         const w = ctx.world;
-        slide.material = w.double.chipped ? red : mats.blackPlastic;
+        slide.material = w.double.chipped ? red : blackP;
         const b = at('double01', 'slide');
         const inHolder = w.double.place === 'holder';
         marks.forEach((m, i) => {
@@ -339,11 +435,11 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'screen': {
-      fitB('carriage', anod);
-      const lock = fitB('lock', red);
-      fitB('stage', alu);
-      fitB('cardPost', mats.darkMetal);
-      const card = fitB('card', mats.paper);
+      fitR('carriage', anod, 0.5, topScrews);
+      const lock = fitR('lock', red, 0.4);
+      fitR('stage', alu, 0.4, topScrews);
+      fitR('cardPost', anod, 0.4);
+      const card = fitR('card', mats.paper, 0.08);
       // Cara de la tarjeta que mira al láser: escala en mm y el patrón calculado por el dominio.
       const tex = canvasTex(1024, 256, () => undefined);
       own(tex.tex);
@@ -369,8 +465,8 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'detector': {
-      const head = fitB('head', mats.blackPlastic);
-      fitB('mast', mats.steel);
+      const head = fitR('head', blackP, 0.3);
+      fitR('mast', steel, 0.4);
       // Cara del fotodiodo (ranura de 0,1 mm, exagerada) hacia el láser.
       const slot = new THREE.Mesh(unitBox, own(new THREE.MeshBasicMaterial({ color: 0x5ad1ff })));
       body.add(slot);
@@ -380,20 +476,32 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
         const x = detX(w);
         const y = headY(w);
         fitBox(slot, [x - 0.05, x, y - 0.08, y + 0.08, G.screen.headZ0 + 1, G.screen.headZ1 - 1]);
-        head.material = w.det.reversed ? red : w.det.connected ? mats.blackPlastic : greyCase;
+        head.material = w.det.reversed ? red : w.det.connected ? blackP : greyCase;
       };
       break;
     }
     case 'meter': {
       const M = G.meter;
-      fitB('body', greyCase);
+      // Carcasa pintada con bisel frontal oscuro alrededor de la pantalla y patas de goma.
+      fitR('body', greyCase, 1.1, (m, w, h, d) => {
+        // Bisel apenas detrás del plano de la pantalla (que está 0,05 cm por delante de la cara) y por encima de los rótulos.
+        const bezel = new THREE.Mesh(roundedBox(w - 3, 9.8, 0.3, 0.4, 2), R3.plasticCharcoal);
+        bezel.position.set(0, 10.7 - h / 2, d / 2 - 0.12);
+        m.add(bezel);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+          const foot = new THREE.Mesh(cylGeo, R3.rubber);
+          foot.scale.set(1.2, 0.5, 1.2);
+          foot.position.set(sx * (w / 2 - 2.5), -h / 2 + 0.2, sz * (d / 2 - 2.5));
+          m.add(foot);
+        }
+      });
       const scr = screen(512, 320, M.x0 + 2, M.x1 - 2, M.y0, 6, M.h - 1, () => undefined);
       const btn: Array<[string, number, number, string]> = [
         ['power', M.x0 + 3.5, 3, 'P'], ['gainDown', M.x0 + 9, 3, '−'], ['gainUp', M.x0 + 13.5, 3, '+'], ['zero', M.x0 + 18, 3, '0'],
         ['step', M.x0 + 22.5, 3, 'Δ'], ['range', M.x0 + 27, 3, '↔'], ['slow', M.x0 + 31.5, 3, 'L'], ['scan', M.x0 + 36.5, 3, '▶'],
       ];
       const pw = button(red, btn[0][1], M.y0, btn[0][2], 1.3);
-      for (const [part, x, z] of btn.slice(1)) button(part === 'scan' ? green : mats.blackPlastic, x, M.y0, z, 1.3);
+      for (const [part, x, z] of btn.slice(1)) button(part === 'scan' ? green : blackP, x, M.y0, z, 1.3);
       for (const [part, x, z] of btn) extraHit(part, () => [x - 2, x + 2, M.y0 - 1.2, M.y0, z - 2, z + 2]);
       extraHit('display', () => [M.x0 + 2, M.x1 - 2, M.y0 - 0.4, M.y0, 6, M.h - 1]);
       // Rótulos impresos sobre cada botón, en la franja entre los botones y la pantalla.
@@ -449,12 +557,27 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'case': {
-      fitB('box', caseMat);
+      // Maletín: tapa con junta, dos cierres metálicos y asa.
+      fitR('box', caseMat, 1.2, (m, w, h, d) => {
+        const seam = new THREE.Mesh(roundedBox(w + 0.06, 0.18, d + 0.06, 0.08, 1), blackP);
+        seam.position.y = h * 0.15;
+        m.add(seam);
+        for (const sx of [-1, 1]) {
+          const latch = new THREE.Mesh(roundedBox(2.2, 2.2, 0.5, 0.2, 2), steel);
+          latch.position.set(sx * w * 0.3, h * 0.15, d / 2 + 0.2);
+          m.add(latch);
+        }
+        const handle = new THREE.Mesh(own(new THREE.TorusGeometry(3, 0.45, 10, 24, Math.PI)), blackP);
+        handle.position.set(0, -h * 0.05, d / 2 + 0.5);
+        handle.rotation.x = Math.PI / 2;
+        handle.scale.set(1, 0.6, 1);
+        m.add(handle);
+      });
       ringR = 18;
       break;
     }
     case 'lights': {
-      fitB('switch', mats.plasticWhite);
+      fitR('switch', paint, 0.6);
       const rocker = new THREE.Mesh(unitBox, own(new THREE.MeshStandardMaterial({ color: 0xf0d36e, roughness: 0.4 })));
       body.add(rocker);
       ringR = 8;
@@ -466,7 +589,13 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'tape': {
-      fitB('case', mats.plasticYellow);
+      fitR('case', mats.plasticYellow, 1.2, (m, _w, _h, d) => {
+        const hub = new THREE.Mesh(cylGeo, blackP);
+        hub.rotation.x = Math.PI / 2;
+        hub.scale.set(1.6, 0.3, 1.6);
+        hub.position.set(0, 0, d / 2 + 0.1);
+        m.add(hub);
+      });
       // Cinta extendida sobre el carril, del plano de las rendijas al carro de la pantalla.
       const strip = new THREE.Mesh(unitBox, own(new THREE.MeshStandardMaterial({ color: 0xf2d33c, roughness: 0.6 })));
       group.add(strip);
@@ -504,7 +633,10 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
       for (const f of fitted) {
         const b = at(f.obj, f.part);
         f.mesh.visible = !!b;
-        if (b) FIT[f.shape](f.mesh, b);
+        if (b) {
+          if (f.round !== undefined) fitRound(f, b);
+          else FIT[f.shape](f.mesh, b);
+        }
       }
       let n = 0;
       for (const s of all) {
@@ -536,6 +668,38 @@ export function createObjVisualF(o: F30Object, _w0: FrameCtxF['world'], q: Quali
 }
 
 // ─────────────────────────── Pantallas y escalas impresas ───────────────────────────
+
+/** Placa amarilla de advertencia láser (triángulo y texto), pegada en la carcasa. */
+function laserWarning(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#f5c518';
+  g.fillRect(0, 0, 256, 128);
+  g.strokeStyle = '#111';
+  g.lineWidth = 6;
+  g.strokeRect(4, 4, 248, 120);
+  g.fillStyle = '#111';
+  g.beginPath();
+  g.moveTo(20, 104);
+  g.lineTo(64, 24);
+  g.lineTo(108, 104);
+  g.closePath();
+  g.fill();
+  g.fillStyle = '#f5c518';
+  g.beginPath();
+  g.arc(64, 78, 9, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#111';
+  g.font = 'bold 26px sans-serif';
+  g.fillText('LÁSER', 122, 56);
+  g.font = 'bold 22px sans-serif';
+  g.fillText('CLASE 2', 122, 92);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 /** Pantalla de siete segmentos simple: fondo y un valor centrado. */
 function lcd(g: CanvasRenderingContext2D, W: number, H: number, text: string, bg: string, fg: string) {

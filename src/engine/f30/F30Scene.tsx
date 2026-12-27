@@ -13,7 +13,8 @@ import { F30LabContext, useF30Lab } from './context';
 import type { EyeTargetF30, F30Lab3D } from './F30Lab3D';
 import { createObjVisualF } from './objects3d';
 import { CameraRigF30 } from './CameraRigF30';
-import { Environment, Lights, Room } from '../scene/LabScene';
+import { Environment, Room } from '../scene/LabScene';
+import { StudioComposer, StudioLights } from '../scene/StudioRender';
 import { GRAVITY, fromScene, toScene } from '../units';
 import { QUALITY, pickQuality, type QualityLevel, type QualitySetting } from '../quality';
 import { demoPointerTexture, nameTagTexture } from '../renderers/textures';
@@ -385,15 +386,17 @@ export function F30Scene({ lab, setting }: { lab: F30Lab3D; setting: QualitySett
       onCreated={({ gl, scene, camera }) => {
         lab.three = { gl, scene, camera };
         gl.localClippingEnabled = true;
-        gl.toneMapping = THREE.NeutralToneMapping;
-        gl.toneMappingExposure = 0.9;
+        // Piloto de realismo: tono fílmico (más contraste en luces y sombras que el neutro de los demás labs).
+        gl.toneMapping = THREE.ACESFilmicToneMapping;
+        gl.toneMappingExposure = 1.05;
       }}
       data-testid="lab-3d"
     >
       <F30LabContext.Provider value={lab}>
         <Driver />
-        <Environment />
-        <Lights q={q} />
+        <Environment intensity={0.4} />
+        <StudioLights q={q} />
+        <StudioComposer q={q} />
         <RoomLightsF30 />
         <Physics gravity={[0, GRAVITY, 0]} timeStep={1 / 60} colliders={false}>
           <Room q={q} variant="f30" />
