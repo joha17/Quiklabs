@@ -1,6 +1,6 @@
 # Atlas del cuerpo humano · AFH-01 a AFH-11
 
-Once sesiones de exploración libre, una por sistema, que van del cuerpo entero a la molécula. No tiene nota, libreta, etapas, EPP ni entrega. Son 107 vistas 3D procedurales, 91 procesos en marcha y 69 fichas de moléculas.
+Once sesiones de exploración libre, una por sistema, que van del cuerpo entero a la molécula. No tiene nota, libreta, etapas, EPP ni entrega. Son 107 vistas 3D (el cuerpo y los órganos con modelos anatómicos reales; las células y moléculas, generadas por código), 91 procesos en marcha y 69 fichas de moléculas.
 
 ## Cómo abrirlo
 
@@ -27,7 +27,7 @@ En Quiklabs hace falta haber iniciado sesión; no hace falta que el grupo tenga 
 |---|---|---|
 | Dominio | `src/simulation/atlas-world/`, `src/simulation/atlas-models/`, `src/simulation/core/units.ts` | Estado JSON puro. No importa React, DOM, three ni textos. `createWorld`, `dispatch`, `stepWorld`, `observe`, `validate` |
 | Catálogo | `src/atlas/` | Sesiones, procesos, parámetros con unidad e intervalo, vistas, moléculas y fuentes |
-| Motor 3D | `src/engine/atlas/` | `Stage` (cámara, etiquetas, corte), `Atlas3D` (piezas y selección), `procedural/` (geometría) |
+| Motor 3D | `src/engine/atlas/` | `Stage` (cámara, etiquetas, corte), `Atlas3D` (piezas y selección), `procedural/` (geometría y materiales), `models/` (modelos reales) |
 | Interfaz | `src/app/atlas/` | Tienda, máquina de estados XState, paneles, guardado |
 | Textos | `src/locales/es/atlas.json` | Todo lo visible |
 
@@ -36,6 +36,21 @@ El recorrido de una acción es gesto → tienda → comando → dominio → esta
 **Registro.** `ATLAS` en `src/labs/registry.ts` está separado de `LABS`. Así los libros de notas, las asignaciones y la repetición en el servidor no lo ven, y no hizo falta simular una entrega.
 
 **Agregar un proceso.** 1) modelo en `atlas-models/` con `define`; 2) vista en `procedural/scenes/` y su ficha en `structures.ts`; 3) entrada en `PROCESSES` y `MENU`; 4) textos. `atlas-registry.test.ts` falla si falta algo.
+
+## Modelos anatómicos
+
+| Colección | Qué aporta | Licencia |
+|---|---|---|
+| [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html), © The Database Center for Life Science | Piel, huesos, músculos, vasos, encéfalo y vísceras (`isa_BP3D_4.0_obj_99.zip`) | CC BY 4.0 |
+| [Human Reference Atlas](https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html), HuBMAP | Corazón y riñón en corte, órganos femeninos (`VH_F_United.glb`) | CC BY 4.0 |
+
+Los originales no están en el repositorio. Para volver a generar los paquetes `src/engine/atlas/models/*.bin` hacen falta los dos archivos, ya descomprimidos:
+
+```bash
+node --max-old-space-size=8000 scripts/atlas-models/build.mjs <carpeta de los .obj> <VH_F_United.glb> [paquete…]
+```
+
+Quien reutilice estos modelos debe conservar la cita, que aparece en la ayuda del atlas. Los cambios hechos están en DECISIONES, AFH-20 y AFH-21.
 
 ## Tipos de representación
 
@@ -241,6 +256,7 @@ Están en [docs/atlas/](atlas/), a 1440×900 y calidad automática: portada, los
 ## Límites conocidos
 
 - Los modelos son didácticos. Donde no hay calibración, la lectura dice «× referencia», «índice» o «tiempo didáctico». No sirven para diagnosticar.
+- El cuerpo femenino comparte huesos, músculos y silueta con el masculino; cambian los órganos reproductores.
 - Ninguna persona especialista en anatomía o fisiología ha revisado todavía los textos ni las proporciones.
 - El desplazamiento de piezas usa volúmenes simples (elipsoides, cápsulas y cajas), no la malla exacta: el contacto es aproximado.
 - El esquema 2D muestra las mismas piezas como siluetas, con los mismos procesos y controles, pero sin volumen ni textura.

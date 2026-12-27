@@ -242,6 +242,11 @@
    "keyboard": "Teclado en la vista 3D",
    "aboutModels": "Qué representa cada vista",
    "aboutText": "Cada vista dice cómo está hecha: un modelo anatómico simplificado, un esquema con proporciones aproximadas o un esquema conceptual sin una escala única. La barra de escala aparece solo cuando las proporciones lo permiten. Los colores ayudan a distinguir; la sangre venosa se dibuja rojo oscuro, que es su color real.",
+   "credits": "Créditos de los modelos anatómicos",
+   "creditsBp3d": "Cuerpo, huesos, músculos, vasos, encéfalo y vísceras: BodyParts3D, © The Database Center for Life Science, licencia CC Atribución 4.0 Internacional.",
+   "creditsHra": "Corazón y riñón en corte, y órganos femeninos: Human Reference Atlas, biblioteca de referencia 3D de HuBMAP, licencia CC Atribución 4.0 Internacional.",
+   "creditsChanges": "Quiklabs los modificó: redujo su detalle, reagrupó piezas, hizo los cortes, adaptó las proporciones y dejó neutra la piel. Las células, las moléculas y lo que esas colecciones no traen son modelos propios.",
+   "license": "Ver la licencia",
    "helpTips": [
     "Arrastre para girar, use la rueda o dos dedos para acercar y el botón derecho o dos dedos para desplazar.",
     "Toque una pieza para abrir su ficha. Con doble toque se entra en las que tienen una vista por dentro.",

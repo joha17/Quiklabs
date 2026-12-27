@@ -1,16 +1,20 @@
 /** Respiración: pulmones y mecánica, alvéolo, camino del oxígeno, sangre y tejido, hemoglobina. */
 import { lip } from '../sdf';
+import { toReal } from '../../models/fit';
 import * as THREE from 'three';
 import { hbSaturation, o2Pressures, type O2State, type VentState } from '../../../../simulation/atlas-models/circulation';
 import type { SceneBuilder } from '..';
 import { bilayer, bloodColor, cell, clamp01, COL, decor, ease, lin, mitochondrion, mix, mod1, mol, openTube, path, redCells, wander } from '../bio';
 import { both, cap, ell, type Kit, type Swarm, type V3 } from '../kit';
 import { organ, tubesOf } from '../organs';
+import type { ModelPack } from '../../models';
 
 const TAU = Math.PI * 2;
 
 const lungs: SceneBuilder = (k) => {
   k.view([0.22, 0.08, 1], 1.04);
+  // Lo que la colección no trae (ramas finas, alvéolos, aire) se deforma al tórax real.
+  k.fit = k.real;
   organ(k, 'larynx', 'larynxL');
   tubesOf(k, 'trachea', 'tracheaL');
   tubesOf(k, 'bronchi', 'bronchiL');
@@ -41,11 +45,15 @@ const lungs: SceneBuilder = (k) => {
   k.tubes('bronchioles', branches, 0xcfe0e4, { radial: 6, hit: false });
   k.part('bronchioles').hit.push(...branches.filter((b) => b.r > 0.17).map((b) => cap(b.pts[0], b.pts[2], b.r + 0.1)));
   const sacs = k.swarm('alveoliL', ends.length * 5, 0xf2a7a4, { r: 0.42, exact: true });
-  ends.forEach((e, i) => { for (let j = 0; j < 5; j++) sacs.set(i * 5 + j, e[0] + Math.cos(j * 1.26) * 0.42, e[1] + Math.sin(j * 1.26) * 0.42, e[2] + (j % 2 ? 0.3 : -0.3), 1); });
+  const at = k.real ? toReal : (p: V3): V3 => p;
+  ends.map(at).forEach((e, i) => { for (let j = 0; j < 5; j++) sacs.set(i * 5 + j, e[0] + Math.cos(j * 1.26) * 0.42, e[1] + Math.sin(j * 1.26) * 0.42, e[2] + (j % 2 ? 0.3 : -0.3), 1); });
   tubesOf(k, 'ribs', 'ribcageL', { pick: (i) => i < 20, op: 0.8, ghost: true, radial: 6 });
-  k.blob('diaphragmL', { add: [ell([-4.6, 107.4, -0.4], [9.4, 9, 9]), ell([5, 106.8, -0.4], [9, 8.6, 9])], blend: 2, shape: (d, _x, y) => lip(0.55, Math.abs(d) - 0.55, 105.5 - y) }, 0xb84f47, { cell: 0.4, stripes: 3, stripeAxis: 0 });
+  if (!k.model('diaphragmL', 'diaphragm', 0xb84f47, { look: 'muscle', tones: [0xe8dcc6] })) k.blob('diaphragmL', { add: [ell([-4.6, 107.4, -0.4], [9.4, 9, 9]), ell([5, 106.8, -0.4], [9, 8.6, 9])], blend: 2, shape: (d, _x, y) => lip(0.55, Math.abs(d) - 0.55, 105.5 - y) }, 0xb84f47, { cell: 0.4, stripes: 3, stripeAxis: 0 });
   const air = k.swarm('airL', 90, 0xbfe9ff, { r: 0.24, glow: 0.5 });
-  const routes = Array.from({ length: 10 }, (_, i) => { const e = ends[Math.floor((i / 10) * ends.length)]; const s = Math.sign(e[0]); return path([[0, 156, 9], [0, 150, 2.6], [0, 143, 1.2], [0, 134, -1.6], [0, 128.4, -2.4], [s * 2.6, 127, -1.6], [s * 5, 126, -0.8], [(s * 5 + e[0]) / 2, (126 + e[1]) / 2, e[2] / 2], e]); });
+  const routes = Array.from({ length: 10 }, (_, i) => { const e = ends[Math.floor((i / 10) * ends.length)]; const s = Math.sign(e[0]); const mid: V3 = [(s * 5 + e[0]) / 2, (126 + e[1]) / 2, e[2] / 2];
+    // Con el modelo real el aire sigue la laringe, la tráquea y los bronquios principales tal como están en él.
+    if (k.real) return path([[0, 152, 2], [0, 147, 1.2], [0, 142, 0.4], [0, 137.6, -0.4], [s * 2.6, 134.2, -0.8], [s * 5.2, 131.2, -0.4], at(mid), at(e)]);
+    return path([[0, 156, 9], [0, 150, 2.6], [0, 143, 1.2], [0, 134, -1.6], [0, 128.4, -2.4], [s * 2.6, 127, -1.6], [s * 5, 126, -0.8], mid, e]); });
   const right = k.parts.get('rightLungL')!.group;
   const left = k.parts.get('leftLungL')!.group;
   const inner = [k.parts.get('bronchioles')!.group, k.parts.get('alveoliL')!.group];
@@ -383,3 +391,4 @@ const hemoglobin: SceneBuilder = (k) => {
 
 export const SCENES: Record<string, SceneBuilder> = { lungs, alveolus, oxygenPath, bloodGas, tissueCapillary, hemoglobin };
 export { bilayer, both };
+export const MODELS: Record<string, readonly ModelPack[]> = { lungs: ['viscera', 'bones'] };

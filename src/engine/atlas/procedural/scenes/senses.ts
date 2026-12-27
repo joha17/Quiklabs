@@ -1,4 +1,5 @@
 /** Órganos de los sentidos: ojo, retina, oído, órgano de Corti, vestíbulo, papila gustativa, epitelio olfatorio y piel sensible. */
+import type { ModelPack } from '../../models';
 import * as THREE from 'three';
 import { EYE, greenwoodPosition, type ChemState, type EarState, type EyeState, type SomaState, type VestState } from '../../../../simulation/atlas-models/neuro';
 import type { SceneBuilder } from '..';
@@ -160,7 +161,8 @@ const spiral = (t: number, c: V3, s: number): V3 => { const a = t * TAU * 2.6; c
 
 const ear: SceneBuilder = (k) => {
   k.view([0.02, 0.18, 1], 1.03);
-  k.blob('pinna', { add: [ell([-10.4, 0.6, 0], [1.6, 4, 1]), ell([-9.8, -3.2, 0], [0.9, 1.2, 0.7])], blend: 0.6, cut: [ell([-9.6, 0.5, 0.7], [0.9, 2.4, 1]), ell([-9.2, -0.2, 0], [0.9, 1.1, 1.4])], cutBlend: 0.4 }, 0xe6b394, { cell: 0.2 });
+  if (k.real) { const g = new THREE.Group(); g.position.set(-10.2, 0, -0.4); k.part('pinna').group.add(g); k.model('pinna', 'ear.pinna', 0xe6b394, { look: 'skin', into: g }); k.part('pinna').hit.push(ell([-10.4, 0.6, 0], [1.8, 4, 1.6])); }
+  else k.blob('pinna', { add: [ell([-10.4, 0.6, 0], [1.6, 4, 1]), ell([-9.8, -3.2, 0], [0.9, 1.2, 0.7])], blend: 0.6, cut: [ell([-9.6, 0.5, 0.7], [0.9, 2.4, 1]), ell([-9.2, -0.2, 0], [0.9, 1.1, 1.4])], cutBlend: 0.4 }, 0xe6b394, { cell: 0.2 });
   k.mesh('earCanal', k.own(openTube([[-9.2, -0.1, 0], [-6.4, 0.35, 0], [-3.9, 0, 0], [-2.6, -0.2, 0]], 1.05, 0.2, { gap: 2.5, seg: 34 })), 0xf0c2a6);
   k.part('earCanal').hit.push(cap([-8.6, 0, 0], [-3.4, 0, 0], 1));
   const drum = k.mesh('eardrum', k.own((() => { const g = new THREE.SphereGeometry(1.15, 26, 10, 0, TAU, 0, 0.75); g.rotateZ(Math.PI / 2 + 0.25); return g; })()), 0xf6d8c4, { at: [-1.5, -0.35, 0] });
@@ -454,3 +456,4 @@ const touchSkin: SceneBuilder = (k) => {
 
 export const SCENES: Record<string, SceneBuilder> = { eye, retinaLayers, ear, cortiOrgan, vestibular, tasteBud, olfactory, touchSkin };
 export type { Kit };
+export const MODELS: Record<string, readonly ModelPack[]> = { ear: ['organs'] };

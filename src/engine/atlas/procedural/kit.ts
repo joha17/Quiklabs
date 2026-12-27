@@ -6,6 +6,8 @@ import type { Vec3 } from '../../../simulation/atlas-world/types';
 import type { QualityLevel } from '../../quality';
 import { boundsOf, fieldOf, meshField, type BlobSpec } from './sdf';
 import { tissue, type TissueMaterial, type TissueOptions } from './tissue';
+import { model } from '../models';
+import { fitGeometry, toReal, volumeToReal } from '../models/fit';
 
 export type V3 = Vec3;
 export const DETAIL: Record<QualityLevel, { geo: number; particles: number }> = {
@@ -122,6 +124,10 @@ export class Kit {
   /** Corte abierto por defecto: eje y posición. */
   cut: { axis: 'x' | 'y' | 'z'; at: number; flip?: boolean } | null = null;
   readonly key: string;
+  /** Los modelos reales de la vista están cargados. */
+  real = false;
+  /** Mientras es verdadero, lo que se construye con coordenadas esquemáticas se deforma al cuerpo real. */
+  fit = false;
   private owned: Array<{ dispose(): void }> = [];
 
   constructor(q: QualityLevel, key: string) {
@@ -173,17 +179,28 @@ export class Kit {
     const box = boundsOf(spec.add, (spec.blend ?? 0) * 0.35 + (spec.relief ? 0.6 : 0.05) * (o.cell ?? 0.2) * 3);
     const size = box.getSize(new THREE.Vector3());
     const cell = (o.cell ?? Math.max(size.x, size.y, size.z) / 44) / this.d.geo;
-    const g = cachedGeometry(`${this.key}|${part}|${o.name ?? this.parts.get(part)?.materials.length ?? 0}|${this.q}`, () => meshField(fieldOf(spec), box, cell, o.tint));
+    const fit = this.fit;
+    const g = cachedGeometry(`${this.key}|${part}|${o.name ?? this.parts.get(part)?.materials.length ?? 0}|${this.q}|${fit ? 1 : 0}`, () => { const m = meshField(fieldOf(spec), box, cell, o.tint); return fit ? fitGeometry(m) : m; });
     const p = this.part(part);
-    if (o.hit !== false && !o.at && !o.rot && !o.scale && !o.into) p.hit.push(...spec.add);
+    if (o.hit !== false && !o.at && !o.rot && !o.scale && !o.into) p.hit.push(...(fit ? spec.add.map(volumeToReal) : spec.add));
     const mesh = this.mesh(part, g, o.tint ? 0xffffff : color, o);
     // El color de vértice lleva la oclusión de surcos y pliegues; con `tint`, también el color.
     mesh.userData.shaded = !o.tint;
     return mesh;
   }
 
+  /** Modelo anatómico real, si su paquete ya está cargado. Devuelve `null` si falta y la vista usa su propia forma. */
+  model(part: string, id: string, color: number, o: MeshOpts & { hit?: boolean; q?: QualityLevel } = {}): THREE.Mesh | null {
+    const m = this.real ? model(id) : undefined;
+    if (!m) return null;
+    const p = this.part(part);
+    if (o.hit !== false && !o.at && !o.rot && !o.scale && !o.into) p.hit.push(...m.hit);
+    return this.mesh(part, m.geometry(o.q ?? this.q), color, { ...o, model: true });
+  }
+
   /** Tubo por una curva suave con radio constante o variable (t de 0 a 1), con extremos redondeados. */
   tube(part: string, pts: V3[], r: number | ((t: number) => number), color: number, o: MeshOpts & { seg?: number; radial?: number; closed?: boolean; hit?: boolean } = {}): THREE.Mesh {
+    if (this.fit) pts = pts.map(toReal);
     const g = tubeGeometry(pts, r, Math.max(6, Math.round((o.seg ?? Math.min(160, pts.length * 7)) * (0.5 + 0.5 * this.d.geo))), Math.max(5, Math.round((o.radial ?? 10) * this.d.geo)), !!o.closed);
     this.owned.push(g);
     if (o.hit !== false && !o.at && !o.into) this.part(part).hit.push(...tubeVolumes(pts, r));
@@ -192,6 +209,7 @@ export class Kit {
 
   /** Varios tubos en una sola malla (árboles vasculares y nervios). */
   tubes(part: string, list: Array<{ pts: V3[]; r: number | ((t: number) => number) }>, color: number, o: MeshOpts & { radial?: number; hit?: boolean } = {}): THREE.Mesh {
+    if (this.fit) list = list.map((l) => ({ ...l, pts: l.pts.map(toReal) }));
     const g = mergeGeometries(list.map((l) => tubeGeometry(l.pts, l.r, Math.max(5, Math.round(l.pts.length * 6 * this.d.geo)), Math.max(5, Math.round((o.radial ?? 8) * this.d.geo)), false)))!;
     this.owned.push(g);
     if (o.hit !== false) for (const l of list) this.part(part).hit.push(...tubeVolumes(l.pts, l.r));

@@ -1,6 +1,7 @@
 /** Diálogos: ayuda, ajustes y comparación de dos estados. */
 import type { ReactNode } from 'react';
 import { PROCESSES } from '../../atlas/processes';
+import { CC_BY, MODEL_CREDITS } from '../../atlas/sources';
 import type { AtlasWorld } from '../../simulation/atlas-world/types';
 import { observe } from '../../simulation/atlas-world/world';
 import { Modal } from '../common/ui';
@@ -29,6 +30,9 @@ function Help() {
       <table className="a-table"><tbody>{keys.map(([k, d]) => <tr key={k}><th scope="row"><kbd>{k}</kbd></th><td>{d}</td></tr>)}</tbody></table>
       <h3>{u('aboutModels')}</h3>
       <p>{u('aboutText')}</p>
+      <h3>{u('credits')}</h3>
+      <ul>{MODEL_CREDITS.map((c) => <li key={c.text}>{u(c.text)} <a href={c.url} target="_blank" rel="noreferrer">{new URL(c.url).hostname}</a></li>)}</ul>
+      <p>{u('creditsChanges')} <a href={CC_BY} target="_blank" rel="noreferrer">{u('license')}</a></p>
     </div>
   );
 }

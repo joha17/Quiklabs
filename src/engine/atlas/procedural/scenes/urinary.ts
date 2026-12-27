@@ -1,4 +1,6 @@
 /** Urinario: riñón, nefrona, glomérulo, célula tubular, secreción, concentración y micción. */
+import type { ModelPack } from '../../models';
+import { realNode } from '../organs';
 import * as THREE from 'three';
 import { nephronBalance, type BladderState, type NephronState } from '../../../../simulation/atlas-models/tissue';
 import type { SceneBuilder } from '..';
@@ -295,8 +297,10 @@ const bladder: SceneBuilder = (k, o) => {
   // Control nervioso: médula sacra, protuberancia y corteza.
   k.blob('sacralCord', { add: [cap([-10.4, -4, 0], [-10.4, -8, 0], 1.3)], shape: (d, _x, _y, z) => Math.max(d, z - 0.7) }, 0xf3e3b8, { cell: 0.16 });
   k.blob('sacralCord', { add: [cap([-10.4, -4.4, 0.6], [-10.4, -7.6, 0.6], 0.5)] }, 0xd9a0a8, { cell: 0.1, name: 'grey' });
-  k.blob('pontineCenter', { add: [ell([-10.4, 4.4, 0], [1.4, 1.2, 1.2]), cap([-10.4, 3.4, -0.2], [-10.4, 1.4, -0.2], 0.62)], blend: 0.4 }, 0xe8c0a0, { cell: 0.15 });
-  k.blob('cortexControl', { add: [ell([-10.4, 8.6, 0], [2.7, 1.9, 1.8])], relief: (x, y, z) => 0.17 * Math.sin(x * 4 + Math.sin(y * 3)) * Math.sin(y * 4) + 0.1 * Math.sin(z * 5) }, 0xf0b0a8, { cell: 0.13 });
+  if (k.real) realNode(k, 'pontineCenter', [{ id: 'brainstem' }], [-10.4, 3.4, 0], 5.4);
+  else k.blob('pontineCenter', { add: [ell([-10.4, 4.4, 0], [1.4, 1.2, 1.2]), cap([-10.4, 3.4, -0.2], [-10.4, 1.4, -0.2], 0.62)], blend: 0.4 }, 0xe8c0a0, { cell: 0.15 });
+  if (k.real) realNode(k, 'cortexControl', [{ id: 'brain' }, { id: 'cerebellum' }], [-10.4, 8.8, 0], 6.4);
+  else k.blob('cortexControl', { add: [ell([-10.4, 8.6, 0], [2.7, 1.9, 1.8])], relief: (x, y, z) => 0.17 * Math.sin(x * 4 + Math.sin(y * 3)) * Math.sin(y * 4) + 0.1 * Math.sin(z * 5) }, 0xf0b0a8, { cell: 0.13 });
   k.tubes('spinalTract', [{ pts: [[-10.7, 6.8, 0.2], [-10.7, 5.4, 0.4]], r: 0.13 }, { pts: [[-10.4, 1.4, 0], [-10.4, -2.8, 0]], r: 0.3 }], 0xf3dc8a);
   const af: V3[] = [[-1.9, -1, 0.2], [-4.6, -2.4, 0.5], [-7.4, -4.4, 0.6], [-10, -5, 1]];
   const ef: V3[] = [[-10, -6.4, 1], [-7.4, -6, 0.6], [-4.6, -4.2, 0.5], [-1.4, -3, 0.2]];
@@ -328,6 +332,21 @@ const bladder: SceneBuilder = (k, o) => {
 
 const kidney: SceneBuilder = (k) => {
   k.view([0.08, 0.1, 1], 1.03);
+  if (k.real) {
+    k.model('renalCapsule', 'kidney.capsule', 0xd0a088, { tones: [0xe6c4ac] });
+    k.model('renalCortex', 'kidney.cortex', 0x8e3a30, { tones: [0xb8685a] });
+    k.model('renalMedulla', 'kidney.medulla', 0x74222c, { tones: [0x8c3038], look: 'muscle' });
+    k.model('renalPelvis', 'kidney.pelvis', 0xe6c98c);
+    k.tube('uretersP', [[2.9, -0.7, -0.1], [4.3, -1.6, 0], [5, -4, 0.1], [4.9, -7, 0.1], [4.5, -10.5, 0]], (t) => 0.62 - 0.24 * t, 0xe6c98c);
+    // Ramas interlobares: entran por el hilio y suben entre las pirámides hasta la unión corticomedular.
+    const gaps = [1.02, 1.92, 2.52, 2.98, 3.62, 4.12, 4.6];
+    const fan = (o: V3, d: number, z: number): V3[][] => gaps.map((a) => { const c = Math.cos(a + d); const s = Math.sin(a + d); return [o, [c * 1.9 + 0.4, s * 2.9, z + 0.3], [c * 3 - 0.1, s * 4.6, z], [c * 3.6 - 0.2, s * 5.5, z - 0.05], [Math.cos(a + d + 0.24) * 3.9 - 0.2, Math.sin(a + d + 0.24) * 5.8, z - 0.1]]; });
+    const taper = (r: number) => (t: number) => r * (1 - 0.6 * t);
+    k.tubes('renalArtery', [{ pts: [[9.6, 1.9, 0.5], [6, 1.5, 0.8], [2.6, 0.9, 1.1]], r: 0.46 }, ...fan([2.6, 0.9, 1.1], 0, 0.42).map((pts) => ({ pts, r: taper(0.15) }))], COL.artery);
+    k.tubes('renalVein', [{ pts: [[9.6, 0.2, 0.9], [6, 0.1, 1.1], [2.8, -0.1, 1.4]], r: 0.6 }, ...fan([2.8, -0.1, 1.4], 0.1, 0.4).map((pts) => ({ pts, r: taper(0.18) }))], COL.vein);
+    k.tubes('nephronMark', [1.7, 2.25, 2.75, 3.4, 4.35].map((a) => { const c = Math.cos(a); const s = Math.sin(a); return { pts: [[c * 4.7 - 0.2, s * 6.5, 0.32], [c * 4.4 - 0.2, s * 6.1, 0.48], [c * 3.4 - 0.1, s * 4.9, 0.36], [c * 3.1, s * 4.5, 0.42], [c * 3.6 - 0.3, s * 5, 0.52], [c * 4.5 - 0.4, s * 6.3, 0.54]] as V3[], r: 0.05 }; }), 0xf7e6b0);
+    return () => {};
+  }
   const body = [ell([-0.6, 3.2, 0], [4.8, 4.6, 3]), ell([-0.6, -3.2, 0], [4.8, 4.6, 3]), ell([-1.8, 0, 0], [4.2, 4.6, 3])];
   const hil = [ell([4.6, 0, 0], [2.6, 2.6, 4])];
   k.blob('renalCapsule', { add: body, cut: hil, blend: 1.2, cutBlend: 0.6, shape: (d, _x, _y, z) => Math.max(d, -(d + 0.22), z - 0.2) }, 0xe0b090, { cell: 0.2 });
@@ -348,3 +367,4 @@ const kidney: SceneBuilder = (k) => {
 };
 
 export const SCENES: Record<string, SceneBuilder> = { kidney, nephron, glomerulus, tubuleCell, tubuleSecretion, concentration, bladder };
+export const MODELS: Record<string, readonly ModelPack[]> = { kidney: ['organs'], bladder: ['brain'] };

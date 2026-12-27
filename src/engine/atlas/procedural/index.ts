@@ -1,11 +1,13 @@
 /** Registro de escenas: cada una declara su generador; los módulos se cargan al abrir la primera escena que los usa. */
 import type { Params } from '../../../simulation/atlas-world/types';
 import type { Sex } from '../../../atlas/anatomy';
+import type { ModelPack } from '../models';
 import type { Kit, Update } from './kit';
 
 export interface SceneCtx { params: Params; sex: Sex }
 export type SceneBuilder = (k: Kit, c: SceneCtx) => Update;
-type Pack = { SCENES: Record<string, SceneBuilder> };
+/** `MODELS`: paquetes de modelos reales que usa cada vista del módulo. */
+type Pack = { SCENES: Record<string, SceneBuilder>; MODELS?: Record<string, readonly ModelPack[]> };
 
 export const PACKS: Record<string, () => Promise<Pack>> = {
   body: () => import('./scenes/body'),

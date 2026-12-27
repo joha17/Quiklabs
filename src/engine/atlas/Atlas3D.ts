@@ -9,6 +9,7 @@ import { rayVolume, type PieceVolumes, type Volume } from '../../simulation/atla
 import type { Sex } from '../../atlas/anatomy';
 import { Kit, type Part, type Update } from './procedural/kit';
 import { PACKS, type SceneBuilder } from './procedural';
+import { loadModels } from './models';
 import { SCENE_PACK } from '../../atlas/structures';
 import { blend } from './interpolate';
 
@@ -29,9 +30,10 @@ export const EMPTY_VIEW: ViewState = { hidden: new Set(), ghosted: new Set(), is
 const SELECT = new THREE.Color(0x4fd8ff);
 const FOCUS = new THREE.Color(0xffd27a);
 
-export async function loadBuilder(sceneId: string): Promise<SceneBuilder> {
+export async function loadBuilder(sceneId: string): Promise<{ build: SceneBuilder; real: boolean }> {
   const pack = await PACKS[SCENE_PACK[sceneId]]();
-  return pack.SCENES[sceneId];
+  const models = pack.MODELS?.[sceneId];
+  return { build: pack.SCENES[sceneId], real: !!models && (await loadModels(models)) };
 }
 
 export class Atlas3D {
@@ -55,10 +57,11 @@ export class Atlas3D {
   /** Construye una escena; `false` si otra apertura la adelantó. */
   async open(sceneId: string, ctx: { params: Params; sex: Sex }): Promise<boolean> {
     const n = ++this.opening;
-    const build = await loadBuilder(sceneId);
+    const { build, real } = await loadBuilder(sceneId);
     if (n !== this.opening) return false;
     this.clear();
     const k = new Kit(this.quality, `${sceneId}:${ctx.sex}:${JSON.stringify(ctx.params)}`);
+    k.real = real;
     this.update = build(k, ctx);
     k.finish();
     this.kit = k;

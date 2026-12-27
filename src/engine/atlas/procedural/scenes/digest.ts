@@ -1,4 +1,6 @@
 /** Digestivo: recorrido del bolo, enzima, enterocito, vellosidad, lobulillo hepático y páncreas. */
+import type { ModelPack } from '../../models';
+import { realNode } from '../organs';
 import * as THREE from 'three';
 import type { AbsorbState, DigestState, EnzymeState, LiverState, PancreasState } from '../../../../simulation/atlas-models/tissue';
 import type { SceneBuilder } from '..';
@@ -22,14 +24,18 @@ const giTract: SceneBuilder = (k) => {
   k.ball('salivaryG', [1.4, 10.9, 0.2], [0.85, 0.6, 0.5], 0xf0c08a);
   k.mesh('esophagusG', k.own(openTube([[0.8, 12.2, 0], [1.3, 10, 0], [1.2, 6.8, 0], [1.6, 4.4, 0]], 0.72, 0.2, { gap: 2.6, seg: 40 })), 0xe0988a);
   k.part('esophagusG').hit.push(cap([1.2, 10.6, 0], [1.4, 5, 0], 0.7));
-  chamber(k, 'stomachG', [ell([3.4, 3, 0], [2.3, 2.6, 1.8]), cap([3.6, 1.4, 0], [1.2, -0.6, 0], 1.7, 1), cap([1.2, -0.6, 0], [-0.8, -0.4, 0], 1, 0.7)], 0.42, 0xe08a7c, { z: 0.15, blend: 0.9, cell: 0.16, relief: (x, y, z) => 0.09 * Math.sin((x + y) * 5) * Math.sin(z * 3), minus: [cap([1.5, 5, 0], [2, 3.8, 0], 0.55), cap([-2, -0.3, 0], [-0.4, -0.4, 0], 0.36)] });
-  const duo: V3[] = [[-0.8, -0.35, 0], [-2.6, -0.1, 0], [-3.4, -1.4, 0], [-3.4, -3.4, 0], [-2.2, -4.2, 0], [0, -4, 0]];
+  if (k.real) { const g = new THREE.Group(); g.position.set(2.5, 2.05, 0); k.part('stomachG').group.add(g); k.model('stomachG', 'gut.stomach', 0xc77a6c, { tones: [0xe6a698], into: g }); k.part('stomachG').hit.push(ell([3.2, 3, -0.6], [2.4, 2.6, 1.8]), ell([2.2, 0, -0.6], [2, 1.6, 1.4])); }
+  else chamber(k, 'stomachG', [ell([3.4, 3, 0], [2.3, 2.6, 1.8]), cap([3.6, 1.4, 0], [1.2, -0.6, 0], 1.7, 1), cap([1.2, -0.6, 0], [-0.8, -0.4, 0], 1, 0.7)], 0.42, 0xe08a7c, { z: 0.15, blend: 0.9, cell: 0.16, relief: (x, y, z) => 0.09 * Math.sin((x + y) * 5) * Math.sin(z * 3), minus: [cap([1.5, 5, 0], [2, 3.8, 0], 0.55), cap([-2, -0.3, 0], [-0.4, -0.4, 0], 0.36)] });
+  const duo: V3[] = [k.real ? [0.7, -0.75, -0.2] : [-0.8, -0.35, 0], [-2.6, -0.1, 0], [-3.4, -1.4, 0], [-3.4, -3.4, 0], [-2.2, -4.2, 0], [0, -4, 0]];
   k.mesh('duodenumG', k.own(openTube(duo, 0.72, 0.18, { gap: 2.6, seg: 60 })), 0xf0b090);
   k.part('duodenumG').hit.push(...[1, 2, 3, 4].map((i) => cap(duo[i], duo[i + 1] ?? duo[i], 0.7)));
-  k.blob('pancreasG', { add: [ell([-1.9, -2.2, -0.4], [1, 1, 0.6]), cap([-1.4, -2, -0.4], [4.4, -1.6, -0.5], 0.75, 0.42)], blend: 0.4, relief: (x, y, z) => 0.1 * Math.sin(x * 4) * Math.sin(y * 4) * Math.cos(z * 4) }, 0xf2c46a, { cell: 0.14 });
-  k.tubes('pancreasG', [{ pts: [[4, -1.6, 0.05], [0, -2, 0.25], [-2.7, -2.4, 0.3]], r: 0.1 }], 0xd99a3a, { hit: false });
-  k.blob('liverG', { add: [ell([-4.6, 5.4, -0.6], [3.6, 2.2, 1.6]), cap([-3, 5.8, -0.6], [0, 6, -0.6], 1.5, 0.6)], blend: 0.8 }, 0x9a4030, { cell: 0.24 });
-  k.blob('gallbladderG', { add: [cap([-5, 3, 0.5], [-4.4, 1.6, 0.6], 0.42, 0.62)] }, 0x6fae5a, { cell: 0.1 });
+  if (k.real) realNode(k, 'pancreasG', [{ id: 'pancreas' }], [0.9, -2.2, -0.7], 7.4);
+  else k.blob('pancreasG', { add: [ell([-1.9, -2.2, -0.4], [1, 1, 0.6]), cap([-1.4, -2, -0.4], [4.4, -1.6, -0.5], 0.75, 0.42)], blend: 0.4, relief: (x, y, z) => 0.1 * Math.sin(x * 4) * Math.sin(y * 4) * Math.cos(z * 4) }, 0xf2c46a, { cell: 0.14 });
+  if (!k.real) k.tubes('pancreasG', [{ pts: [[4, -1.6, 0.05], [0, -2, 0.25], [-2.7, -2.4, 0.3]], r: 0.1 }], 0xd99a3a, { hit: false });
+  if (k.real) realNode(k, 'liverG', [{ id: 'liver' }], [-4.4, 5.4, -1.2], 8.4);
+  else k.blob('liverG', { add: [ell([-4.6, 5.4, -0.6], [3.6, 2.2, 1.6]), cap([-3, 5.8, -0.6], [0, 6, -0.6], 1.5, 0.6)], blend: 0.8 }, 0x9a4030, { cell: 0.24 });
+  if (k.real) realNode(k, 'gallbladderG', [{ id: 'gallbladder' }], [-4.7, 2.4, 0.5], 2.4);
+  else k.blob('gallbladderG', { add: [cap([-5, 3, 0.5], [-4.4, 1.6, 0.6], 0.42, 0.62)] }, 0x6fae5a, { cell: 0.1 });
   k.tubes('bileDuctG', [{ pts: [[-4.7, 3.3, 0.5], [-3.8, 3.4, 0.4], [-3.4, 1.4, 0.3], [-2.9, -2, 0.3]], r: 0.12 }, { pts: [[-3.4, 4.6, 0.6], [-3.6, 3.8, 0.4], [-3.8, 3.4, 0.4]], r: 0.12 }], 0x6fae5a);
   const jej: V3[] = [[0, -4, 0], ...gutPts(6)];
   k.mesh('jejunumG', k.own(openTube(jej, 0.55, 0.14, { gap: 2.5, seg: 320, radial: 16 })), 0xf0a890);
@@ -378,3 +384,4 @@ const pancreasAcinus: SceneBuilder = (k) => {
 };
 
 export const SCENES: Record<string, SceneBuilder> = { giTract, enzymeLab, enterocyte, villus, liverLobule, pancreasAcinus };
+export const MODELS: Record<string, readonly ModelPack[]> = { giTract: ['viscera', 'organs'] };

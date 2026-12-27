@@ -24,6 +24,12 @@ export interface TissueOptions {
   vertexColors?: boolean;
   /** Dibuja solo la cara exterior (piezas pequeñas cerradas). */
   single?: boolean;
+  /** Malla de un modelo real: trae sombra propia, mezcla de tonos y dirección de fibras por vértice. */
+  model?: boolean;
+  /** Las fibras del modelo cambian de dirección dentro de un mismo músculo. */
+  flow?: boolean;
+  /** Segundo y tercer tono del modelo (dientes, discos, tendón; membranas, venas…). */
+  tones?: [number, number?];
 }
 
 export type TissueMaterial = THREE.MeshPhysicalMaterial & { userData: { u: { uGlow: { value: number }; uGlowC: { value: THREE.Color }; uCap: { value: THREE.Color }; uStripe: { value: number }; uSelf: { value: number } }; op: number; ghost: boolean; base: number; look: Look } };
@@ -46,6 +52,9 @@ varying vec3 vAtlasP; varying vec3 vAtlasN;
 uniform float uGlow; uniform vec3 uGlowC; uniform vec3 uCap; uniform float uCapOn; uniform float uStripe; uniform float uSelf;
 uniform float uFreq; uniform float uFine; uniform float uBump; uniform float uMottle; uniform float uVeins; uniform float uSss;
 uniform mat3 normalMatrix;
+#ifdef ATLAS_MODEL
+  varying vec2 vTone; varying vec3 vFib; uniform vec3 uToneA; uniform vec3 uToneB;
+#endif
 float aHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 // Ruido de valor con su gradiente: una sola evaluación da manchas y relieve.
 vec4 aNoise( vec3 x ) {
@@ -68,6 +77,11 @@ const COLOR = /* glsl */ `
   vec4 aN2 = aNoise( aQ * 6.3 + 11.0 );
   aMott = aN1.x * 0.62 + aN2.x * 0.38;
   aVein = 0.0; aFib = 0.0;
+  #ifdef ATLAS_MODEL
+    diffuseColor.rgb = vTone.y < 0.5 ? mix( diffuseColor.rgb, uToneA, vTone.y * 2.0 ) : mix( uToneA, uToneB, vTone.y * 2.0 - 1.0 );
+    // El fondo de los pliegues recibe menos luz y la que llega ya viene teñida por el tejido.
+    diffuseColor.rgb *= mix( vec3( vTone.x ), vec3( 1.0 ), ( 1.0 - vTone.x ) * vec3( 0.3, 0.12, 0.1 ) );
+  #endif
   diffuseColor.rgb *= 1.0 + uMottle * aMott;
   #ifdef ATLAS_VEINS
     float aRv = 1.0 - abs( aNoise( aQ * 1.35 + aN1.yzw * 0.16 + 5.0 ).x );
@@ -79,6 +93,25 @@ const COLOR = /* glsl */ `
     aFib = sin( aPh ) * 0.6 + sin( aPh * 2.7 + aN2.x * 2.0 ) * 0.4;
     diffuseColor.rgb *= 0.93 + 0.1 * aFib;
   #endif
+  #ifdef ATLAS_FIBRES
+    // Fascículos: ruido muy estirado a lo largo del músculo.
+    vec3 aFd = normalize( vFib + 1e-5 );
+    #ifdef ATLAS_FLOW
+      // Fibras que giran (abanicos, anillos): se promedia el ruido siguiendo la fibra, porque estirarlo sobre un eje cambiante lo rompe.
+      vec4 aF1 = vec4( 0.0 ); vec4 aF2 = vec4( 0.0 );
+      for ( int i = - 3; i <= 3; i ++ ) {
+        vec3 aFq = vAtlasP + aFd * float( i ) * 0.16;
+        aF1 += aNoise( aFq * 5.2 + 3.0 ) * 0.3;
+        aF2 += aNoise( aFq * 12.5 + 9.0 ) * 0.36;
+      }
+    #else
+      vec3 aFq = vAtlasP - aFd * dot( vAtlasP, aFd ) * 0.94;
+      vec4 aF1 = aNoise( aFq * 5.2 + 3.0 );
+      vec4 aF2 = aNoise( aFq * 12.5 + 9.0 );
+    #endif
+    aFib = aF1.x * 0.62 + aF2.x * 0.5;
+    diffuseColor.rgb *= 1.0 + aFib * mix( 0.24, 0.1, min( 1.0, vTone.y * 2.0 ) );
+  #endif
 `;
 
 const NORMAL = /* glsl */ `
@@ -86,6 +119,10 @@ const NORMAL = /* glsl */ `
     vec3 aG = ( aN1.yzw * 0.5 + aN2.yzw * 0.42 + aNoise( aQ * 19.0 ).yzw * 0.2 ) * uBump;
     #ifdef ATLAS_STRIPES
       aG[ ATLAS_AXIS ] += cos( aPh ) * 0.34 + cos( aPh * 2.7 ) * 0.2;
+    #endif
+    #ifdef ATLAS_FIBRES
+      vec3 aFg = aF1.yzw * 0.55 + aF2.yzw * 0.4;
+      aG = aG * 0.4 + ( aFg - aFd * dot( aFg, aFd ) ) * 0.42;
     #endif
     aG -= vAtlasN * dot( aG, vAtlasN );
     // Lejos, el relieve se apaga antes de volverse ruido.
@@ -148,25 +185,31 @@ export function tissue(color: number, o: TissueOptions = {}): TissueMaterial {
     uGlow: { value: 0 }, uGlowC: { value: new THREE.Color(0xffd27a) }, uCap: { value: cap },
     uCapOn: { value: transparent || o.single ? 0 : 1 }, uStripe: { value: o.stripes ?? 0 }, uSelf: { value: o.glow ?? 0 },
     uBump: { value: L.bump }, uMottle: { value: L.mottle }, uVeins: { value: L.veins }, uSss: { value: L.sss },
+    uToneA: { value: natural(o.tones?.[0] ?? 0xffffff, look) }, uToneB: { value: natural(o.tones?.[1] ?? o.tones?.[0] ?? 0xffffff, look) },
   };
   m.userData = { u, op, ghost: !!o.ghost, base: color, look };
   const stripes = !!o.stripes;
   const axis = o.stripeAxis ?? 0;
+  const fibres = !!o.model && look === 'muscle';
   const veins = L.veins > 0 && !transparent;
   const fine = tissueUniforms.uFine.value > 0 && L.bump > 0 && !o.ghost;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, tissueUniforms);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vAtlasP; varying vec3 vAtlasN;')
+      .replace('#include <common>', `#include <common>\nvarying vec3 vAtlasP; varying vec3 vAtlasN;${o.model ? '\nattribute vec2 aTone; attribute vec3 aFib3; varying vec2 vTone; varying vec3 vFib;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         // Posición en unidades de la vista aunque la malla esté escalada; cada instancia lee otra zona del patrón.
         vec3 aS = vec3( length( modelMatrix[ 0 ].xyz ), length( modelMatrix[ 1 ].xyz ), length( modelMatrix[ 2 ].xyz ) );
         vAtlasP = position * aS; vAtlasN = normal;
+        ${o.model ? 'vTone = aTone; vFib = aFib3;' : ''}
         #ifdef USE_INSTANCING
           vAtlasP = position * aS * vec3( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 1 ].xyz ), length( instanceMatrix[ 2 ].xyz ) ) + fract( float( gl_InstanceID ) * vec3( 0.618, 0.414, 0.732 ) ) * 40.0;
         #endif`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
+${o.model ? '#define ATLAS_MODEL' : ''}
+${fibres ? '#define ATLAS_FIBRES' : ''}
+${fibres && o.flow ? '#define ATLAS_FLOW' : ''}
 ${stripes ? `#define ATLAS_STRIPES\n#define ATLAS_AXIS ${axis}` : ''}
 ${o.ghost ? '#define ATLAS_GHOST' : ''}
 ${veins ? '#define ATLAS_VEINS' : ''}
@@ -176,6 +219,6 @@ ${HEAD}`)
       .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>\n${NORMAL}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${FRAG}`);
   };
-  m.customProgramCacheKey = () => `tissue:${stripes ? axis : '-'}:${o.ghost ? 1 : 0}:${veins ? 1 : 0}:${fine ? 1 : 0}`;
+  m.customProgramCacheKey = () => `tissue:${stripes ? axis : '-'}:${o.ghost ? 1 : 0}:${veins ? 1 : 0}:${fine ? 1 : 0}:${o.model ? 1 : 0}:${fibres ? (o.flow ? 2 : 1) : 0}`;
   return m;
 }

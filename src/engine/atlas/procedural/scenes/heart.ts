@@ -5,11 +5,32 @@ import type { SceneBuilder } from '..';
 import { bloodColor, chamber, clamp01, COL, decor, ease, mix, mod1, openTube, path, rbcGeometry, redCells, reticulum, rodBetween, rodGeometry, tileGeometry } from '../bio';
 import { cachedGeometry, dot, cap, ell, sphere, type Kit, type V3 } from '../kit';
 import { hemoglobinShape } from './resp';
+import type { ModelPack } from '../../models';
+import { warpTo } from '../../models/fit';
 
 const TAU = Math.PI * 2;
 
+/** Del corazón esquemático al corte real de cuatro cámaras: válvulas, cavidades, tabique, nodos y grandes vasos. */
+const HEART_FIT: Array<[V3, V3]> = [
+  [[2.95, 1.75, 0], [3.7, 0.5, 0.9]], [[2, 1.75, 0], [2.2, 0.6, 0.9]], [[3.9, 1.75, 0], [5.2, 0.5, 0.9]],
+  [[-3.25, 1.75, 0], [-2.1, 0.85, 0.9]], [[-4.2, 1.75, 0], [-3.9, 1.15, 0.9]], [[-2.3, 1.75, 0], [-0.4, 0.55, 0.9]],
+  [[1, 2.35, -0.1], [1.75, 1.5, 1.9]], [[-0.6, 2.35, 0.2], [-0.4, 1.4, 2.5]],
+  [[3.3, -6.6, 0], [1.3, -11.2, 0.9]], [[1, -5.85, 0], [-2.6, -8.9, 0.9]], [[3, -4.6, 0], [1.2, -9.2, 0.9]], [[2.7, -1.6, 0], [3, -4, 0.7]], [[5, 0, 0.4], [5.2, -1.5, 1.2]],
+  [[0.75, -1, 0.5], [-0.45, -3.7, 1.25]], [[0.35, 0.4, 0.5], [0.6, -1, 1.25]], [[-1.6, -1.4, 0], [-3.3, -3.3, 0.6]], [[-4.3, -0.2, 0.4], [-4.9, -1.4, 1.2]], [[-0.4, -2.6, 0], [-2.9, -6, 0.6]], [[0.9, -4.7, 0.4], [-2.2, -7.9, 1.2]], [[2.6, -5.2, 0.5], [1.2, -9.6, 1.2]],
+  [[-4.3, 4.3, 0], [-1.5, 3.8, 0.4]], [[-5.1, 6.1, 0.5], [-4.3, 5.4, 1.25]], [[-1.95, 2.75, 0.4], [0.7, 1.1, 1.3]], [[4.5, 4.5, -0.3], [4.6, 3.6, 0.4]], [[4.6, 5.6, 0.3], [4.4, 6.8, 1.25]],
+  [[-4.65, 9, 0], [-3, 9.8, -0.5]], [[-4.6, 6.2, 0], [-2.7, 6.2, -0.4]], [[-4.65, 12, 0], [-3.2, 13, -0.5]], [[-5.3, -5, -0.8], [-7, -5.4, -2]], [[-4.75, 2.3, -0.4], [-3.4, 2.7, -2]],
+  [[0.5, 8.2, -0.2], [1.6, 8.8, 1.6]], [[2.1, 9.5, -0.9], [3.4, 10.4, 0.2]], [[4.2, 5.6, -3], [5.6, 6.2, -4]], [[4.2, -5.6, -3.4], [5, -7, -6]],
+  [[1.8, 6.9, 0.7], [1.6, 6.6, 3.4]], [[7.4, 7.7, -1], [9.4, 8.6, 0]], [[-7.2, 7.4, -1.4], [-8.4, 7.8, -1.8]],
+  [[9.6, 5.6, 0], [11.4, 5.6, 0]], [[9.6, 3.4, 0], [11.4, 3.2, 0]], [[6.4, 5, 0], [6.2, 4.7, 0.2]], [[6.4, 3.9, 0], [6.1, 3.2, 0.2]],
+];
+const heartFit = warpTo(HEART_FIT);
+
 const heart: SceneBuilder = (k) => {
   k.view([0.05, 0.1, 1], 1.02);
+  // Con el corazón real, conductos, vasos y recorridos pasan por la misma deformación y siguen sus cavidades.
+  const real = k.real;
+  const P = (p: V3): V3 => (real ? heartFit(p) : p);
+  const R = real ? 1.28 : 1;
   const LV = [cap([2.3, 0.9, 0], [3.3, -5.4, 0], 2.85, 1.25)];
   const RV = [cap([-2.4, 0.5, 0], [1, -4.9, 0], 2.5, 0.95), ell([-0.5, 1, 0.1], [1.4, 1.5, 1.6])];
   const RA = [ell([-4.3, 4.3, 0], [2.3, 2.6, 2.2])];
@@ -18,32 +39,49 @@ const heart: SceneBuilder = (k) => {
   const tricuspid = cap([-3.5, 3.4, 0], [-3, 1, 0], 1.05);
   const aortic = cap([1.1, 0.8, 0], [0.75, 4, 0], 0.78);
   const pulmonic = cap([-0.7, 0.6, 0.1], [-0.55, 3.8, 0.2], 0.78);
-  chamber(k, 'leftVentricle', LV, 0.95, 0xb6413f, { z: 0.25, holes: [mitral, aortic], cell: 0.2, stripes: 5, stripeAxis: 1 });
-  chamber(k, 'rightVentricle', RV, 0.42, 0xc85a55, { z: 0.25, holes: [tricuspid, pulmonic], minus: LV, cell: 0.17, stripes: 5, stripeAxis: 1 });
-  chamber(k, 'rightAtrium', RA, 0.3, 0xd9837b, { z: 0.35, holes: [tricuspid, cap([-4.6, 6, 0], [-4.7, 9, 0], 0.85), cap([-4.7, 2.6, -0.4], [-5.2, 0, -0.6], 0.85)], minus: RV, cell: 0.16 });
-  chamber(k, 'leftAtrium', LA, 0.32, 0xd9837b, { z: 0.35, holes: [mitral, cap([6, 5, 0], [9, 5.6, 0], 0.55), cap([6, 3.9, 0], [9, 3.4, 0], 0.55)], minus: LV, cell: 0.16 });
-  for (const [x, y, a] of [[2.2, -2.6, 0.25], [3.9, -2.7, -0.25], [-1.6, -1.6, 0.3], [-0.3, -2.9, 0.1]]) k.blob('papillary', { add: [cap([x, y - 1, -0.4], [x + a, y + 0.35, -0.2], 0.42, 0.24)] }, 0xc8625a, { cell: 0.1 });
-  k.tubes('chordae', [[2.45, -2.2, 2.2, 0.9], [2.45, -2.2, 2.6, 0.7], [3.65, -2.3, 3.7, 0.9], [3.65, -2.3, 3.2, 0.7], [-1.3, -1.2, -2.3, 0.7], [-1.3, -1.2, -2.9, 0.6], [-0.2, -2.5, -2.1, 0.5]].map(([a, b, c, d]) => ({ pts: [[a, b, -0.2], [c, d, 0]] as V3[], r: 0.045 })), 0xf5ead8, { hit: false, radial: 5 });
-  k.part('chordae').hit.push(cap([2.4, -2, -0.1], [2.5, 0.7, 0], 0.15));
+  if (real) {
+    const cut = (c: number): [number, number] => [c, c];
+    k.model('leftVentricle', 'heart.leftVentricle', 0xa8403a, { tones: cut(0xc4685c) });
+    k.model('rightVentricle', 'heart.rightVentricle', 0xb8544c, { tones: cut(0xcf7a6c) });
+    k.model('rightAtrium', 'heart.rightAtrium', 0xc87a70, { tones: cut(0xdda094) });
+    k.model('leftAtrium', 'heart.leftAtrium', 0xc87a70, { tones: cut(0xdda094) });
+    k.model('papillary', 'heart.papillary', 0xc06056);
+    k.model('coronaries', 'heart.coronaries', 0xd8922f);
+    // Cuerdas tendinosas: de la punta de cada papilar al borde de la valva.
+    const cords: V3[][] = [];
+    for (const [tip, l] of [[[2.9, -3, 1.1], [[2.5, 0, 1], [3.2, -0.1, 1], [4, -0.1, 1], [4.7, 0, 1]]], [[1.6, -3.7, 0.7], [[2.4, 0, 0.7], [3, -0.1, 0.7], [3.9, -0.1, 0.7]]], [[-3.55, -2.7, 1.2], [[-3.4, 0.5, 1], [-2.6, 0.3, 1], [-1.8, 0.2, 1], [-1.1, 0.1, 1]]]] as Array<[V3, V3[]]>) for (const e of l) cords.push([tip, [(tip[0] + e[0]) / 2, (tip[1] + e[1]) / 2 - 0.05, (tip[2] + e[2]) / 2], e]);
+    k.tubes('chordae', cords.map((pts) => ({ pts, r: 0.05 })), 0xf5ead8, { hit: false, radial: 5 });
+    k.part('chordae').hit.push(cap([2.9, -2.9, 1.1], [3.1, -1, 1], 0.2), cap([-3.5, -2.6, 1.1], [-2.6, -0.8, 1], 0.2));
+  } else {
+    chamber(k, 'leftVentricle', LV, 0.95, 0xb6413f, { z: 0.25, holes: [mitral, aortic], cell: 0.2, stripes: 5, stripeAxis: 1 });
+    chamber(k, 'rightVentricle', RV, 0.42, 0xc85a55, { z: 0.25, holes: [tricuspid, pulmonic], minus: LV, cell: 0.17, stripes: 5, stripeAxis: 1 });
+    chamber(k, 'rightAtrium', RA, 0.3, 0xd9837b, { z: 0.35, holes: [tricuspid, cap([-4.6, 6, 0], [-4.7, 9, 0], 0.85), cap([-4.7, 2.6, -0.4], [-5.2, 0, -0.6], 0.85)], minus: RV, cell: 0.16 });
+    chamber(k, 'leftAtrium', LA, 0.32, 0xd9837b, { z: 0.35, holes: [mitral, cap([6, 5, 0], [9, 5.6, 0], 0.55), cap([6, 3.9, 0], [9, 3.4, 0], 0.55)], minus: LV, cell: 0.16 });
+    for (const [x, y, a] of [[2.2, -2.6, 0.25], [3.9, -2.7, -0.25], [-1.6, -1.6, 0.3], [-0.3, -2.9, 0.1]]) k.blob('papillary', { add: [cap([x, y - 1, -0.4], [x + a, y + 0.35, -0.2], 0.42, 0.24)] }, 0xc8625a, { cell: 0.1 });
+    k.tubes('chordae', [[2.45, -2.2, 2.2, 0.9], [2.45, -2.2, 2.6, 0.7], [3.65, -2.3, 3.7, 0.9], [3.65, -2.3, 3.2, 0.7], [-1.3, -1.2, -2.3, 0.7], [-1.3, -1.2, -2.9, 0.6], [-0.2, -2.5, -2.1, 0.5]].map(([a, b, c, d]) => ({ pts: [[a, b, -0.2], [c, d, 0]] as V3[], r: 0.045 })), 0xf5ead8, { hit: false, radial: 5 });
+    k.part('chordae').hit.push(cap([2.4, -2, -0.1], [2.5, 0.7, 0], 0.15));
+  }
   // Grandes vasos abiertos por delante.
-  const aortaP: V3[] = [[1.05, 1.5, -0.1], [0.75, 3.6, -0.1], [0.3, 6, 0], [0.5, 8.2, -0.2], [2.1, 9.5, -0.9], [3.9, 8.6, -2], [4.2, 5.6, -3], [4.2, 0, -3.4], [4.2, -5.6, -3.4]];
-  k.mesh('aorta', k.own(openTube(aortaP, (t) => 1.05 - 0.15 * t, 0.2, { gap: 2.2, open: [0, 0.1, 1], seg: 80 })), 0xd8423c);
-  k.part('aorta').hit.push(cap([0.4, 5, 0], [0.5, 8.2, -0.2], 1), cap([2, 9.4, -0.9], [3.6, 8.8, -1.7], 1));
-  k.tubes('aorta', [[0.6, 9.2, 0.2, 11.6], [1.7, 10, 1.5, 12], [2.8, 9.9, 3.2, 12]].map(([a, b, c, d]) => ({ pts: [[a, b, -0.7], [c, d, -0.7]] as V3[], r: 0.4 })), 0xd8423c, { hit: false });
-  const pulP: V3[] = [[-0.65, 1.4, 0.3], [-0.5, 3.6, 0.7], [0.4, 5.6, 1.1], [1.8, 6.9, 0.7], [4.4, 7.4, -0.6], [7.4, 7.7, -1]];
-  k.mesh('pulmonaryTrunk', k.own(openTube(pulP, (t) => 0.98 - 0.3 * t, 0.17, { gap: 2.2, open: [0, 0.1, 1], seg: 60 })), 0x9d4760);
-  k.tube('pulmonaryTrunk', [[1.2, 6.7, -0.5], [-1, 7, -1.4], [-4, 7.2, -1.6], [-7.2, 7.4, -1.4]], 0.62, 0x9d4760, { hit: true });
-  k.part('pulmonaryTrunk').hit.push(cap([-0.5, 3.6, 0.7], [1.8, 6.9, 0.7], 0.9));
-  k.mesh('venaCavaH', k.own(openTube([[-4.65, 12, 0], [-4.65, 9, 0], [-4.6, 6.2, 0]], 1, 0.16, { gap: 2.1, seg: 18 })), 0x87394f);
-  k.mesh('venaCavaH', k.own(openTube([[-5.3, -5, -0.8], [-5.2, -1.5, -0.7], [-4.75, 2.3, -0.4]], 1, 0.16, { gap: 2.1, seg: 18 })), 0x87394f);
-  k.part('venaCavaH').hit.push(cap([-4.65, 12, 0], [-4.6, 7, 0], 1), cap([-5.3, -5, -0.8], [-5, 1, -0.6], 1));
-  for (const [y0, y1] of [[5, 5.6], [3.9, 3.4]]) k.mesh('pulmonaryVeinsH', k.own(openTube([[9.6, y1, 0], [8, y1 - (y1 - y0) * 0.3, 0], [6.4, y0, 0]], 0.62, 0.12, { gap: 2, seg: 14 })), 0xe06a5c);
-  k.part('pulmonaryVeinsH').hit.push(cap([9.4, 5.5, 0], [7, 5.1, 0], 0.6), cap([9.4, 3.5, 0], [7, 3.8, 0], 0.6));
-  k.tubes('coronaries', [
+  const aortaP: V3[] = [[1.05, 1.5, -0.1], [0.75, 3.6, -0.1], [0.3, 6, 0], [0.5, 8.2, -0.2], [2.1, 9.5, -0.9], [3.9, 8.6, -2], [4.2, 5.6, -3], [4.2, 0, -3.4], [4.2, -5.6, -3.4]].map((p) => P(p as V3));
+  k.mesh('aorta', k.own(openTube(aortaP, (t) => R * (1.05 - 0.15 * t), 0.2, { gap: 2.2, open: [0, 0.1, 1], seg: 80 })), 0xd8423c);
+  k.part('aorta').hit.push(cap(P([0.4, 5, 0]), P([0.5, 8.2, -0.2]), R), cap(P([2, 9.4, -0.9]), P([3.6, 8.8, -1.7]), R));
+  k.tubes('aorta', [[0.6, 9.2, 0.2, 11.6], [1.7, 10, 1.5, 12], [2.8, 9.9, 3.2, 12]].map(([a, b, c, d]) => ({ pts: ([[a, b, -0.7], [c, d, -0.7]] as V3[]).map(P), r: 0.4 * R })), 0xd8423c, { hit: false });
+  const pulP: V3[] = [[-0.65, 1.4, 0.3], [-0.5, 3.6, 0.7], [0.4, 5.6, 1.1], [1.8, 6.9, 0.7], [4.4, 7.4, -0.6], [7.4, 7.7, -1]].map((p) => P(p as V3));
+  k.mesh('pulmonaryTrunk', k.own(openTube(pulP, (t) => (real ? 1.1 : 0.98) - 0.3 * t, 0.17, { gap: 2.2, open: [0, 0.1, 1], seg: 60 })), 0x9d4760);
+  k.tube('pulmonaryTrunk', ([[1.2, 6.7, -0.5], [-1, 7, -1.4], [-4, 7.2, -1.6], [-7.2, 7.4, -1.4]] as V3[]).map(P), 0.62 * R, 0x9d4760, { hit: true });
+  k.part('pulmonaryTrunk').hit.push(cap(P([-0.5, 3.6, 0.7]), P([1.8, 6.9, 0.7]), 0.9));
+  k.mesh('venaCavaH', k.own(openTube(([[-4.65, 12, 0], [-4.65, 9, 0], [-4.6, 6.2, 0]] as V3[]).map(P), R, 0.16, { gap: 2.1, seg: 18 })), 0x87394f);
+  k.mesh('venaCavaH', k.own(openTube(([[-5.3, -5, -0.8], [-5.2, -1.5, -0.7], [-4.75, 2.3, -0.4]] as V3[]).map(P), R, 0.16, { gap: 2.1, seg: 18 })), 0x87394f);
+  k.part('venaCavaH').hit.push(cap(P([-4.65, 12, 0]), P([-4.6, 7, 0]), R), cap(P([-5.3, -5, -0.8]), P([-5, 1, -0.6]), R));
+  for (const [y0, y1] of [[5, 5.6], [3.9, 3.4]]) k.mesh('pulmonaryVeinsH', k.own(openTube(([[9.6, y1, 0], [8, y1 - (y1 - y0) * 0.3, 0], [6.4, y0, 0]] as V3[]).map(P), 0.62 * R, 0.12, { gap: 2, seg: 14 })), 0xe06a5c);
+  k.part('pulmonaryVeinsH').hit.push(cap(P([9.4, 5.5, 0]), P([7, 5.1, 0]), 0.6), cap(P([9.4, 3.5, 0]), P([7, 3.8, 0]), 0.6));
+  if (!real) k.tubes('coronaries', [
     { pts: [[1.5, 3, -2.5], [2.6, 0.4, -3], [3, -3, -2.4], [3.4, -5.6, -1.4]], r: 0.16 }, { pts: [[5, 2.4, -1.6], [5.6, 0, -1.2], [5, -3, -1]], r: 0.14 }, { pts: [[-1.2, 2.6, -2.2], [-4.6, 1.8, -1.4], [-4.4, -0.6, -1.4], [-1.6, -4, -1.3]], r: 0.15 },
   ], 0xf2a33c);
   // Válvulas: dos valvas visibles en el corte, articuladas en el anillo.
-  const valve = (id: string, c: V3, w: number, L: number, dir: number, color = 0xfbeedd) => {
+  const valve = (id: string, c0: V3, w0: number, L0: number, dir: number, wr: number, color = 0xf3dcc8) => {
+    const c = P(c0);
+    const [w, L] = real ? [wr, (L0 / w0) * wr] : [w0, L0];
     const m = [-1, 1].map((s) => {
       const g = new THREE.Group();
       g.position.set(c[0] + s * w, c[1], c[2]);
@@ -54,34 +92,35 @@ const heart: SceneBuilder = (k) => {
     k.part(id).hit.push(ell(c, [w, 0.35, 0.8]));
     return (open: number) => { for (const { g, s } of m) g.rotation.z = -s * dir * (0.28 + 1.12 * open); };
   };
-  const vm = valve('mitralValve', [2.95, 1.75, -0.2], 0.95, 1.02, -1);
-  const vt = valve('tricuspidValve', [-3.25, 1.75, -0.2], 1, 1.08, -1);
-  const va = valve('aorticValve', [1, 2.35, -0.1], 0.82, 0.86, 1);
-  const vp = valve('pulmonaryValve', [-0.6, 2.35, 0.2], 0.78, 0.82, 1);
+  const vm = valve('mitralValve', [2.95, 1.75, -0.2], 0.95, 1.02, -1, 1.5);
+  const vt = valve('tricuspidValve', [-3.25, 1.75, -0.2], 1, 1.08, -1, 1.7);
+  const va = valve('aorticValve', [1, 2.35, -0.1], 0.82, 0.86, 1, 1.05);
+  const vp = valve('pulmonaryValve', [-0.6, 2.35, 0.2], 0.78, 0.82, 1, 0.9);
   // Sistema de conducción.
-  k.ball('sinusNode', [-5.1, 6.1, 0.5], [0.36, 0.5, 0.25], 0xffdf5a);
-  k.ball('avNode', [-1.95, 2.75, 0.4], [0.32, 0.3, 0.25], 0xffdf5a);
-  const inter: V3[][] = [[[-5.1, 6.1, 0.5], [-3.6, 6, 0.4], [-2.2, 4.4, 0.4], [-1.95, 2.75, 0.4]], [[-5.1, 6.1, 0.5], [-5.7, 4, 0.4], [-4, 2.6, 0.4], [-1.95, 2.75, 0.4]]];
-  const bach: V3[] = [[-5.1, 6.1, 0.5], [-1.5, 6.6, 0.1], [2.4, 5.8, 0.2], [4.6, 5.6, 0.3]];
+  k.ball('sinusNode', P([-5.1, 6.1, 0.5]), [0.36, 0.5, 0.25], 0xffdf5a);
+  k.ball('avNode', P([-1.95, 2.75, 0.4]), [0.32, 0.3, 0.25], 0xffdf5a);
+  const inter: V3[][] = [[[-5.1, 6.1, 0.5], [-3.6, 6, 0.4], [-2.2, 4.4, 0.4], [-1.95, 2.75, 0.4]], [[-5.1, 6.1, 0.5], [-5.7, 4, 0.4], [-4, 2.6, 0.4], [-1.95, 2.75, 0.4]]].map((l) => l.map((p) => P(p as V3)));
+  const bach: V3[] = [[-5.1, 6.1, 0.5], [-1.5, 6.6, 0.1], [2.4, 5.8, 0.2], [4.6, 5.6, 0.3]].map((p) => P(p as V3));
   k.tubes('internodal', [...inter, bach].map((pts) => ({ pts, r: 0.075 })), 0xf5cf4e);
-  const his: V3[] = [[-1.95, 2.75, 0.4], [-0.6, 1.6, 0.45], [0.35, 0.4, 0.5], [0.75, -1, 0.5]];
+  const his: V3[] = [[-1.95, 2.75, 0.4], [-0.6, 1.6, 0.45], [0.35, 0.4, 0.5], [0.75, -1, 0.5]].map((p) => P(p as V3));
   k.tube('hisBundle', his, 0.12, 0xffdf5a);
-  const lb: V3[][] = [[[0.35, 0.4, 0.5], [0.9, -1.8, 0.5], [1.7, -4.2, 0.5], [2.6, -5.2, 0.5]], [[0.35, 0.4, 0.5], [0.3, -1.6, 0.5], [0.8, -3.6, 0.5], [0.9, -4.7, 0.4]]];
-  const pk: V3[][] = [[[2.6, -5.2, 0.5], [4, -5, 0.45], [4.9, -2.6, 0.45], [5, 0, 0.4]], [[2.6, -5.2, 0.5], [3.3, -5.9, 0.4], [4.3, -4.4, 0.4]], [[0.9, -4.7, 0.4], [-0.6, -3.9, 0.45], [-2.6, -1.9, 0.4], [-4.3, -0.2, 0.4]], [[0.9, -4.7, 0.4], [0, -4.4, 0.4], [-1.4, -3, 0.4]]];
+  const lb: V3[][] = [[[0.35, 0.4, 0.5], [0.9, -1.8, 0.5], [1.7, -4.2, 0.5], [2.6, -5.2, 0.5]], [[0.35, 0.4, 0.5], [0.3, -1.6, 0.5], [0.8, -3.6, 0.5], [0.9, -4.7, 0.4]]].map((l) => l.map((p) => P(p as V3)));
+  const pk: V3[][] = [[[2.6, -5.2, 0.5], [4, -5, 0.45], [4.9, -2.6, 0.45], [5, 0, 0.4]], [[2.6, -5.2, 0.5], [3.3, -5.9, 0.4], [4.3, -4.4, 0.4]], [[0.9, -4.7, 0.4], [-0.6, -3.9, 0.45], [-2.6, -1.9, 0.4], [-4.3, -0.2, 0.4]], [[0.9, -4.7, 0.4], [0, -4.4, 0.4], [-1.4, -3, 0.4]]].map((l) => l.map((p) => P(p as V3)));
   k.tubes('purkinje', [...lb, ...pk].map((pts, i) => ({ pts, r: i < 2 ? 0.095 : 0.06 })), 0xf5cf4e);
   const roads = [{ p: path(inter[0]), a: 0.0, b: 0.075 }, { p: path(inter[1]), a: 0.0, b: 0.08 }, { p: path(bach), a: 0.0, b: 0.08 }, { p: path(his), a: 0.15, b: 0.18 }, ...lb.map((q) => ({ p: path(q), a: 0.17, b: 0.21 })), ...pk.map((q) => ({ p: path(q), a: 0.21, b: 0.27 }))];
   const pulse = k.swarm('impulse', roads.length * 4, 0xffffff, { r: 0.17, exact: true, glow: 0.9 });
-  k.part('impulse', { fixed: true, hit: [ell([-5.1, 6.1, 0.6], 0.05)] });
-  const rp = path([[-4.65, 13, 0], [-4.6, 8, 0], [-4.4, 4.6, 0], [-3.2, 2, 0], [-1.6, -1.4, 0], [-0.4, -2.6, 0], [-0.6, 1, 0.2], [-0.5, 3.6, 0.5], [0.8, 6, 0.7], [4.4, 7.4, -0.6], [8, 7.8, -1]]);
-  const rp2 = path([[-5.3, -6, -0.8], [-5.2, -1.5, -0.7], [-4.5, 3.6, 0], [-3.2, 2, 0], [-1.8, -1.2, 0], [-0.4, -2.6, 0], [-0.7, 1, 0.2], [-0.5, 3.6, 0.5], [0.8, 6, 0.7], [-1, 7, -1.2], [-7.6, 7.4, -1.4]]);
-  const lp = path([[10, 5.6, 0], [7, 5.1, 0], [4.6, 4.6, 0], [2.9, 1.8, 0], [2.7, -1.6, 0], [3, -3.2, 0], [1.4, -0.4, 0], [0.8, 3.4, 0], [0.4, 7.6, 0], [2.6, 9.3, -1], [4.2, 6, -2.8]]);
-  const lp2 = path([[10, 3.3, 0], [7, 3.8, 0], [4.6, 4.2, 0], [3, 1.8, 0], [3.2, -1.8, 0], [2.8, -3, 0], [1.2, -0.2, 0], [0.75, 3.6, 0], [0.4, 7.4, 0], [1.6, 10, -0.7], [1.5, 12.2, -0.7]]);
+  k.part('impulse', { fixed: true, hit: [ell(P([-5.1, 6.1, 0.6]), 0.05)] });
+  const rp = path(([[-4.65, 13, 0], [-4.6, 8, 0], [-4.4, 4.6, 0], [-3.2, 2, 0], [-1.6, -1.4, 0], [-0.4, -2.6, 0], [-0.6, 1, 0.2], [-0.5, 3.6, 0.5], [0.8, 6, 0.7], [4.4, 7.4, -0.6], [8, 7.8, -1]] as V3[]).map(P));
+  const rp2 = path(([[-5.3, -6, -0.8], [-5.2, -1.5, -0.7], [-4.5, 3.6, 0], [-3.2, 2, 0], [-1.8, -1.2, 0], [-0.4, -2.6, 0], [-0.7, 1, 0.2], [-0.5, 3.6, 0.5], [0.8, 6, 0.7], [-1, 7, -1.2], [-7.6, 7.4, -1.4]] as V3[]).map(P));
+  const lp = path(([[10, 5.6, 0], [7, 5.1, 0], [4.6, 4.6, 0], [2.9, 1.8, 0], [2.7, -1.6, 0], [3, -3.2, 0], [1.4, -0.4, 0], [0.8, 3.4, 0], [0.4, 7.6, 0], [2.6, 9.3, -1], [4.2, 6, -2.8]] as V3[]).map(P));
+  const lp2 = path(([[10, 3.3, 0], [7, 3.8, 0], [4.6, 4.2, 0], [3, 1.8, 0], [3.2, -1.8, 0], [2.8, -3, 0], [1.2, -0.2, 0], [0.75, 3.6, 0], [0.4, 7.4, 0], [1.6, 10, -0.7], [1.5, 12.2, -0.7]] as V3[]).map(P));
   const cells = k.swarm('bloodH', 120, 0xffffff, { geo: rbcGeometry(k.q) });
-  k.part('bloodH', { fixed: true, hit: [ell([2.8, -1.4, 0], [0.7, 1, 0.4])] });
+  k.part('bloodH', { fixed: true, hit: [ell(P([2.8, -1.4, 0]), [0.7, 1, 0.4])] });
   // En la sístole la sangre pasa de venas a aurículas y de ventrículos a arterias; en la diástole, de aurícula a ventrículo y de arteria a los órganos.
   const U = [0, 0.2, 0.46, 0.76, 1];
   const v = new THREE.Vector3();
-  const wall = (id: string, base: V3, vol: number, ref: number, amt: number) => {
+  const wall = (id: string, b0: V3, vol: number, ref: number, amt: number) => {
+    const base = P(b0);
     const q = Math.cbrt(clamp01(vol / ref) * 0.999 + 0.001);
     const g = k.parts.get(id)!.group;
     const s = 1 - (1 - q) * amt;
@@ -102,7 +141,7 @@ const heart: SceneBuilder = (k) => {
     const time = mod1(s?.ph ?? 0.6) * (60 / hr);
     let n = 0;
     for (const r of roads) for (let j = 0; j < 4; j++) { const u = (time - r.a) / (r.b - r.a) - j * 0.12; if (s && u > 0 && u < 1) { r.p(u, v); pulse.set(n++, v.x, v.y, v.z + 0.12, 1 - j * 0.2); } else pulse.hide(n++); }
-    if (s && time > 0.075 && time < 0.16) pulse.set(0, -1.95, 2.75, 0.75, 1.5);
+    if (s && time > 0.075 && time < 0.16) { const n0 = P([-1.95, 2.75, 0.75]); pulse.set(0, n0[0], n0[1], n0[2], 1.5); };
     const g = mod1((s?.ph ?? 0.6) - 0.24);
     const W = Math.floor((s?.ph ?? 0.6) - 0.24) * 2 + ease(g / 0.34) + ease((g - 0.38) / 0.55);
     for (let i = 0; i < cells.n; i++) {
@@ -112,8 +151,8 @@ const heart: SceneBuilder = (k) => {
       const sg = Math.floor(w);
       const u = U[sg] + (U[sg + 1] - U[sg]) * (w - sg);
       (right ? (i % 4 ? rp : rp2) : i % 4 === 1 ? lp : lp2)(u, v);
-      const wide = u > 0.28 && u < 0.62 ? 0.75 : 0.42;
-      cells.set(i, v.x + Math.sin(i * 2.4) * wide, v.y + Math.cos(i * 1.9) * wide * 0.7, v.z + 0.15 * Math.sin(i), 0.24 * Math.min(1, u * 9, (1 - u) * 9), i, i * 2, 0.5);
+      const wide = u > 0.28 && u < 0.62 ? 0.75 * R : 0.42 * R;
+      cells.set(i, v.x + Math.sin(i * 2.4) * wide, v.y + Math.cos(i * 1.9) * wide * 0.7, v.z + 0.15 * Math.sin(i), 0.24 * R * Math.min(1, u * 9, (1 - u) * 9), i, i * 2, 0.5);
       cells.color(i, right ? bloodColor(0.7) : bloodColor(0.98));
     }
   };
@@ -314,3 +353,4 @@ const erythrocyte: SceneBuilder = (k) => {
 
 export const SCENES: Record<string, SceneBuilder> = { heart, circuit, bloodFlow, clot, vesselWall, erythrocyte };
 export { hemoglobinShape, reticulum, tileGeometry };
+export const MODELS: Record<string, readonly ModelPack[]> = { heart: ['organs'] };

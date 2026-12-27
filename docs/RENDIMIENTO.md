@@ -75,21 +75,22 @@ Presupuesto por vista: 200 llamadas y 500 000 triángulos en cualquier calidad, 
 
 | | Alta | Media | Baja |
 |---|---|---|---|
-| Mediana de las 107 vistas | 18 llamadas / 118 k | 18 / 70 k | 18 / 44 k |
+| Mediana de las 107 vistas | 18 llamadas / 115 k | 18 / 66 k | 18 / 42 k |
 | Máximo de llamadas (`immuneResponse`) | 103 | 103 | 103 |
-| Máximo de triángulos | 398 k | 281 k | 175 k |
+| Máximo de triángulos | 448 k | 324 k | 182 k |
 
 Las más pesadas en Alta:
 
 | Vista | Alta | Media | Baja |
 |---|---|---|---|
+| `exerciseBody` | 56 / 448 k | 56 / 324 k | 56 / 182 k |
 | `circuit` | 14 / 398 k | 14 / 148 k | 14 / 89 k |
 | `clot` | 8 / 338 k | 8 / 162 k | 8 / 93 k |
-| `heart` | 33 / 333 k | 33 / 134 k | 33 / 84 k |
-| `exerciseBody` | 56 / 325 k | 56 / 281 k | 56 / 166 k |
 | `axonMembrane` | 29 / 319 k | 29 / 144 k | 29 / 88 k |
+| `membrane` | 21 / 315 k | 21 / 139 k | 21 / 99 k |
+| `heart` | 30 / 305 k | 30 / 122 k | 30 / 78 k |
 
-En un equipo de escritorio con Linux, GeForce RTX 5070 y Chromium sin ventana, a 760×560, 48 vistas en Alta tardaron unos 17 ms por cuadro, el ritmo de la pantalla; el corazón en marcha llegó a 33 ms en una lectura. No se ha medido en equipos modestos ni en teléfonos reales, y el material nuevo exige más a la tarjeta gráfica que el anterior. Baja quita las sombras y el relieve fino, y la calidad automática baja un nivel si no se llega a 28 fps.
+En un equipo de escritorio con Linux, GeForce RTX 5070 y Chromium sin ventana, a 760×560, 48 vistas en Alta tardaron unos 17 ms por cuadro, el ritmo de la pantalla; con un proceso en marcha el dibujo se renovó cada 33 ms en las tres calidades, mientras el navegador seguía a unos 17 ms. No se ha medido en equipos modestos ni en teléfonos reales, y el material nuevo exige más a la tarjeta gráfica que el anterior. Los modelos anatómicos suman 5,8 MB en siete paquetes, y cada vista descarga solo los suyos: 0,5 MB la piel y hasta 4,1 MB el cuerpo en ejercicio. Baja quita las sombras y el relieve fino, y la calidad automática baja un nivel si no se llega a 28 fps.
 
 La calidad no cambia los valores: el dominio no conoce el nivel gráfico, y una prueba e2e compara el estado antes y después del cambio. En la consola, `window.__atlasStats` muestra llamadas, triángulos y milisegundos por cuadro.
 

@@ -6,8 +6,10 @@ import { clamp01, COL, ease, mix, mod1, mol, openTube, path, redCells, rodBetwee
 import { bx, cachedGeometry, dot, cap, ell, sphere, type V3 } from '../kit';
 import { fieldOf } from '../sdf';
 import { slab } from './skin';
+import type { ModelPack } from '../../models';
 
 const TAU = Math.PI * 2;
+const UPV = new THREE.Vector3(0, 1, 0);
 const BONE = 0xf4e8cb;
 const CART = 0xa8dbe8;
 const trabeculae = (x: number, y: number, z: number, s = 1) => Math.abs(Math.sin(x * 2.3 * s) * Math.cos(y * 2.1 * s) + Math.sin(y * 2.3 * s) * Math.cos(z * 2.2 * s) + Math.sin(z * 2.4 * s) * Math.cos(x * 2 * s)) - 0.34;
@@ -24,7 +26,26 @@ const jointTypes: SceneBuilder = (k, o) => {
   const C = (add: Parameters<typeof fieldOf>[0]['add'], name: string, x: { cut?: typeof add; into?: THREE.Object3D } = {}) => k.blob('jointCartilage', { add, cut: x.cut, blend: 0.2 }, CART, { cell: 0.14, name: `${t}${name}`, into: x.into });
   let pose: (a: number) => void = () => {};
   const deg = Math.PI / 180;
-  if (t === 'hinge') {
+  if (k.real) {
+    // Huesos reales con su cartílago; cada tipo se mueve sobre el mismo eje que muestra la guía.
+    const look = { look: 'bone' as const };
+    k.model('fixedBone', `${t}.fixed`, BONE, look);
+    k.model('movingBone', `${t}.moving`, BONE, { ...look, into: mov });
+    k.model('jointCartilage', `${t}.fixedC`, CART, { hit: false });
+    k.model('jointCartilage', `${t}.movingC`, CART, { into: cm });
+    if (t === 'pivot') k.blob('jointLigament', { add: [cap([0.7, 2.9, 0], [0.7, 3.9, 0], 1.72)], cut: [cap([0.7, 0, 0], [0.7, 7, 0], 1.5)], shape: (d, _x, y) => Math.max(d, 2.75 - y, y - 4) }, 0xe8d6b4, { cell: 0.11 });
+    const spin = new THREE.Vector3();
+    pose = (a) => {
+      for (const g of [mov, cm]) {
+        if (t === 'hinge') g.rotation.x = -a * deg;
+        else if (t === 'ball') g.rotation.set(-a * deg, 0, a * 0.22 * deg);
+        else if (t === 'pivot') { g.rotation.y = a * deg; g.position.copy(spin.set(-0.7, 0, 0).applyAxisAngle(UPV, a * deg)); g.position.x += 0.7; }
+        else if (t === 'saddle') g.rotation.set(a * 0.45 * deg, 0, -a * deg * 0.8);
+        else if (t === 'plane') g.position.x = a * 0.1;
+        else g.rotation.set(-a * deg * 0.8, 0, a * 0.3 * deg);
+      }
+    };
+  } else if (t === 'hinge') {
     // Codo: tróclea del húmero y cúbito; gira sobre un solo eje.
     B([cap([0, 9, 0], [0, 1.6, 0], 1, 1.15), cap([-1.7, 0, 0], [1.7, 0, 0], 1.35), ell([0, 1, 0], [2, 1.4, 1.1])], 'h');
     C([cap([-1.6, 0, 0], [1.6, 0, 0], 1.48)], 'hc', { cut: [ell([0, 2.2, 0], [4, 1.8, 3])] });
@@ -95,6 +116,18 @@ const jointTypes: SceneBuilder = (k, o) => {
 
 const longBone: SceneBuilder = (k) => {
   k.view([0.3, 0.14, 1], 1.03);
+  if (k.real) {
+    // Fémur real cortado por delante; la diáfisis está acortada para ver las dos epífisis.
+    k.model('compactBone', 'femur.compact', BONE, { look: 'bone', tones: [0xfff4dc] });
+    k.model('spongyBone', 'femur.spongy', 0xd9a896, { look: 'bone', tones: [0xe9c3b2] });
+    k.model('yellowMarrow', 'femur.marrow', 0xf0cc70);
+    k.model('articularCartilage', 'femur.cartilage', CART);
+    k.model('periosteum', 'femur.periosteum', 0xd98a80);
+    k.tubes('epiphysealLine', [{ pts: [[-2, 9.5, 0.14], [-1.75, 9.9, 0.14], [-1.85, 10.6, 0.14]], r: 0.06 }, { pts: [[-2, -8.2, 0.14], [0, -7.9, 0.14], [1.9, -8.2, 0.14]], r: 0.06 }], 0x8fb7c8);
+    k.tubes('nutrientArtery', [{ pts: [[2.8, 1.6, -0.3], [1.2, 1, 0.1], [0.15, 0.6, 0.2], [0, 3.6, 0.2]], r: 0.1 }, { pts: [[0.15, 0.6, 0.2], [0, -3.8, 0.2]], r: 0.085 }], COL.artery);
+    k.tube('endosteum', [[-0.55, 4, 0.12], [-0.56, 0, 0.12], [-0.55, -4.2, 0.12]], 0.045, 0xd98ac0);
+    return () => {};
+  }
   // Fémur abierto por delante: compacto, esponjoso, médula, cartílago y periostio.
   const out = [cap([0, 6, 0], [0, -6, 0], 1.3, 1.35), ell([-0.4, 8, 0], [1.7, 1.6, 1.5]), ell([-2, 9.6, 0], 1.55), cap([-0.4, 8, 0], [-1.9, 9.4, 0], 1.2), ell([1.3, 8.7, 0], [1, 1.3, 1]), ell([-1.3, -8.4, 0], [1.7, 1.8, 1.8]), ell([1.3, -8.4, 0], [1.7, 1.8, 1.8])];
   const F = fieldOf({ add: out, blend: 0.9 });
@@ -477,3 +510,4 @@ const crossBridge: SceneBuilder = (k) => {
 };
 
 export const SCENES: Record<string, SceneBuilder> = { jointTypes, longBone, osteon, boneRemodel, fracture, muscleBelly, muscleFiber, sarcomere, crossBridge };
+export const MODELS: Record<string, readonly ModelPack[]> = { jointTypes: ['organs'], longBone: ['organs'] };
