@@ -1,15 +1,20 @@
 /** Respiración: pulmones y mecánica, alvéolo, camino del oxígeno, sangre y tejido, hemoglobina. */
+import { lip } from '../sdf';
+import { toReal } from '../../models/fit';
 import * as THREE from 'three';
 import { hbSaturation, o2Pressures, type O2State, type VentState } from '../../../../simulation/atlas-models/circulation';
 import type { SceneBuilder } from '..';
 import { bilayer, bloodColor, cell, clamp01, COL, decor, ease, lin, mitochondrion, mix, mod1, mol, openTube, path, redCells, wander } from '../bio';
 import { both, cap, ell, type Kit, type Swarm, type V3 } from '../kit';
 import { organ, tubesOf } from '../organs';
+import type { ModelPack } from '../../models';
 
 const TAU = Math.PI * 2;
 
 const lungs: SceneBuilder = (k) => {
   k.view([0.22, 0.08, 1], 1.04);
+  // Lo que la colección no trae (ramas finas, alvéolos, aire) se deforma al tórax real.
+  k.fit = k.real;
   organ(k, 'larynx', 'larynxL');
   tubesOf(k, 'trachea', 'tracheaL');
   tubesOf(k, 'bronchi', 'bronchiL');
@@ -39,12 +44,16 @@ const lungs: SceneBuilder = (k) => {
   }
   k.tubes('bronchioles', branches, 0xcfe0e4, { radial: 6, hit: false });
   k.part('bronchioles').hit.push(...branches.filter((b) => b.r > 0.17).map((b) => cap(b.pts[0], b.pts[2], b.r + 0.1)));
-  const sacs = k.swarm('alveoliL', ends.length * 5, 0xf2a7a4, { r: 0.42, exact: true, outline: false });
-  ends.forEach((e, i) => { for (let j = 0; j < 5; j++) sacs.set(i * 5 + j, e[0] + Math.cos(j * 1.26) * 0.42, e[1] + Math.sin(j * 1.26) * 0.42, e[2] + (j % 2 ? 0.3 : -0.3), 1); });
+  const sacs = k.swarm('alveoliL', ends.length * 5, 0xf2a7a4, { r: 0.42, exact: true });
+  const at = k.real ? toReal : (p: V3): V3 => p;
+  ends.map(at).forEach((e, i) => { for (let j = 0; j < 5; j++) sacs.set(i * 5 + j, e[0] + Math.cos(j * 1.26) * 0.42, e[1] + Math.sin(j * 1.26) * 0.42, e[2] + (j % 2 ? 0.3 : -0.3), 1); });
   tubesOf(k, 'ribs', 'ribcageL', { pick: (i) => i < 20, op: 0.8, ghost: true, radial: 6 });
-  k.blob('diaphragmL', { add: [ell([-4.6, 107.4, -0.4], [9.4, 9, 9]), ell([5, 106.8, -0.4], [9, 8.6, 9])], blend: 2, shape: (d, _x, y) => Math.max(Math.abs(d) - 0.55, 105.5 - y) }, 0xb84f47, { cell: 0.4, stripes: 3, stripeAxis: 0 });
-  const air = k.swarm('airL', 90, 0xbfe9ff, { r: 0.24, outline: false, glow: 0.5 });
-  const routes = Array.from({ length: 10 }, (_, i) => { const e = ends[Math.floor((i / 10) * ends.length)]; const s = Math.sign(e[0]); return path([[0, 156, 9], [0, 150, 2.6], [0, 143, 1.2], [0, 134, -1.6], [0, 128.4, -2.4], [s * 2.6, 127, -1.6], [s * 5, 126, -0.8], [(s * 5 + e[0]) / 2, (126 + e[1]) / 2, e[2] / 2], e]); });
+  if (!k.model('diaphragmL', 'diaphragm', 0xb84f47, { look: 'muscle', tones: [0xe8dcc6] })) k.blob('diaphragmL', { add: [ell([-4.6, 107.4, -0.4], [9.4, 9, 9]), ell([5, 106.8, -0.4], [9, 8.6, 9])], blend: 2, shape: (d, _x, y) => lip(0.55, Math.abs(d) - 0.55, 105.5 - y) }, 0xb84f47, { cell: 0.4, stripes: 3, stripeAxis: 0 });
+  const air = k.swarm('airL', 90, 0xbfe9ff, { r: 0.24, glow: 0.5 });
+  const routes = Array.from({ length: 10 }, (_, i) => { const e = ends[Math.floor((i / 10) * ends.length)]; const s = Math.sign(e[0]); const mid: V3 = [(s * 5 + e[0]) / 2, (126 + e[1]) / 2, e[2] / 2];
+    // Con el modelo real el aire sigue la laringe, la tráquea y los bronquios principales tal como están en él.
+    if (k.real) return path([[0, 152, 2], [0, 147, 1.2], [0, 142, 0.4], [0, 137.6, -0.4], [s * 2.6, 134.2, -0.8], [s * 5.2, 131.2, -0.4], at(mid), at(e)]);
+    return path([[0, 156, 9], [0, 150, 2.6], [0, 143, 1.2], [0, 134, -1.6], [0, 128.4, -2.4], [s * 2.6, 127, -1.6], [s * 5, 126, -0.8], mid, e]); });
   const right = k.parts.get('rightLungL')!.group;
   const left = k.parts.get('leftLungL')!.group;
   const inner = [k.parts.get('bronchioles')!.group, k.parts.get('alveoliL')!.group];
@@ -78,13 +87,13 @@ const alveolus: SceneBuilder = (k) => {
   k.view([0.12, 0.28, 1], 1.08);
   const c: Array<[V3, number]> = [[[0, 0.6, 0], 4.2], [[-5.2, 3, -1.4], 3], [[5, 3.4, -1.6], 3], [[0.2, 5.8, -1.8], 3.1]];
   k.part('typeICell', { fixed: true, anchor: [-3.4, -1.6, 0.6] });
-  k.blob('typeICell', { add: c.map(([p, r]) => ell(p, r)), blend: 0.5, shape: (d, x, _y, z) => Math.max(Math.abs(d + 0.2) - 0.21, z - 0.7 - 0.12 * Math.sin(x * 1.3)) }, 0xf3b9b0, { cell: 0.18, cap: 0xffd9cf });
+  k.blob('typeICell', { add: c.map(([p, r]) => ell(p, r)), blend: 0.5, shape: (d, x, _y, z) => lip(0.21, Math.abs(d + 0.2) - 0.21, z - 0.7 - 0.12 * Math.sin(x * 1.3)) }, 0xf3b9b0, { cell: 0.18, cap: 0xffd9cf });
   k.part('alveolarSpace', { fixed: true, hit: [ell([0, 1.2, -1], 1.2)], anchor: [0, 1.4, 0] });
   for (const [x, y, z] of [[-2.9, 2.9, 0.1], [3.2, -1.5, 0.2], [-1.4, -2.9, -1.4]] as V3[]) {
     k.ball('typeIICell', [x, y, z], [0.72, 0.62, 0.66], 0xf0c26a);
-    k.ball('typeIICell', [x, y, z + 0.45], 0.3, COL.nucleus, { hit: false, outline: false });
+    k.ball('typeIICell', [x, y, z + 0.45], 0.3, COL.nucleus, { hit: false });
   }
-  const lam = k.swarm('surfactant', 90, 0xbdf0e2, { r: 0.11, outline: false });
+  const lam = k.swarm('surfactant', 90, 0xbdf0e2, { r: 0.11 });
   for (let i = 0; i < lam.n; i++) { const a = i * 2.399; const y = -0.98 + 1.5 * ((i + 0.5) / lam.n); const r = Math.sqrt(1 - y * y); const p: V3 = [Math.cos(a) * r, y, -Math.abs(Math.sin(a) * r)]; lam.set(i, p[0] * 3.9, 0.6 + p[1] * 3.9, p[2] * 3.9, 1); }
   k.part('surfactant').hit.push(ell([-2.6, -1.9, -1.6], 0.5));
   k.blob('alveolarMacrophage', { add: [ell([1.8, -1.9, -0.6], [0.85, 0.7, 0.75]), ell([2.5, -2.2, -0.4], [0.5, 0.35, 0.4]), ell([1.1, -2.3, -0.3], [0.45, 0.35, 0.4]), ell([2.1, -1.2, -0.5], [0.35, 0.45, 0.35])], blend: 0.35 }, 0xd6dff5, { cell: 0.09 });
@@ -100,12 +109,12 @@ const alveolus: SceneBuilder = (k) => {
   k.mesh('capillaryA', k.own(openTube(way, 1.12, 0.14, { gap: 2.7, open: [0, 0.1, 1], seg: 70 })), 0xe2686a);
   k.part('capillaryA').hit.push(cap(way[0], way[1], 1.1), cap(way[4], way[5], 1.1));
   k.part('respMembrane', { fixed: true, hit: [cap([-1.6, -3.62, 0.7], [1.6, -3.62, 0.7], 0.22)], anchor: [0, -3.6, 0.8] });
-  k.tube('respMembrane', [[-2.4, -3.2, 0.72], [0, -3.68, 0.72], [2.4, -3.2, 0.72]], 0.07, 0xffe08a, { hit: false, outline: false, glow: 0.3 });
+  k.tube('respMembrane', [[-2.4, -3.2, 0.72], [0, -3.68, 0.72], [2.4, -3.2, 0.72]], 0.07, 0xffe08a, { hit: false, glow: 0.3 });
   const at = path(way);
   const rbc = redCells(k, 'redCellsA', 15, (u, v) => at(u, v), 0.66, 0.32);
   k.part('redCellsA').hit.push(ell([0, -4.75, 0.7], [1, 0.6, 0.6]));
-  const o2 = mol(k, 'oxygenMol', 90, 'o2', COL.o2, { outline: false });
-  const co2 = mol(k, 'co2Mol', 50, 'co2', COL.co2, { outline: false });
+  const o2 = mol(k, 'oxygenMol', 90, 'o2', COL.o2);
+  const co2 = mol(k, 'co2Mol', 50, 'co2', COL.co2);
   const rnd = decor(5);
   const spot = Array.from({ length: 90 }, (): V3 => { const a = rnd() * TAU; const b = Math.acos(rnd() * 2 - 1); const r = 3.3 * Math.cbrt(rnd()); return [Math.sin(b) * Math.cos(a) * r, 0.6 + Math.cos(b) * r, -Math.abs(Math.sin(b) * Math.sin(a) * r) * 0.9]; });
   const v = new THREE.Vector3();
@@ -151,7 +160,7 @@ const oxygenPath: SceneBuilder = (k) => {
   for (let i = 0; i < 6; i++) k.tube('airway', Array.from({ length: 9 }, (_, j): V3 => { const a = 1 + (j / 8) * 4.6; return [-13 + Math.sin(a + 0.3) * (1.42 - i * 0.07), 13 - i * 1.05, Math.cos(a + 0.3) * (1.42 - i * 0.07)]; }), 0.13, 0x9fc6cf, { hit: false, radial: 6 });
   k.part('airway').hit.push(cap([-13, 13, 0], [-13, 6, 0], 1.4, 1));
   k.part('alveolusP', { fixed: true });
-  k.blob('alveolusP', { add: [ell([-13, 2.6, 0], 2.7), ell([-15.6, 4.4, -0.6], 1.7), ell([-10.6, 4.6, -0.6], 1.7), cap([-13, 5, 0], [-13, 6, 0], 0.95)], blend: 0.4, cut: [cap([-13, 4, 0], [-13, 8, 0], 0.72)], shape: (d, _x, _y, z) => Math.max(Math.abs(d + 0.16) - 0.17, z - 0.55) }, 0xf3b0a8, { cell: 0.14 });
+  k.blob('alveolusP', { add: [ell([-13, 2.6, 0], 2.7), ell([-15.6, 4.4, -0.6], 1.7), ell([-10.6, 4.6, -0.6], 1.7), cap([-13, 5, 0], [-13, 6, 0], 0.95)], blend: 0.4, cut: [cap([-13, 4, 0], [-13, 8, 0], 0.72)], shape: (d, _x, _y, z) => lip(0.17, Math.abs(d + 0.16) - 0.17, z - 0.55) }, 0xf3b0a8, { cell: 0.14 });
   k.part('barrierP', { fixed: true, hit: [cap([-14.2, 0, 0.7], [-11.8, 0, 0.7], 0.3)], anchor: [-13, 0.1, 0.8] });
   k.tube('barrierP', [[-15, 0.75, 0.6], [-13, -0.08, 0.6], [-11, 0.75, 0.6]], 0.13, 0xffe08a, { hit: false, glow: 0.3 });
   // Circuito: capilar pulmonar → corazón izquierdo → capilar del tejido → corazón derecho → pulmón.
@@ -163,21 +172,21 @@ const oxygenPath: SceneBuilder = (k) => {
   k.part('veinReturn', { fixed: true, hit: [cap([4, -6.55, 0.2], [8, -6.6, 0.2], 0.95)] });
   k.mesh('veinReturn', k.own(openTube(ven, 0.95, 0.13, { gap: 2.5, seg: 110 })), 0x93405a);
   k.part('tissueCapO', { fixed: true, hit: [cap([6.4, -2.95, 0.5], [9, -2.7, 0.5], 0.95)] });
-  k.blob('leftHeartO', { add: [cap([0.9, 0.8, 0], [0.4, -3.2, 0], 1.9, 0.7), ell([1.2, 1.7, -0.4], [1.3, 1, 1.1])], blend: 0.6, shape: (d, _x, _y, z) => Math.max(Math.abs(d + 0.28) - 0.3, z - 0.35) }, 0xc2413f, { cell: 0.14 });
-  k.blob('rightHeartO', { add: [cap([-1.6, -0.2, -0.4], [-0.4, -3.6, -0.4], 1.35, 0.6), ell([-1.7, 1, -0.6], [1.1, 0.9, 1])], blend: 0.5, shape: (d, _x, _y, z) => Math.max(Math.abs(d + 0.16) - 0.18, z - 0.1) }, 0x9d4258, { cell: 0.13 });
+  k.blob('leftHeartO', { add: [cap([0.9, 0.8, 0], [0.4, -3.2, 0], 1.9, 0.7), ell([1.2, 1.7, -0.4], [1.3, 1, 1.1])], blend: 0.6, shape: (d, _x, _y, z) => lip(0.3, Math.abs(d + 0.28) - 0.3, z - 0.35) }, 0xc2413f, { cell: 0.14 });
+  k.blob('rightHeartO', { add: [cap([-1.6, -0.2, -0.4], [-0.4, -3.6, -0.4], 1.35, 0.6), ell([-1.7, 1, -0.6], [1.1, 0.9, 1])], blend: 0.5, shape: (d, _x, _y, z) => lip(0.18, Math.abs(d + 0.16) - 0.18, z - 0.1) }, 0x9d4258, { cell: 0.13 });
   k.part('tissueCellO', { fixed: true });
   cell(k, 'tissueCellO', [11.6, 2.6, 0], [3.6, 2.9, 2.6], 0xf0c08a, { nc: [9.8, 3.4, 0.2], nr: 0.9, organelles: false });
   mitochondrion(k, 'mitochondrionO', [12.9, 2.7, 0.9], 0.85, { rot: 0.35 });
   k.part('interstitiumO', { fixed: true, hit: [ell([9.4, -1, 0.9], [1.6, 0.45, 0.6])], anchor: [9.4, -1, 0.9] });
-  const fib = k.swarm('interstitiumO', 26, 0xe8dcc0, { r: 0.09, outline: false });
+  const fib = k.swarm('interstitiumO', 26, 0xe8dcc0, { r: 0.09 });
   for (let i = 0; i < fib.n; i++) fib.set(i, 6.6 + (i % 13) * 0.5, -1.3 + Math.sin(i * 2) * 0.35, 0.3 + (i % 3) * 0.3, [2.2, 0.5, 0.5], 0, 0, Math.sin(i) * 0.6);
   const A = path(art);
   const V = path(ven);
   const loop = (u: number, v: THREE.Vector3) => (u < 0.5 ? A(u * 2, v) : V((u - 0.5) * 2, v));
   const rbc = redCells(k, 'redCellO', 46, loop, 0.5, 0.3);
   k.part('redCellO').hit.push(ell([-6.4, -2.9, 0.6], [0.8, 0.6, 0.6]));
-  const o2 = mol(k, 'oxygenMol', 70, 'o2', COL.o2, { outline: false });
-  const co2 = mol(k, 'co2Mol', 60, 'co2', COL.co2, { outline: false });
+  const o2 = mol(k, 'oxygenMol', 70, 'o2', COL.o2);
+  const co2 = mol(k, 'co2Mol', 60, 'co2', COL.co2);
   const tag = k.swarm('tracer', 1, 0xffffff, { r: 0.42, exact: true, glow: 0.6 });
   k.part('tracer', { fixed: true });
   const inn = path([[-13, 13.6, 0], [-13, 9, 0], [-13, 5, 0], [-13, 2.4, 0.3], [-12.8, 0.2, 0.7], [-12.2, -1.4, 0.8]]);
@@ -223,7 +232,7 @@ export function hemoglobinShape(k: Kit, part: string, r: number, o: { into?: THR
   const p: V3[] = [[-0.62, 0.55, 0.22], [0.62, 0.55, -0.22], [0.62, -0.55, 0.22], [-0.62, -0.55, -0.22]];
   p.forEach((q, i) => {
     k.blob(part, { add: [ell([0, 0, 0], [0.62 * r, 0.56 * r, 0.6 * r]), ell([0.25 * r, 0.22 * r, 0.1 * r], 0.4 * r), ell([-0.26 * r, -0.18 * r, 0.12 * r], 0.4 * r)], blend: 0.2 * r }, i % 2 ? 0xe0705f : 0xb84a58, { cell: r * 0.1, name: 'glob', at: [q[0] * r, q[1] * r, q[2] * r], hit: false, into: o.into });
-    k.mesh(part, k.own(new THREE.CylinderGeometry(0.3 * r, 0.3 * r, 0.07 * r, 12)), 0x7d1f2b, { at: [q[0] * r, q[1] * r, q[2] * r + 0.6 * r], rot: [Math.PI / 2 - 0.3, 0, 0.3], outline: false, into: o.into });
+    k.mesh(part, k.own(new THREE.CylinderGeometry(0.3 * r, 0.3 * r, 0.07 * r, 12)), 0x7d1f2b, { at: [q[0] * r, q[1] * r, q[2] * r + 0.6 * r], rot: [Math.PI / 2 - 0.3, 0, 0.3], into: o.into });
   });
   return p.map((q) => new THREE.Vector3(q[0] * r, q[1] * r, q[2] * r + 0.78 * r));
 }
@@ -248,11 +257,11 @@ const bloodGas: SceneBuilder = (k) => {
   });
   k.blob('carbonicAnhydrase', { add: [ell([-0.9, 1.6, 0.9], [0.7, 0.62, 0.55]), ell([-0.5, 1.95, 1], 0.4)], cut: [ell([-0.95, 2.1, 1.2], 0.3)], blend: 0.2 }, 0x7fc86d, { cell: 0.08 });
   k.tubes('chlorideExchanger', [[-0.24], [0.24]].map(([d]) => ({ pts: [[4.2 + d, 1.95 + d * -0.6, 0.6], [4.75 + d, 2.75 + d * -0.6, 0.6]] as V3[], r: 0.24 })), 0xb58cff);
-  const o2 = mol(k, 'oxygenMol', 26, 'o2', COL.o2, { exact: true, outline: false });
-  const co2 = mol(k, 'co2Mol', 20, 'co2', COL.co2, { exact: true, outline: false });
-  const bic = mol(k, 'bicarbonateMol', 26, 'tetra', 0x8fd4ff, { exact: true, outline: false });
+  const o2 = mol(k, 'oxygenMol', 26, 'o2', COL.o2, { exact: true });
+  const co2 = mol(k, 'co2Mol', 20, 'co2', COL.co2, { exact: true });
+  const bic = mol(k, 'bicarbonateMol', 26, 'tetra', 0x8fd4ff, { exact: true });
   const other = redCells(k, 'redCellG', 9, path([[-14, -2.6, -2.4], [-5, 2.7, -2.8], [4, -2.8, -2.6], [14, 2.2, -2.6]]), 1.5, 0.4);
-  const pl = k.swarm('plasmaG', 60, 0xf5dfa8, { r: 0.09, outline: false });
+  const pl = k.swarm('plasmaG', 60, 0xf5dfa8, { r: 0.09 });
   const rnd = decor(2);
   const spot = Array.from({ length: 60 }, (): V3 => { const a = rnd() * TAU; const r = 4.4 * Math.sqrt(rnd()); return [-12 + rnd() * 24, Math.sin(a) * r, -Math.abs(Math.cos(a) * r) * 0.9 + 0.6]; });
   return (f) => {
@@ -324,8 +333,8 @@ const tissueCapillary: SceneBuilder = (k) => {
   const at = path(way);
   const rbc = redCells(k, 'redCellsT', 13, at, 1.05, 0.42);
   k.part('redCellsT').hit.push(ell([-1, -3.2, 0.4], [1.2, 0.9, 0.8]));
-  const o2 = mol(k, 'oxygenMol', 60, 'o2', COL.o2, { outline: false });
-  const co2 = mol(k, 'co2Mol', 46, 'co2', COL.co2, { outline: false });
+  const o2 = mol(k, 'oxygenMol', 60, 'o2', COL.o2);
+  const co2 = mol(k, 'co2Mol', 46, 'co2', COL.co2);
   const mito: V3[] = [[0.4, 3.6, 1], [5.6, 4.6, 0.6], [6, 2.2, 1.2]];
   return (f) => {
     const s = f.s as O2State | null;
@@ -382,3 +391,4 @@ const hemoglobin: SceneBuilder = (k) => {
 
 export const SCENES: Record<string, SceneBuilder> = { lungs, alveolus, oxygenPath, bloodGas, tissueCapillary, hemoglobin };
 export { bilayer, both };
+export const MODELS: Record<string, readonly ModelPack[]> = { lungs: ['viscera', 'bones'] };

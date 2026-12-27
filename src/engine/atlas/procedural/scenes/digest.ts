@@ -1,4 +1,6 @@
 /** Digestivo: recorrido del bolo, enzima, enterocito, vellosidad, lobulillo hepático y páncreas. */
+import type { ModelPack } from '../../models';
+import { realNode } from '../organs';
 import * as THREE from 'three';
 import type { AbsorbState, DigestState, EnzymeState, LiverState, PancreasState } from '../../../../simulation/atlas-models/tissue';
 import type { SceneBuilder } from '..';
@@ -22,35 +24,39 @@ const giTract: SceneBuilder = (k) => {
   k.ball('salivaryG', [1.4, 10.9, 0.2], [0.85, 0.6, 0.5], 0xf0c08a);
   k.mesh('esophagusG', k.own(openTube([[0.8, 12.2, 0], [1.3, 10, 0], [1.2, 6.8, 0], [1.6, 4.4, 0]], 0.72, 0.2, { gap: 2.6, seg: 40 })), 0xe0988a);
   k.part('esophagusG').hit.push(cap([1.2, 10.6, 0], [1.4, 5, 0], 0.7));
-  chamber(k, 'stomachG', [ell([3.4, 3, 0], [2.3, 2.6, 1.8]), cap([3.6, 1.4, 0], [1.2, -0.6, 0], 1.7, 1), cap([1.2, -0.6, 0], [-0.8, -0.4, 0], 1, 0.7)], 0.42, 0xe08a7c, { z: 0.15, blend: 0.9, cell: 0.16, relief: (x, y, z) => 0.09 * Math.sin((x + y) * 5) * Math.sin(z * 3), minus: [cap([1.5, 5, 0], [2, 3.8, 0], 0.55), cap([-2, -0.3, 0], [-0.4, -0.4, 0], 0.36)] });
-  const duo: V3[] = [[-0.8, -0.35, 0], [-2.6, -0.1, 0], [-3.4, -1.4, 0], [-3.4, -3.4, 0], [-2.2, -4.2, 0], [0, -4, 0]];
+  if (k.real) { const g = new THREE.Group(); g.position.set(2.5, 2.05, 0); k.part('stomachG').group.add(g); k.model('stomachG', 'gut.stomach', 0xc77a6c, { tones: [0xe6a698], into: g }); k.part('stomachG').hit.push(ell([3.2, 3, -0.6], [2.4, 2.6, 1.8]), ell([2.2, 0, -0.6], [2, 1.6, 1.4])); }
+  else chamber(k, 'stomachG', [ell([3.4, 3, 0], [2.3, 2.6, 1.8]), cap([3.6, 1.4, 0], [1.2, -0.6, 0], 1.7, 1), cap([1.2, -0.6, 0], [-0.8, -0.4, 0], 1, 0.7)], 0.42, 0xe08a7c, { z: 0.15, blend: 0.9, cell: 0.16, relief: (x, y, z) => 0.09 * Math.sin((x + y) * 5) * Math.sin(z * 3), minus: [cap([1.5, 5, 0], [2, 3.8, 0], 0.55), cap([-2, -0.3, 0], [-0.4, -0.4, 0], 0.36)] });
+  const duo: V3[] = [k.real ? [0.7, -0.75, -0.2] : [-0.8, -0.35, 0], [-2.6, -0.1, 0], [-3.4, -1.4, 0], [-3.4, -3.4, 0], [-2.2, -4.2, 0], [0, -4, 0]];
   k.mesh('duodenumG', k.own(openTube(duo, 0.72, 0.18, { gap: 2.6, seg: 60 })), 0xf0b090);
   k.part('duodenumG').hit.push(...[1, 2, 3, 4].map((i) => cap(duo[i], duo[i + 1] ?? duo[i], 0.7)));
-  k.blob('pancreasG', { add: [ell([-1.9, -2.2, -0.4], [1, 1, 0.6]), cap([-1.4, -2, -0.4], [4.4, -1.6, -0.5], 0.75, 0.42)], blend: 0.4, relief: (x, y, z) => 0.1 * Math.sin(x * 4) * Math.sin(y * 4) * Math.cos(z * 4) }, 0xf2c46a, { cell: 0.14 });
-  k.tubes('pancreasG', [{ pts: [[4, -1.6, 0.05], [0, -2, 0.25], [-2.7, -2.4, 0.3]], r: 0.1 }], 0xd99a3a, { hit: false });
-  k.blob('liverG', { add: [ell([-4.6, 5.4, -0.6], [3.6, 2.2, 1.6]), cap([-3, 5.8, -0.6], [0, 6, -0.6], 1.5, 0.6)], blend: 0.8 }, 0x9a4030, { cell: 0.24 });
-  k.blob('gallbladderG', { add: [cap([-5, 3, 0.5], [-4.4, 1.6, 0.6], 0.42, 0.62)] }, 0x6fae5a, { cell: 0.1 });
+  if (k.real) realNode(k, 'pancreasG', [{ id: 'pancreas' }], [0.9, -2.2, -0.7], 7.4);
+  else k.blob('pancreasG', { add: [ell([-1.9, -2.2, -0.4], [1, 1, 0.6]), cap([-1.4, -2, -0.4], [4.4, -1.6, -0.5], 0.75, 0.42)], blend: 0.4, relief: (x, y, z) => 0.1 * Math.sin(x * 4) * Math.sin(y * 4) * Math.cos(z * 4) }, 0xf2c46a, { cell: 0.14 });
+  if (!k.real) k.tubes('pancreasG', [{ pts: [[4, -1.6, 0.05], [0, -2, 0.25], [-2.7, -2.4, 0.3]], r: 0.1 }], 0xd99a3a, { hit: false });
+  if (k.real) realNode(k, 'liverG', [{ id: 'liver' }], [-4.4, 5.4, -1.2], 8.4);
+  else k.blob('liverG', { add: [ell([-4.6, 5.4, -0.6], [3.6, 2.2, 1.6]), cap([-3, 5.8, -0.6], [0, 6, -0.6], 1.5, 0.6)], blend: 0.8 }, 0x9a4030, { cell: 0.24 });
+  if (k.real) realNode(k, 'gallbladderG', [{ id: 'gallbladder' }], [-4.7, 2.4, 0.5], 2.4);
+  else k.blob('gallbladderG', { add: [cap([-5, 3, 0.5], [-4.4, 1.6, 0.6], 0.42, 0.62)] }, 0x6fae5a, { cell: 0.1 });
   k.tubes('bileDuctG', [{ pts: [[-4.7, 3.3, 0.5], [-3.8, 3.4, 0.4], [-3.4, 1.4, 0.3], [-2.9, -2, 0.3]], r: 0.12 }, { pts: [[-3.4, 4.6, 0.6], [-3.6, 3.8, 0.4], [-3.8, 3.4, 0.4]], r: 0.12 }], 0x6fae5a);
-  const jej: V3[] = [[0, -4, 0], ...gutPts(5)];
-  k.mesh('jejunumG', k.own(openTube(jej, 0.6, 0.15, { gap: 2.5, seg: 220, radial: 14 })), 0xf0a890);
+  const jej: V3[] = [[0, -4, 0], ...gutPts(6)];
+  k.mesh('jejunumG', k.own(openTube(jej, 0.55, 0.14, { gap: 2.5, seg: 320, radial: 16 })), 0xf0a890);
   k.part('jejunumG').hit.push(...jej.slice(1).filter((_, i) => i % 8 < 7 && i % 4 === 0).map((p, i, a) => cap(p, a[i + 1] ?? p, 0.6)));
   const end = jej[jej.length - 1];
   const col: V3[] = [end, [-6, -10.6, 0], [-7.2, -9.6, 0], [-7.2, -6, 0], [-6.9, -3.4, -0.4], [-4, -2.6, -1.1], [2, -2.8, -1.1], [6.6, -3.2, -0.5], [7.2, -6, 0], [7, -10, 0], [4.6, -11.8, 0], [1.6, -12, 0], [1, -14.2, 0]];
   k.mesh('colonG', k.own(openTube(col.slice(2), (t) => 0.95 - 0.2 * t + 0.16 * Math.abs(Math.sin(t * 60)), 0.2, { gap: 2.4, seg: 200, radial: 14 })), 0xd98a6c);
   k.part('colonG').hit.push(...col.slice(2, -1).map((p, i) => cap(p, col[i + 3], 0.9)));
-  k.tube('colonG', [end, [-5.6, -10.8, 0], [-7, -10.2, 0]], 0.42, 0xf0a890, { hit: false });
+  k.tube('colonG', [end, [-5.6, -10.6, 0], [-7, -10.2, 0]], 0.42, 0xf0a890, { hit: false });
   k.tube('appendixG', [[-7.6, -10.4, 0], [-7.8, -11.4, 0.1], [-7.2, -12.2, 0.2]], 0.24, 0xd98a6c);
   const all = path([[-2.4, 12.8, 0.4], [-0.6, 12.6, 0.4], [0.9, 12, 0.3], [1.3, 10, 0.2], [1.2, 6.8, 0.2], [1.7, 4.2, 0.4], [3.4, 2.4, 0.7], [2.6, 0.6, 0.6], [0.8, -0.5, 0.4], ...duo.map((p): V3 => [p[0], p[1], 0.2]), ...jej.slice(1), ...col.slice(1)]);
   // Estaciones de la cohorte a lo largo del tubo: boca, esófago, estómago, duodeno, yeyuno-íleon y colon.
-  const U = [0, 0.035, 0.095, 0.142, 0.21, 0.6, 0.995];
+  const U = [0, 0.033, 0.09, 0.134, 0.198, 0.65, 0.995];
   const food = [mol(k, 'starchP', 26, 'hex', SUGAR, { exact: true }), mol(k, 'proteinP', 22, 'amino', PROT, { exact: true }), mol(k, 'fatP', 18, 'ion', FAT, { exact: true })];
   const ab = [mol(k, 'sugarAbs', 20, 'hex', 0xffd08a, { exact: true }), mol(k, 'aminoAbs', 18, 'amino', 0xa8dcff, { exact: true }), mol(k, 'lipidAbs', 16, 'ion', 0xfff0a0, { exact: true })];
   for (const id of ['sugarAbs', 'aminoAbs', 'lipidAbs']) k.part(id).hit.push(ell([4, -6, 1], 0.3));
   const bolus = k.ball('bolusP', [0, 0, 0], [0.5, 0.42, 0.42], 0xc98a5a, { hit: false });
   k.part('bolusP', { hit: [ell([-2.4, 12.8, 0.5], [0.5, 0.42, 0.42])], anchor: [-2.4, 12.8, 0.6] });
-  const enz = k.swarm('enzymesG', 30, 0xc07af0, { r: 0.13, exact: true, outline: false });
+  const enz = k.swarm('enzymesG', 30, 0xc07af0, { r: 0.13, exact: true });
   k.part('enzymesG').hit.push(ell([3.4, 2, 0.8], 0.4));
-  const bil = k.swarm('bileP', 20, 0x7fc85a, { r: 0.13, exact: true, outline: false });
+  const bil = k.swarm('bileP', 20, 0x7fc85a, { r: 0.13, exact: true });
   k.part('bileP').hit.push(ell([-3.2, 0.4, 0.5], 0.2));
   const bd = path([[-4.6, 2.4, 0.7], [-4.7, 3.3, 0.7], [-3.8, 3.4, 0.6], [-3.4, 1.4, 0.5], [-2.9, -2, 0.5], [-3.3, -3.2, 0.5]]);
   const v = new THREE.Vector3();
@@ -86,9 +92,17 @@ const giTract: SceneBuilder = (k) => {
     for (let i = 0; i < 20; i++) { const m = mod1(f.t * 0.2 + i / 20); if (s && i / 20 < s.bile) { bd(m, w0); bil.set(i, w0.x, w0.y, w0.z, 1); } else bil.hide(i); }
   };
 };
+/** Asas de yeyuno e íleon: tramos con curva suave en cada vuelta y una ondulación leve, como intestino apoyado. */
 function gutPts(n: number): V3[] {
   const out: V3[] = [];
-  for (let i = 1; i <= n * 8; i++) { const u = i / 8; out.push([5 * Math.max(-1, Math.min(1, -1.5 * Math.cos((u + 0.5) * Math.PI) * -1)) * (1 - 0.06 * Math.floor(u)), -4 - 6.4 * (u / n), 0.35 * Math.sin(u * Math.PI)]); }
+  const pitch = 1.24;
+  for (let r = 0; r < n; r++) {
+    const s = r % 2 ? -1 : 1;
+    const y = -4.1 - pitch * r;
+    const x0 = r ? -4.5 * s : 0.9;
+    for (let j = 0; j < 5; j++) out.push([x0 + (4.5 * s - x0) * (j / 4), y + 0.1 * Math.sin(j * 1.7 + r), 0.22 * Math.sin(j * 1.3 + r * 2)]);
+    if (r < n - 1) for (let j = 1; j < 4; j++) { const a = (j / 4) * Math.PI; out.push([s * (4.5 + (pitch / 2) * Math.sin(a)), y - pitch / 2 + (pitch / 2) * Math.cos(a), 0]); }
+  }
   return out;
 }
 
@@ -119,11 +133,11 @@ const enzymeLab: SceneBuilder = (k, o) => {
   k.part('activeSite').hit.push(ell([0, -0.4, 1.2], [1, 0.7, 0.7]));
   const S0 = mol(k, 'substrateP', 60, E.sub, E.cs, { exact: true });
   const S1 = mol(k, 'substrateP', 60, E.sub, mix(E.cs, 0xffffff, 0.3), { exact: true });
-  const bond = k.swarm('substrateP', 60, 0xf4f0e4, { geo: rodGeometry(), exact: true, outline: false });
+  const bond = k.swarm('substrateP', 60, 0xf4f0e4, { geo: rodGeometry(), exact: true });
   const P0 = mol(k, 'productP', 60, E.pro[0], E.cp[0], { exact: true });
   const P1 = mol(k, 'productP', 60, E.pro[1], E.cp[1], { exact: true });
   const I = mol(k, 'inhibitorP', 16, 'star', 0xe0435a, { exact: true });
-  const h = mol(k, 'protonE', 30, 'ion', COL.h, { exact: true, outline: false });
+  const h = mol(k, 'protonE', 30, 'ion', COL.h, { exact: true });
   const spot = (i: number): V3 => { const a = i * 2.4; const r = 5.4 + 4.2 * ((i * 0.618) % 1); return [Math.cos(a) * r * 1.15, 1 + Math.sin(a) * r * 0.72, -1 + 2.6 * ((i * 0.7549) % 1)]; };
   k.part('substrateP').hit.push(ell([-9.4, 3.4, 0], [1.4, 1, 0.6]));
   k.part('productP').hit.push(ell([9.4, 3.4, 0], [1.4, 1, 0.6]));
@@ -182,7 +196,7 @@ const enterocyte: SceneBuilder = (k) => {
   const glu = mol(k, 'glucoseP', 46, 'hex', SUGAR, { exact: true });
   const ami = mol(k, 'aminoP', 40, 'amino', PROT, { exact: true });
   const fat = mol(k, 'fattyAcid', 40, 'fatty', FAT, { exact: true });
-  const na = mol(k, 'sodiumIon', 30, 'ion', COL.na, { exact: true, outline: false });
+  const na = mol(k, 'sodiumIon', 30, 'ion', COL.na, { exact: true });
   const mic = k.swarm('micelle', 5, 0xc8d86a, { geo: dot(k.q), exact: true, op: 0.85 });
   k.part('micelle').hit.push(ell([3.6, 9, 0.6], 0.6));
   const chy = k.swarm('chylomicron', 8, 0xf7c95a, { geo: dot(k.q), exact: true });
@@ -223,7 +237,7 @@ const villus: SceneBuilder = (k) => {
     k.blob('villusCore', { add, shape: (d, _x, y, z) => Math.max(d + 0.95, open ? z - 0.2 : -1, -3.6 - y) }, 0xf7cfc0, { cell: 0.24, name: `c${x}` });
     const n = 12 * 17;
     const c = k.swarm('villusEpithelium', n, 0xf0a08a, { geo: bead(), exact: true });
-    const nu = k.swarm('villusEpithelium', n, COL.nucleus, { geo: bead(), exact: true, outline: false });
+    const nu = k.swarm('villusEpithelium', n, COL.nucleus, { geo: bead(), exact: true });
     const gb = k.swarm('gobletCells', 14, 0x9fd8b0, { geo: bead(), exact: true });
     let q = 0;
     let g = 0;
@@ -252,7 +266,7 @@ const villus: SceneBuilder = (k) => {
   k.blob('microvilli', { add: [bx([11.4, 3.2, 0], [2.4, 0.8, 1.2])], shape: (d) => d + 0.1 }, 0xf0a08a, { cell: 0.2, name: 'base' });
   for (let i = 0; i < 40; i++) m.set(i, 9.3 + (i % 10) * 0.47, 4.8, -0.9 + Math.floor(i / 10) * 0.6, [0.15, 0.24, 0.15]);
   k.part('microvilli').hit.push(ell([11.4, 4.8, 0.4], [2, 0.8, 0.8]));
-  k.tube('zoomLine', [[7.8, 4.8, 0.6], [8.4, 4.6, 0.5], [9, 4.2, 0.4]], 0.04, 0x8fa6c4, { hit: false, outline: false });
+  k.tube('zoomLine', [[7.8, 4.8, 0.6], [8.4, 4.6, 0.5], [9, 4.2, 0.4]], 0.04, 0x8fa6c4, { hit: false });
   k.part('zoomLine', { fixed: true });
   // Criptas y capas de la pared.
   for (const x of [-3, 3]) { k.mesh('crypt', k.own(openTube([[x, -3.4, 0.2], [x, -5.4, 0.2], [x, -7, 0.2]], (t) => 0.95 - 0.1 * t, 0.42, { gap: 2.6, seg: 18 })), 0xd9665f); k.part('crypt').hit.push(cap([x, -3.6, 0], [x, -6.8, 0], 0.95)); const st = k.swarm('stemCells', 5, 0x4fd0c0, { geo: bead(), exact: true }); for (let i = 0; i < 5; i++) st.set(i, x - 0.6 + i * 0.3, -6.9 - 0.25 * Math.sin((i / 4) * Math.PI), 0.5, 0.26); k.part('stemCells').hit.push(ell([x, -7, 0.5], [0.7, 0.3, 0.3])); }
@@ -271,8 +285,8 @@ const liverLobule: SceneBuilder = (k) => {
   const N = 18;
   const M = 8;
   const hp = k.swarm('hepatocytes', N * M * 2, 0xc9785a, { geo: cachedGeometry('hex6', () => { const g = new THREE.SphereGeometry(1, 9, 7); return g; }), exact: true });
-  const hn = k.swarm('hepatocytes', N * M, COL.nucleus, { geo: dot(k.q), exact: true, outline: false });
-  const gy = k.swarm('glycogenP', 80, 0xffe0a0, { r: 0.12, exact: true, outline: false });
+  const hn = k.swarm('hepatocytes', N * M, COL.nucleus, { geo: dot(k.q), exact: true });
+  const gy = k.swarm('glycogenP', 80, 0xffe0a0, { r: 0.12, exact: true });
   const at = (i: number, j: number): V3 => { const a = (i / N) * TAU + 0.09; const r = 2 + j * 0.72; return [Math.cos(a) * r, 0, Math.sin(a) * r]; };
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const p = at(i, j); if (Math.max(...[0, 1, 2, 3, 4, 5].map((q) => { const a = (q / 6) * TAU; return p[0] * Math.cos(a) + p[2] * Math.sin(a); })) > R * 0.88) continue; for (const l of [0, 1]) hp.set((i * M + j) * 2 + l, p[0], l ? -0.95 : 0.25, p[2], [0.46, 0.62, 0.46]); hn.set(i * M + j, p[0], 0.72, p[2], [0.2, 0.17, 0.2]); }
   k.part('hepatocytes').hit.push(ell([-4, 0.4, 3], [1.6, 0.6, 1.6]), ell([4, 0.4, 3], [1.6, 0.6, 1.6]));
@@ -295,7 +309,7 @@ const liverLobule: SceneBuilder = (k) => {
   const nut = mol(k, 'glucoseP', 54, 'hex', SUGAR, { exact: true });
   const am = mol(k, 'ammoniaP', 24, 'tetra', 0xb0e05a, { exact: true });
   const ur = mol(k, 'ureaP', 24, 'pent', COL.urea, { exact: true });
-  const bi = k.swarm('bileP', 36, 0x9fe05a, { r: 0.13, exact: true, outline: false });
+  const bi = k.swarm('bileP', 36, 0x9fe05a, { r: 0.13, exact: true });
   const ro = sin.map((l) => path(l.pts.map(([x, y, z]): V3 => [x, y + 0.24, z])));
   const v = new THREE.Vector3();
   return (f) => {
@@ -318,8 +332,8 @@ const pancreasAcinus: SceneBuilder = (k) => {
   // Tres acinos con sus gránulos de zimógeno, el conducto y un islote.
   const ac: V3[] = [[-9.6, 4.6, 0], [-11, -0.8, 0], [-8, -5.4, 0]];
   const acin = k.swarm('acinarCells', 27, 0xf2b06a, { geo: dot(k.q), exact: true });
-  const an = k.swarm('acinarCells', 27, COL.nucleus, { geo: dot(k.q), exact: true, outline: false });
-  const zy = k.swarm('zymogenP', 110, 0xc05ad8, { r: 0.15, exact: true, outline: false });
+  const an = k.swarm('acinarCells', 27, COL.nucleus, { geo: dot(k.q), exact: true });
+  const zy = k.swarm('zymogenP', 110, 0xc05ad8, { r: 0.15, exact: true });
   ac.forEach((c, q) => { for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; acin.set(q * 9 + i, c[0] + Math.cos(a) * 1.75, c[1] + Math.sin(a) * 1.75, 0, [0.95, 0.78, 0.9], 0, 0, a); an.set(q * 9 + i, c[0] + Math.cos(a) * 2.2, c[1] + Math.sin(a) * 2.2, 0.78, 0.27); } k.part('acinarCells').hit.push(ell([c[0] - 1.6, c[1], 0], [0.9, 1.4, 0.8]), ell([c[0], c[1] + 1.7, 0], [1.4, 0.8, 0.8])); });
   k.part('zymogenP').hit.push(ell([-9.6, 4.6, 0.8], 0.5));
   const mainP: V3[] = [[-6, 0.8, 0], [-2, 0.4, 0.1], [3, -0.4, 0], [6.6, -2.2, 0]];
@@ -336,7 +350,7 @@ const pancreasAcinus: SceneBuilder = (k) => {
   const be = k.swarm('betaCells', 26, 0x5aa9e6, { geo: dot(k.q), exact: true });
   const al = k.swarm('alphaCells', 14, 0xf2885a, { geo: dot(k.q), exact: true });
   const de = k.swarm('deltaCells', 4, 0x7fc85a, { geo: dot(k.q), exact: true });
-  const nI = k.swarm('betaCells', 26, COL.nucleus, { geo: dot(k.q), exact: true, outline: false });
+  const nI = k.swarm('betaCells', 26, COL.nucleus, { geo: dot(k.q), exact: true });
   for (let i = 0; i < 26; i++) { const a = i * 2.4; const r = 1.75 * Math.sqrt((i + 0.4) / 26); be.set(i, I[0] + Math.cos(a) * r, I[1] + Math.sin(a) * r, 0.2 * Math.sin(i), 0.45); nI.set(i, I[0] + Math.cos(a) * r, I[1] + Math.sin(a) * r, 0.42 + 0.2 * Math.sin(i), 0.17); }
   for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; al.set(i, I[0] + Math.cos(a) * 2.45, I[1] + Math.sin(a) * 2.45, 0, 0.44); }
   for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.6; de.set(i, I[0] + Math.cos(a) * 1.95, I[1] + Math.sin(a) * 1.95, 0.5, 0.36); }
@@ -346,7 +360,7 @@ const pancreasAcinus: SceneBuilder = (k) => {
   k.part('isletCapillary').hit.push(cap(cp[0], cp[1], 0.8), cap(cp[1], cp[2], 0.8));
   const rc = redCells(k, 'redCellsP', 12, path(cp), 0.36, 0.26);
   const bic = mol(k, 'bicarbonateP', 44, 'tetra', 0x9fd0e8, { exact: true });
-  const hy = mol(k, 'protonE', 50, 'ion', COL.h, { exact: true, outline: false });
+  const hy = mol(k, 'protonE', 50, 'ion', COL.h, { exact: true });
   const ins = mol(k, 'insulinP', 22, 'dimer', 0x4fd0c0, { exact: true });
   const glu = mol(k, 'glucagonP', 18, 'tetra', 0xd87af0, { exact: true });
   const fatD = k.swarm('fatP', 14, FAT, { geo: dot(k.q), exact: true });
@@ -370,3 +384,4 @@ const pancreasAcinus: SceneBuilder = (k) => {
 };
 
 export const SCENES: Record<string, SceneBuilder> = { giTract, enzymeLab, enterocyte, villus, liverLobule, pancreasAcinus };
+export const MODELS: Record<string, readonly ModelPack[]> = { giTract: ['viscera', 'organs'] };

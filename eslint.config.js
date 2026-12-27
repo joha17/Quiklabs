@@ -31,7 +31,7 @@ export default tseslint.config(
       }],
     },
   },
-  { files: ['worker/**/*.mjs'], languageOptions: { globals: { ...globals.node } } },
+  { files: ['worker/**/*.mjs', 'scripts/**/*.mjs'], languageOptions: { globals: { ...globals.node } } },
   // Las pruebas e2e leen el estado del navegador sin tipos.
   { files: ['src/tests/**/*.ts'], rules: { '@typescript-eslint/no-explicit-any': 'off' } },
   // Regla de arquitectura (§3.3): el dominio científico no puede importar Three.js, Rapier, React ni el motor.

@@ -5,11 +5,13 @@ import { ORGANS } from '../../../../atlas/anatomy';
 import type { SceneBuilder } from '..';
 import { cell, chamber, clamp01, COL, ease, type Glyph, gutLoops, helixPoint, lin, mod1, mol, openTube, path, redCells, rodBetween, rodGeometry, wander } from '../bio';
 import { dot, cap, ell, type Kit, type MeshOpts, type V3 } from '../kit';
-import { organ } from '../organs';
+import { kidneyNode, organ, realNode } from '../organs';
+import { model, type ModelPack } from '../../models';
 import { boundsOf } from '../sdf';
 
 /** Coloca un órgano del cuerpo de referencia como nodo de un circuito, con el tamaño pedido. */
-export function node(k: Kit, part: string, ids: string[], at: V3, size: number, o: MeshOpts & { color?: number } = {}): THREE.Group {
+export function node(k: Kit, part: string, ids: string[], at: V3, size: number, o: MeshOpts & { color?: number; turn?: number } = {}): THREE.Group {
+  if (k.real && ids.every((id) => model(id))) return realNode(k, part, ids.map((id) => ({ id })), at, size, o);
   const vols = ids.flatMap((id) => ORGANS.find((x) => x.id === id)!.add);
   const b = boundsOf(vols, 0);
   const c = b.getCenter(new THREE.Vector3());
@@ -33,14 +35,14 @@ export function lane(k: Kit, part: string, pts: V3[], color: number, glyph: Glyp
   if (o.inhibit) {
     // Retroalimentación negativa: línea discontinua acabada en barra.
     const n = 26;
-    const s = k.swarm(part, n, color, { geo: rodGeometry(), exact: true, outline: false });
+    const s = k.swarm(part, n, color, { geo: rodGeometry(), exact: true });
     for (let i = 0; i < n; i++) { p(i / n, v); p((i + 0.55) / n, w); rodBetween(s, i, v, w, 0.055); }
     p(1, v); p(0.96, w);
     const d = v.clone().sub(w).normalize();
     const m = k.mesh(part, k.own(new THREE.BoxGeometry(1.1, 0.16, 0.3)), color, { at: [v.x, v.y, v.z] });
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
   } else {
-    k.tube(part, pts, o.line ?? 0.055, color, { outline: false, hit: false, seg: 50, radial: 6 });
+    k.tube(part, pts, o.line ?? 0.055, color, { hit: false, seg: 50, radial: 6 });
     p(1, v); p(0.95, w);
     const d = v.clone().sub(w).normalize();
     const m = k.mesh(part, k.own(new THREE.ConeGeometry(0.24, 0.6, 14)), color, { at: [v.x, v.y, v.z] });
@@ -91,9 +93,9 @@ const hormoneSignal: SceneBuilder = (k) => {
   const pka = k.ball('kinase', [3.4, 1.9, 0.5], [0.72, 0.58, 0.5], 0x5aa9e6);
   const pep = mol(k, 'peptideHormone', 22, 'dimer', 0xffd23f, { exact: true });
   const ste = mol(k, 'steroidHormone', 22, 'hex', 0xff9a5c, { exact: true });
-  const camp = mol(k, 'secondMessengerP', 30, 'pent', 0x7ee0c8, { exact: true, outline: false });
+  const camp = mol(k, 'secondMessengerP', 30, 'pent', 0x7ee0c8, { exact: true });
   k.part('secondMessengerP').hit.push(ell([1.8, 0.2, 0.7], [0.8, 0.8, 0.3]));
-  const mr = k.swarm('mrnaH', 42, 0xf5b04c, { r: 0.13, exact: true, outline: false });
+  const mr = k.swarm('mrnaH', 42, 0xf5b04c, { r: 0.13, exact: true });
   const newP = k.swarm('newProteinH', 16, 0xf2dc55, { r: 0.2, exact: true });
   const rib = k.swarm('ribosomeH', 4, 0xa9b7d8, { geo: dot(k.q), exact: true });
   for (let i = 0; i < 4; i++) rib.set(i, 6.2 + i * 1.5, 4.6 - 0.3 * (i % 2), 0.4, [0.44, 0.36, 0.36]);
@@ -140,7 +142,8 @@ const glucoseLoop: SceneBuilder = (k) => {
   const V: V3[] = [[-13, -0.2, 0], [-6, 0.3, 0.2], [0, -0.1, 0.3], [6, 0.3, 0.2], [13, -0.2, 0]];
   const vp = vessel(k, 'bloodVesselL', V, 1.7);
   // Asas intestinales propias: tubo plegado reconocible.
-  gutLoops(k, 'intestineN', [-10.6, -6.9, 0], 2, 4.4, 5, 0.38);
+  if (!k.real) gutLoops(k, 'intestineN', [-10.6, -6.9, 0], 2, 4.4, 5, 0.38);
+  else realNode(k, 'intestineN', [{ id: 'smallIntestine' }, { id: 'colon' }], [-10.4, -7, 0], 5.6);
   node(k, 'pancreasN', ['pancreas'], [0.4, 6.2, 0], 7);
   node(k, 'liverN', ['liver'], [-8.6, 6.2, 0], 6.4);
   node(k, 'brainN', ['brain', 'cerebellum'], [9.6, 6.4, 0], 5.2);
@@ -193,7 +196,8 @@ const glucoseLoop: SceneBuilder = (k) => {
 /** Eje de tres niveles: hipotálamo, hipófisis y glándula, con retroalimentación. */
 const axisLoop = (stress: boolean): SceneBuilder => (k) => {
   k.view([0, 0.08, 1], 1.02);
-  k.blob('headN', { add: [ell([-0.6, 7.2, -1.6], [5.4, 3.2, 2])], shape: (d, _x, _y, z) => Math.max(d, z + 1) }, 0xf1b6b0, { cell: 0.26, cap: 0xf7d2cc });
+  if (k.real) realNode(k, 'headN', [{ id: 'node.hemisphere', color: 0xe3a59c, tones: [0xf3e4d6, 0xd9b08a] }], [-0.8, 7.7, -2.2], 11);
+  else k.blob('headN', { add: [ell([-0.6, 7.2, -1.6], [5.4, 3.2, 2])], shape: (d, _x, _y, z) => Math.max(d, z + 1) }, 0xf1b6b0, { cell: 0.26, cap: 0xf7d2cc });
   k.ball('hypothalamusN', [0, 7.4, 0], [1.6, 1.1, 0.9], 0xe58a5c);
   k.tube('hypothalamusN', [[0, 6.6, 0], [0, 5.7, 0]], 0.26, 0xe58a5c, { hit: false });
   k.blob('pituitaryN', { add: [ell([-0.6, 4.7, 0], [0.95, 0.85, 0.7]), ell([0.75, 4.75, 0], [0.62, 0.72, 0.6])], blend: 0.15 }, 0xf0b254, { cell: 0.11 });
@@ -204,7 +208,7 @@ const axisLoop = (stress: boolean): SceneBuilder => (k) => {
     k.tube('tracheaN', [[0, 1.8, -0.8], [0, -4, -0.8]], 0.75, 0xe8ded0, { seg: 40, radial: 14 });
     // Células de destino con mitocondrias.
     for (const [x, y, i] of [[7.4, -4.4, 0], [10.6, -2.4, 1], [10.2, -6.4, 2]]) cell(k, 'bodyCellsN', [x, y, 0], [1.9, 1.7, 1.3], [0x8fc7dc, 0xa8d8b0, 0xe8b48a][i], { nr: 0.6, seed: i + 3 });
-    const hot = k.swarm('heatN', 24, 0xff9a5c, { r: 0.14, exact: true, outline: false, glow: 0.4 });
+    const hot = k.swarm('heatN', 24, 0xff9a5c, { r: 0.14, exact: true, glow: 0.4 });
     k.part('heatN', { fixed: true }).hit.push(ell([9, 0.2, 0.6], [1.4, 0.5, 0.4]));
     const l2 = lane(k, 'tshP', [[-0.8, 3.9, 0.6], [-2.4, 3, 0.8], [-2.6, 1.8, 0.8], [-1.8, 1.2, 0.7]], 0xf0a83c, 'dimer', { n: 12, size: 0.28 });
     const l3 = lane(k, 't4P', [[2.6, -0.8, 0.7], [4.6, -1, 0.9], [6, -2.6, 0.9], [7, -3.4, 0.9]], 0x5fb0ff, 'hex', { n: 16, size: 0.28 });
@@ -224,10 +228,12 @@ const axisLoop = (stress: boolean): SceneBuilder => (k) => {
     });
   } else {
     // Suprarrenal cortada: corteza y médula por separado, sobre el riñón.
-    k.blob('kidneyA', { add: [ell([0, -7, 0], [2.7, 3, 1.5])], cut: [ell([2.6, -7, 0], [1, 1.2, 1.4])], blend: 0.5 }, 0xa04438, { cell: 0.24 });
+    if (k.real) realNode(k, 'kidneyA', [{ id: 'node.kidney', color: 0x9a4236 }], [0.4, -7.4, -0.4], 6.6);
+    else k.blob('kidneyA', { add: [ell([0, -7, 0], [2.7, 3, 1.5])], cut: [ell([2.6, -7, 0], [1, 1.2, 1.4])], blend: 0.5 }, 0xa04438, { cell: 0.24 });
     chamber(k, 'adrenalCortexN', [ell([-0.2, -2.6, 0], [3, 1.6, 1.3]), ell([-1.2, -1.8, 0], [1.4, 1.3, 1])], 0.62, 0xf0b254, { z: 0.1, cell: 0.16, blend: 0.6 });
     k.blob('adrenalMedullaN', { add: [ell([-0.2, -2.6, 0], [2.1, 0.78, 0.7])] }, 0xb0504a, { cell: 0.13 });
-    k.blob('heartN', { add: [cap([7.6, 0.2, 0], [8.7, -1.8, 0.2], 1.4, 0.5), ell([8.4, 0.4, 0], [1.2, 1, 0.9])], blend: 0.4 }, 0xc2413f, { cell: 0.15 });
+    if (k.real) realNode(k, 'heartN', [{ id: 'heart' }], [8, -0.6, 0], 4.2);
+    else k.blob('heartN', { add: [cap([7.6, 0.2, 0], [8.7, -1.8, 0.2], 1.4, 0.5), ell([8.4, 0.4, 0], [1.2, 1, 0.9])], blend: 0.4 }, 0xc2413f, { cell: 0.15 });
     node(k, 'liverN', ['liver'], [8, -5.8, 0], 5);
     k.tube('sympatheticN', [[-2, 7.2, 0.6], [-6, 5.6, 0.4], [-6.4, 1, 0.4], [-3.4, -1.8, 0.5], [-1.8, -2.4, 0.6]], 0.13, 0xf2c84b);
     const l2 = lane(k, 'acthP', [[-0.8, 3.9, 0.6], [-2.6, 2.6, 0.8], [-2.4, 0.6, 0.8], [-1.4, -0.6, 0.9]], 0xf0a83c, 'dimer', { n: 12, size: 0.28 });
@@ -235,7 +241,7 @@ const axisLoop = (stress: boolean): SceneBuilder => (k) => {
     const l4 = lane(k, 'adrenalineP', [[2, -2.2, 0.9], [4.4, -1.6, 0.9], [6.4, -0.6, 0.9]], 0xff5a5a, 'star', { n: 14, size: 0.27 });
     const fb1 = lane(k, 'feedbackN', [[2.6, -1.4, 0.6], [5.2, 1.8, 0.6], [4.6, 4.2, 0.6], [1.9, 4.7, 0.6]], 0xe05a6a, 'hex', { n: 8, inhibit: true, size: 0.22 });
     const fb2 = lane(k, 'feedbackN', [[3, -1.6, 0.6], [6.8, 2.2, 0.6], [5.6, 7, 0.6], [2.2, 7.4, 0.6]], 0xe05a6a, 'hex', { n: 8, inhibit: true, size: 0.22 });
-    const sp = k.swarm('impulse', 10, 0xfff07a, { r: 0.18, exact: true, glow: 0.8, outline: false });
+    const sp = k.swarm('impulse', 10, 0xfff07a, { r: 0.18, exact: true, glow: 0.8 });
     const np = path([[-2, 7.2, 0.7], [-6, 5.6, 0.5], [-6.4, 1, 0.5], [-3.4, -1.8, 0.6], [-1.8, -2.4, 0.7]]);
     const v = new THREE.Vector3();
     const hg = k.parts.get('heartN')!.group;
@@ -261,19 +267,20 @@ const waterLoop: SceneBuilder = (k) => {
   k.blob('pituitaryN', { add: [ell([-2.1, 5.2, 0], [0.8, 0.8, 0.7]), ell([-0.9, 5.2, 0], [0.8, 0.95, 0.7])], blend: 0.15 }, 0xf0b254, { cell: 0.11 });
   k.tubes('adhNeurons', [-0.35, 0, 0.35].map((d) => ({ pts: [[-1.6 + d, 7.6, 0.8], [-1.2 + d * 0.5, 6.3, 0.6], [-0.9 + d * 0.6, 5.2, 0.75]] as V3[], r: 0.08 })), 0xf2c84b);
   const vp = vessel(k, 'bloodVesselL', [[-13, 1, 0], [-6, 1.4, 0.2], [0, 1, 0.3], [6, 1.4, 0.2], [13, 1, 0]], 1.5);
-  k.blob('adrenalN', { add: [ell([7.6, 6, 0], [2.2, 1.1, 1]), ell([6.8, 6.7, 0], [1.1, 1, 0.8])], blend: 0.5 }, 0xf0b254, { cell: 0.15 });
-  chamber(k, 'kidneyN', [ell([-8.4, -5.4, 0], [2.6, 3.5, 1.6])], 0.75, 0xa8503f, { z: 0.1, cell: 0.2, minus: [ell([-5.7, -5.4, 0], [0.9, 1.1, 1.6])] });
+  if (k.real) realNode(k, 'adrenalN', [{ id: 'node.adrenal', color: 0xe0a24c }], [7.4, 6.2, 0], 3.8);
+  else k.blob('adrenalN', { add: [ell([7.6, 6, 0], [2.2, 1.1, 1]), ell([6.8, 6.7, 0], [1.1, 1, 0.8])], blend: 0.5 }, 0xf0b254, { cell: 0.15 });
+  if (!kidneyNode(k, [-8.4, -5.4, 0], 7.6, 'kidneyPyramids')) { chamber(k, 'kidneyN', [ell([-8.4, -5.4, 0], [2.6, 3.5, 1.6])], 0.75, 0xa8503f, { z: 0.1, cell: 0.2, minus: [ell([-5.7, -5.4, 0], [0.9, 1.1, 1.6])] });
   for (let i = 0; i < 5; i++) { const a = 1.9 + i * 0.62; k.mesh('kidneyPyramids', k.own(new THREE.ConeGeometry(0.62, 1.5, 14)), 0xd97a66, { at: [-8 + Math.cos(a) * 1.25, -5.4 + Math.sin(a) * 1.9, 0], rot: [0, 0, a + Math.PI / 2 + Math.PI] }); }
-  k.part('kidneyPyramids').hit.push(ell([-8.7, -5.4, 0.3], [0.7, 1.6, 0.4]));
+  k.part('kidneyPyramids').hit.push(ell([-8.7, -5.4, 0.3], [0.7, 1.6, 0.4])); }
   // Conducto colector ampliado: acuaporinas en la membrana.
   k.mesh('collectingDuctN', k.own(openTube([[2, -2.6, 0], [2.3, -6, 0], [2, -9.6, 0]], 1.9, 0.5, { gap: 2.6, seg: 30 })), 0xf3c7a4);
   k.part('collectingDuctN').hit.push(cap([2, -3, -0.4], [2, -9.2, -0.4], 1.8));
-  k.tube('zoomLine', [[-6.2, -5, 0.6], [-3, -4.2, 0.6], [0, -4.4, 0.6]], 0.04, 0x8fa6c4, { hit: false, outline: false });
+  k.tube('zoomLine', [[-6.2, -5, 0.6], [-3, -4.2, 0.6], [0, -4.4, 0.6]], 0.04, 0x8fa6c4, { hit: false });
   k.part('zoomLine', { fixed: true });
   const aq = k.swarm('aquaporinN', 14, 0x5aa9e6, { geo: dot(k.q), exact: true });
   k.part('aquaporinN').hit.push(cap([3.6, -4, 0.9], [3.6, -8, 0.9], 0.3));
-  const wt = mol(k, 'waterP', 110, 'water', COL.water, { exact: true, outline: false });
-  const naM = mol(k, 'sodiumIon', 70, 'ion', COL.na, { exact: true, outline: false });
+  const wt = mol(k, 'waterP', 110, 'water', COL.water, { exact: true });
+  const naM = mol(k, 'sodiumIon', 70, 'ion', COL.na, { exact: true });
   const rc = redCells(k, 'redCellsL', 16, vp, 0.48, 0.7);
   const adh = lane(k, 'adhP', [[-0.8, 4.4, 0.6], [-0.6, 2.8, 0.9], [-1.4, 0.8, 1.6], [-0.4, -1.6, 1.4], [1.4, -3.2, 1.6]], 0x4fd0c0, 'pent', { n: 16, size: 0.27 });
   const ald = lane(k, 'aldosteroneP', [[7.2, 4.8, 0.6], [6.4, 2.6, 0.9], [5.6, 0.2, 1.6], [4.4, -2.4, 1.2], [3.4, -3.6, 1]], 0xff9a5c, 'hex', { n: 14, size: 0.27 });
@@ -312,10 +319,11 @@ const calciumLoop: SceneBuilder = (k) => {
   const vp = vessel(k, 'bloodVesselL', [[-13, 0, 0], [-6, 0.4, 0.2], [0, 0, 0.3], [6, 0.4, 0.2], [13, 0, 0]], 1.6);
   k.blob('thyroidN', { add: [ell([-1.4, 6.4, 0], [1, 1.9, 0.75]), ell([1.4, 6.4, 0], [1, 1.9, 0.75]), cap([-1, 5.8, 0.2], [1, 5.8, 0.2], 0.5)], blend: 0.5 }, 0xc2553f, { cell: 0.15 });
   for (const [x, y] of [[-1.5, 7.5], [1.5, 7.5], [-1.5, 5.4], [1.5, 5.4]]) k.ball('parathyroidN', [x, y, 0.72], [0.36, 0.46, 0.3], 0xffd98a);
-  k.blob('boneN', { add: [cap([-11.6, -4.4, 0], [-7.6, -7.6, 0], 0.75), ell([-12, -4.6, 0], 1.05), ell([-11.4, -3.6, 0], 1), ell([-7.2, -7.4, 0], 1.1), ell([-7.6, -8.4, 0], 1)], blend: 0.5 }, 0xf1e6c8, { cell: 0.2 });
-  gutLoops(k, 'intestineN', [0, -6.8, 0], 1.9, 4.2, 5, 0.38);
-  chamber(k, 'kidneyN', [ell([9.4, -6, 0], [2.3, 3.1, 1.5])], 0.7, 0xa8503f, { z: 0.1, cell: 0.2, minus: [ell([7, -6, 0], [0.8, 1, 1.5])] });
-  k.part('kidneyN');
+  if (k.real) realNode(k, 'boneN', [{ id: 'femur.compact', look: 'bone', color: 0xe9dcc0, tones: [0xf6ecd8, 0xf6ecd8] }, { id: 'femur.spongy', look: 'bone', color: 0xd9a896 }, { id: 'femur.marrow', color: 0xf0cc70 }], [-9.8, -6, 0], 9.4);
+  else k.blob('boneN', { add: [cap([-11.6, -4.4, 0], [-7.6, -7.6, 0], 0.75), ell([-12, -4.6, 0], 1.05), ell([-11.4, -3.6, 0], 1), ell([-7.2, -7.4, 0], 1.1), ell([-7.6, -8.4, 0], 1)], blend: 0.5 }, 0xf1e6c8, { cell: 0.2 });
+  if (!k.real) gutLoops(k, 'intestineN', [0, -6.8, 0], 1.9, 4.2, 5, 0.38);
+  else realNode(k, 'intestineN', [{ id: 'smallIntestine' }, { id: 'colon' }], [0, -7, 0], 5.6);
+  if (!kidneyNode(k, [9.4, -6, 0], 6.8)) chamber(k, 'kidneyN', [ell([9.4, -6, 0], [2.3, 3.1, 1.5])], 0.7, 0xa8503f, { z: 0.1, cell: 0.2, minus: [ell([7, -6, 0], [0.8, 1, 1.5])] });
   const ca = mol(k, 'calciumIon', 90, 'cube', COL.ca, { exact: true });
   const rc = redCells(k, 'redCellsL', 16, vp, 0.5, 0.7);
   const p1 = lane(k, 'pthP', [[-2, 5.2, 0.9], [-4, 3, 0.9], [-6.6, 1.4, 1.5], [-8.6, -1.6, 1.4], [-9.8, -4, 1]], 0xd87af0, 'dimer', { n: 14, size: 0.27 });
@@ -346,3 +354,6 @@ const calciumLoop: SceneBuilder = (k) => {
 };
 
 export const SCENES: Record<string, SceneBuilder> = { hormoneSignal, glucoseLoop, thyroidLoop: axisLoop(false), stressLoop: axisLoop(true), waterLoop, calciumLoop };
+export const MODELS: Record<string, readonly ModelPack[]> = {
+  glucoseLoop: ['viscera', 'brain'], thyroidLoop: ['organs'], stressLoop: ['viscera', 'vessels', 'organs'], waterLoop: ['organs'], calciumLoop: ['viscera', 'organs'],
+};

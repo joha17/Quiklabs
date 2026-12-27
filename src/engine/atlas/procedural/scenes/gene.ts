@@ -18,7 +18,7 @@ const AAC = (a: string) => ('AVLIMFWPG'.includes(a) ? 0xf2c04a : 'DE'.includes(a
 /** Hebra de nucleótidos: fosfato-azúcar continuo y bases con forma distinta para purinas y pirimidinas. */
 function strand(k: Kit, part: string, n: number, color: number, basePart = 'bases') {
   const b = k.swarm(part, n, color, { geo: dot(k.q), exact: true });
-  const l = k.swarm(part, n, color, { geo: rodGeometry(), exact: true, outline: false });
+  const l = k.swarm(part, n, color, { geo: rodGeometry(), exact: true });
   const r = k.swarm(basePart, n, 0xffffff, { geo: cachedGeometry('base', () => { const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0); return g; }), exact: true });
   const D = new THREE.Vector3(); const last = new THREE.Vector3(); let li = -9;
   return {
@@ -41,7 +41,7 @@ const animalCell: SceneBuilder = (k) => {
   k.view([0.14, 0.28, 1], 1.03);
   // Célula abierta: media membrana y los orgánulos a la vista.
   k.blob('plasmaMembrane', { add: [ell([0, 0, 0], [11, 8.4, 5.6])], relief: (x, y, z) => 0.14 * Math.sin(x * 1.1) * Math.sin(y * 1.2) * Math.sin(z * 1.4), shape: (d, _x, _y, z) => Math.max(d, -(d + 0.5), z - 0.4) }, 0xf0b890, { cell: 0.34 });
-  k.blob('cytosol', { add: [ell([0, 0, 0], [10.5, 7.9, 5.1])], shape: (d, _x, _y, z) => Math.max(d, z + 1.7) }, 0x7f9fc8, { cell: 0.45, outline: false });
+  k.blob('cytosol', { add: [ell([0, 0, 0], [10.5, 7.9, 5.1])], shape: (d, _x, _y, z) => Math.max(d, z + 1.7) }, 0x7f9fc8, { cell: 0.45 });
   k.blob('cellNucleus', { add: [ell([-2.6, 1, 0], [3.3, 3, 2.6])], shape: (d, x, y) => Math.max(d, -Math.max(d + 0.26, 0.2 - Math.max(0, x + 2.6) - Math.max(0, y - 1) * 0.3)) }, COL.nucleus, { cell: 0.17 });
   k.ball('nucleolusD', [-2.2, 1, 0.6], 0.9, COL.nucleolus);
   k.tubes('chromatin', Array.from({ length: 5 }, (_, i) => ({ pts: Array.from({ length: 8 }, (_, j): V3 => { const a = j * 1.3 + i * 1.7; const r = 1.1 + 0.9 * ((j * 0.37 + i * 0.2) % 1); return [-2.6 + Math.cos(a) * r * 1.1, 1 + Math.sin(a) * r, 0.7 + 0.5 * Math.sin(j + i)]; }), r: 0.1 })), 0x5fc0d8, { radial: 6 });
@@ -51,11 +51,11 @@ const animalCell: SceneBuilder = (k) => {
   const ves = k.swarm('transportVesicle', 14, COL.golgi, { geo: dot(k.q), exact: true });
   k.part('transportVesicle').hit.push(ell([8, 2.6, 0.6], [0.6, 0.6, 0.4]));
   mitochondrion(k, 'mitoE', [-6.4, -3, 0.2], 0.85, { rot: 0.4 }); mitochondrion(k, 'mitoE', [0.2, -5.2, 0.2], 0.85, { rot: -0.2 }); mitochondrion(k, 'mitoE', [7, -3.4, 0.2], 0.72, { rot: 0.9 });
-  for (const [x, y] of [[-7.8, 1.4], [-3.6, -4.6], [4.4, -5]]) { k.ball('lysosome', [x, y, 0.2], 0.62, 0x9ad06a, { op: 0.85 }); k.ball('lysosome', [x + 0.1, y, 0.7], 0.26, 0x3f8f3a, { hit: false, outline: false }); }
-  for (const r of [0, Math.PI / 2]) { const g = new THREE.Group(); g.position.set(-0.1 + (r ? 0.75 : 0), -2.5 + (r ? 0.1 : 0), 0.7); g.rotation.z = r; k.part('centrosome').group.add(g); for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; k.rod('centrosome', [Math.cos(a) * 0.28, -0.5, Math.sin(a) * 0.28], [Math.cos(a) * 0.28, 0.5, Math.sin(a) * 0.28], 0.085, 0xf0a04a, { into: g, hit: false, outline: false }); } }
+  for (const [x, y] of [[-7.8, 1.4], [-3.6, -4.6], [4.4, -5]]) { k.ball('lysosome', [x, y, 0.2], 0.62, 0x9ad06a, { op: 0.85 }); k.ball('lysosome', [x + 0.1, y, 0.7], 0.26, 0x3f8f3a, { hit: false }); }
+  for (const r of [0, Math.PI / 2]) { const g = new THREE.Group(); g.position.set(-0.1 + (r ? 0.75 : 0), -2.5 + (r ? 0.1 : 0), 0.7); g.rotation.z = r; k.part('centrosome').group.add(g); for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; k.rod('centrosome', [Math.cos(a) * 0.28, -0.5, Math.sin(a) * 0.28], [Math.cos(a) * 0.28, 0.5, Math.sin(a) * 0.28], 0.085, 0xf0a04a, { into: g, hit: false }); } }
   k.part('centrosome').hit.push(ell([0.3, -2.5, 0.7], 0.7));
   k.tubes('cytoskeleton', Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * TAU + 0.2; return { pts: [[0.3, -2.5, -0.8], [Math.cos(a) * 5, -1.4 + Math.sin(a) * 3.8, -1.2], [Math.cos(a) * 9.6, Math.sin(a) * 7, -1.2]] as V3[], r: 0.07 }; }), 0x9fd8a8, { radial: 5 });
-  const rib = k.swarm('ribosomes', 70, 0x7a4a9a, { r: 0.13, exact: true, outline: false });
+  const rib = k.swarm('ribosomes', 70, 0x7a4a9a, { r: 0.13, exact: true });
   let n = 0; for (let i = 0; n < 70 && i < 400; i++) { const x = -10 + 20 * ((i * 0.618) % 1); const y = -7.2 + 14.4 * ((i * 0.7549) % 1); if ((x / 9.4) ** 2 + (y / 6.9) ** 2 < 1 && Math.hypot((x + 2.6) / 3.8, (y - 1) / 3.5) > 1) rib.set(n++, x, y, -0.6, 1); }
   k.part('ribosomes').hit.push(ell([-6.4, 4.4, -0.4], [1, 0.7, 0.3]));
   k.fuse('mitoE', 'lysosome', 'centrosome', 'roughER', 'smoothER', 'golgiF');
@@ -96,12 +96,12 @@ const membrane: SceneBuilder = (k) => {
   k.tubes('glycocalyx', Array.from({ length: 9 }, (_, i) => { const x = -10.8 + i * 2.7; return { pts: [[x, 1.1, -1.2], [x + 0.2, 1.9, -1.1], [x - 0.1, 2.6, -1.2]] as V3[], r: 0.09 }; }), 0x9fd8b0, { radial: 6 });
   k.tubes('glycocalyx', Array.from({ length: 9 }, (_, i) => { const x = -10.8 + i * 2.7; return { pts: [[x + 0.1, 2.2, -1.15], [x + 0.6, 2.9, -1]] as V3[], r: 0.08 }; }), 0x9fd8b0, { radial: 6, hit: false });
   const O = mol(k, 'oxygenP', 30, 'o2', COL.o2, { exact: true });
-  const N = mol(k, 'sodiumIon', 64, 'ion', COL.na, { exact: true, outline: false });
-  const K = mol(k, 'potassiumIon', 60, 'oct', COL.k, { exact: true, outline: false });
+  const N = mol(k, 'sodiumIon', 64, 'ion', COL.na, { exact: true });
+  const K = mol(k, 'potassiumIon', 60, 'oct', COL.k, { exact: true });
   const G = mol(k, 'glucoseP', 34, 'hex', COL.glucose, { exact: true });
   const A = mol(k, 'atpP', 5, 'atp', COL.atp, { exact: true });
   const L = mol(k, 'ligandP', 8, 'star', 0xf26d9a, { exact: true });
-  const S = mol(k, 'secondMessenger', 26, 'pent', 0xf5d04c, { exact: true, outline: false });
+  const S = mol(k, 'secondMessenger', 26, 'pent', 0xf5d04c, { exact: true });
   for (const [id, p] of [['oxygenP', [-10.4, 4.6, 1]], ['sodiumIon', [-5, 5, 1]], ['potassiumIon', [-5, -5, 1]], ['glucoseP', [-1.4, 5, 1]], ['atpP', [4, -4, 1]], ['ligandP', [9, 5, 1]], ['secondMessenger', [8.6, -4.8, 1]]] as Array<[string, V3]>) k.part(id).hit.push(ell(p, 0.45));
   return (f) => {
     const s = f.s as MembraneState | null;
@@ -210,11 +210,11 @@ const splicing: SceneBuilder = (k) => {
   k.view([0.02, 0.1, 1], 1.03);
   // Longitudes proporcionales: exones como tramos gruesos numerados por anillos, intrones como cadena fina.
   const U = 0.052; const L = { e: [60, 45, 75], i: [90, 110] };
-  const seg = (id: string, n: number, c: number, r: number) => { const s = k.swarm(id, n, c, { geo: dot(k.q), exact: true }); const l = k.swarm(id, n, c, { geo: rodGeometry(), exact: true, outline: false }); const v0 = new THREE.Vector3(); return (P: V3[], on = true) => { let ok = false; for (let i = 0; i < n; i++) { if (!on || !P[i]) { s.hide(i); l.hide(i); ok = false; continue; } const v = new THREE.Vector3(...P[i]); s.set(i, v.x, v.y, v.z, r); if (ok) rodBetween(l, i, v0, v, r * 0.8); else l.hide(i); v0.copy(v); ok = true; } }; };
+  const seg = (id: string, n: number, c: number, r: number) => { const s = k.swarm(id, n, c, { geo: dot(k.q), exact: true }); const l = k.swarm(id, n, c, { geo: rodGeometry(), exact: true }); const v0 = new THREE.Vector3(); return (P: V3[], on = true) => { let ok = false; for (let i = 0; i < n; i++) { if (!on || !P[i]) { s.hide(i); l.hide(i); ok = false; continue; } const v = new THREE.Vector3(...P[i]); s.set(i, v.x, v.y, v.z, r); if (ok) rodBetween(l, i, v0, v, r * 0.8); else l.hide(i); v0.copy(v); ok = true; } }; };
   const EN = [9, 7, 11]; const IN = [16, 19];
   const EC = [0xf0a04a, 0x5fb8e8, 0x8fd06a];
   const ex = EN.map((n, i) => seg('exons', n, EC[i], 0.36)); const ins = IN.map((n) => seg('introns', n, 0x9a93b8, 0.15));
-  const mk = k.swarm('exonMarks', 6, 0xffffff, { geo: cachedGeometry('mark', () => { const t = new THREE.TorusGeometry(0.46, 0.09, 6, 18); t.rotateY(Math.PI / 2); return t; }), exact: true, outline: false });
+  const mk = k.swarm('exonMarks', 6, 0xffffff, { geo: cachedGeometry('mark', () => { const t = new THREE.TorusGeometry(0.46, 0.09, 6, 18); t.rotateY(Math.PI / 2); return t; }), exact: true });
   k.part('exonMarks').hit.push(ell([-9.6, 0, 0.6], 0.4));
   const cp = k.mesh('cap5', dot(k.q), 0xe0503a, { scale: 0.62 }); k.part('cap5').hit.push(ell([-11.2, 0, 0], 0.6));
   const pA = k.swarm('polyA', 22, 0xf5e05a, { geo: dot(k.q), exact: true }); k.part('polyA').hit.push(ell([10.6, 0, 0], [1.6, 0.5, 0.4]));
@@ -254,7 +254,7 @@ const translation: SceneBuilder = (k) => {
   k.part('mrnaT').hit.push(ell([-9, -1.9, 0.4], [1.8, 0.5, 0.4]), ell([9, -1.9, 0.4], [1.8, 0.5, 0.4]));
   const ids = ['trnaE', 'trnaP', 'trnaA']; const tc = [0x9aa8b8, 0x67c587, 0xf0a04a];
   const tr = ids.map((id, i) => { const g = new THREE.Group(); k.part(id, { hit: [ell([(i - 1) * W, 1, 0.6], [0.9, 2, 0.5])], anchor: [(i - 1) * W, 1, 0.9] }).group.add(g); k.mesh(id, trnaGeo(), tc[i], { into: g }); const ab = [-1, 0, 1].map((q) => k.mesh(id, cachedGeometry(`acb${id}${q}`, () => new THREE.BoxGeometry(0.42, 0.7, 0.3)), 0xffffff, { into: g, at: [q * 0.62, -2.75, 0] })); return { g, ab }; });
-  const pc = k.swarm('peptide', 14, 0xffffff, { geo: dot(k.q), exact: true }); const pl = k.swarm('peptide', 14, 0xf4ead0, { geo: rodGeometry(), exact: true, outline: false });
+  const pc = k.swarm('peptide', 14, 0xffffff, { geo: dot(k.q), exact: true }); const pl = k.swarm('peptide', 14, 0xf4ead0, { geo: rodGeometry(), exact: true });
   k.part('peptide').hit.push(ell([-0.4, 5, 0.8], [0.8, 1.6, 0.5]));
   const rel = k.ball('releaseFactor', [W, 1, 0.6], [0.9, 2.2, 0.7], 0xe0503a, { op: 0.85 });
   const gtp = mol(k, 'gtpP', 6, 'atp', 0xa8f07a, { exact: true }); k.part('gtpP').hit.push(ell([6.6, 0.4, 0.8], 0.4));
@@ -290,7 +290,7 @@ const aminoacids: SceneBuilder = (k) => {
   const M = (['ala', 'ser'] as const).map((r) => { const l = mk(r); const g = new THREE.Group(); const bo = BO.map((b) => (r === 'ser' && b[0] === 9 && b[1] === 11 ? ([10, 11, 1] as [number, number, number]) : b)); if (r === 'ser') bo.push([9, 12, 1], [9, 13, 1]); return { l, g, bo }; });
   const parts = ['aminoGroup', 'alphaCarbon', 'carboxylGroup', 'sideChain', 'waterMol'];
   const SW = Object.fromEntries(parts.map((p) => [p, k.swarm(p, 16, 0xffffff, { geo: dot(k.q), exact: true })])) as Record<string, Swarm>;
-  const bd = k.swarm('covalentBonds', 40, 0xd8dee8, { geo: rodGeometry(), exact: true, outline: false }); k.part('covalentBonds').hit.push(ell([-3.9, 1.3, 0.2], [0.4, 0.2, 0.2]));
+  const bd = k.swarm('covalentBonds', 40, 0xd8dee8, { geo: rodGeometry(), exact: true }); k.part('covalentBonds').hit.push(ell([-3.9, 1.3, 0.2], [0.4, 0.2, 0.2]));
   const pb = k.swarm('peptideBond', 1, 0xf5d04c, { geo: rodGeometry(), exact: true, glow: 0.5 }); k.part('peptideBond').hit.push(ell([0, 1.3, 0.2], [0.7, 0.4, 0.3]));
   for (const [id, p] of [['aminoGroup', [-5.6, 1.4, 0.2]], ['alphaCarbon', [-3.9, 1, 0.3]], ['carboxylGroup', [-2.2, 1.9, 0.2]], ['sideChain', [-4, -0.6, 0.3]], ['waterMol', [0.2, 5.7, 0.5]]] as Array<[string, V3]>) k.part(id).hit.push(ell(p, [0.9, 0.8, 0.5]));
   const en = new THREE.Group(); k.part('synthetase', { hit: [ell([0.4, -5, -0.4], [3.6, 2, 1.4])], anchor: [2.6, -5, 0.6] }).group.add(en);
@@ -315,7 +315,7 @@ const aminoacids: SceneBuilder = (k) => {
 const folding: SceneBuilder = (k) => {
   k.view([0.05, 0.14, 1], 1.03);
   const n = 58;
-  const ch = k.swarm('chain', n, 0xffffff, { geo: dot(k.q), exact: true }); const ln = k.swarm('chain', n, 0xf4ead0, { geo: rodGeometry(), exact: true, outline: false });
+  const ch = k.swarm('chain', n, 0xffffff, { geo: dot(k.q), exact: true }); const ln = k.swarm('chain', n, 0xf4ead0, { geo: rodGeometry(), exact: true });
   k.part('chain').hit.push(ell([-8, 1, 0.4], [3, 2.4, 1]));
   // Retículo, aparato de Golgi y chaperona en barril abierto.
   reticulum(k, 'roughER', [4.6, 3.4, -1.6], 1.35); golgi(k, 'golgiF', [5, -3, -0.6], 1.9);
@@ -373,7 +373,7 @@ const proteins: SceneBuilder = (k, o) => {
   }
   if (id === 'receptor') {
     Mem(1.9); const g = [-1, 1].map((d) => { const h = new THREE.Group(); k.part('proteinBody').group.add(h); k.blob('proteinBody', { add: [cap([0, -1.6, 0], [0, 1.5, 0], 0.46), ell([d * 0.35, 2.5, 0], [1, 1.1, 0.9]), ell([d * 0.3, -2.5, 0], [0.95, 0.9, 0.8])], blend: 0.35 }, d > 0 ? 0xb48cf0 : 0xc8a8f8, { cell: 0.13, name: `r${d}`, into: h }); return { h, d }; }); k.part('proteinBody').hit.push(cap([0, -2.6, 0], [0, 2.8, 0], 1.5));
-    const L = mol(k, 'ligandP', 9, 'star', 0xf26d9a, { exact: true }); const P = mol(k, 'phosphateP', 4, 'pi', COL.pi, { exact: true }); const S = mol(k, 'secondMessenger', 30, 'pent', 0xf5d04c, { exact: true, outline: false }); k.part('ligandP').hit.push(ell([-4, 4.8, 0.6], 0.5)); k.part('phosphateP').hit.push(ell([0, -3.2, 1], 0.4)); k.part('secondMessenger').hit.push(ell([3.6, -4.6, 0.6], 0.4));
+    const L = mol(k, 'ligandP', 9, 'star', 0xf26d9a, { exact: true }); const P = mol(k, 'phosphateP', 4, 'pi', COL.pi, { exact: true }); const S = mol(k, 'secondMessenger', 30, 'pent', 0xf5d04c, { exact: true }); k.part('ligandP').hit.push(ell([-4, 4.8, 0.6], 0.5)); k.part('phosphateP').hit.push(ell([0, -3.2, 1], 0.4)); k.part('secondMessenger').hit.push(ell([3.6, -4.6, 0.6], 0.4));
     return (f) => { const { st, q } = cyc(f.s as ProteinState | null); const cl = st === 0 ? 0 : st === 1 ? q : st === 2 ? 1 : 1 - q; for (const { h, d } of g) h.position.x = d * (1.5 - 0.62 * cl); lig(L, 0, st === 0 ? [0, 6 - q * 2.8, 1] : st < 3 ? [0, 3.2, 1] : [0, 3.2 + q * 3, 1], 0.5, f.t * 0.2); for (let i = 1; i < 9; i++) { const w = wander(i, f.t, 0.4); lig(L, i, [-6.4 + i * 1.5 + w[0], 5.2 + (i % 3) * 0.6 + w[1], 0.2], 0.36, i); } for (let i = 0; i < 4; i++) if (st >= 1 && st < 3 && (st > 1 || q > 0.6)) lig(P, i, [(i % 2 ? 1 : -1) * 1, -2.4 - Math.floor(i / 2) * 0.7, 1.1], 0.3); else P.hide(i); for (let i = 0; i < 30; i++) { const u = mod1(f.t * 0.35 + i / 30); const on = st === 2 ? q + 0.2 : st === 3 ? 1 - q : 0; if (i / 30 < on) { const a = -Math.PI / 2 + (((i * 0.618) % 1) - 0.5) * 2.6; lig(S, i, [Math.cos(a) * (1 + 4 * u), -3 + Math.sin(a) * 3 * u, 0.9], 0.19, i); } else S.hide(i); } };
   }
   if (id === 'hemoglobin') {
@@ -388,7 +388,7 @@ const proteins: SceneBuilder = (k, o) => {
   // Motores sobre su vía: miosina en actina, quinesina hacia el extremo (+) y dineína hacia el (−).
   const my = id === 'myosin'; const sg = id === 'dynein' ? -1 : 1; const c = my ? 0xe57a6a : id === 'kinesin' ? 0x5aa9e6 : 0xd87ac0;
   const track = my ? 'actinP' : 'microtubule'; const nT = my ? 60 : 13 * 26;
-  const tk = k.swarm(track, nT, 0xffffff, { geo: dot(k.q), exact: true, outline: my });
+  const tk = k.swarm(track, nT, 0xffffff, { geo: dot(k.q), exact: true });
   if (my) for (let i = 0; i < 60; i++) { const a = (i >> 1) * 0.48 + (i % 2) * Math.PI; tk.set(i, -11.6 + (i >> 1) * 0.8, -3 + Math.sin(a) * 0.42, Math.cos(a) * 0.42, 0.52); tk.color(i, i % 2 ? 0x8fd0c8 : 0x6fb8b0); } else for (let r = 0; r < 26; r++) for (let i = 0; i < 13; i++) { const a = (i / 13) * TAU; const j = r * 13 + i; tk.set(j, -11.8 + r * 0.94 + i * 0.05, -4 + Math.sin(a) * 1.25, Math.cos(a) * 1.25, [0.47, 0.34, 0.34]); tk.color(j, r % 2 ? 0x7fc4b0 : 0xa8dcc8); }
   k.part(track).hit.push(cap([-11, my ? -3 : -4, 0], [11, my ? -3 : -4, 0], my ? 0.8 : 1.3));
   const heads = [0, 1].map((i) => { const h = new THREE.Group(); k.part('proteinBody').group.add(h); k.blob('proteinBody', { add: [ell([0, 0, 0], [0.85, 0.72, 0.7]), ell([0.3, 0.45, 0], [0.55, 0.5, 0.5])], blend: 0.25 }, i ? mix(c, 0xffffff, 0.28) : c, { cell: 0.11, name: `m${i}`, into: h }); return h; }); k.part('proteinBody').hit.push(ell([0, my ? -1.6 : -2, 0.3], [1.8, 1.2, 0.8]));

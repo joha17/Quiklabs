@@ -9,6 +9,7 @@ import { rayVolume, type PieceVolumes, type Volume } from '../../simulation/atla
 import type { Sex } from '../../atlas/anatomy';
 import { Kit, type Part, type Update } from './procedural/kit';
 import { PACKS, type SceneBuilder } from './procedural';
+import { loadModels } from './models';
 import { SCENE_PACK } from '../../atlas/structures';
 import { blend } from './interpolate';
 
@@ -29,9 +30,10 @@ export const EMPTY_VIEW: ViewState = { hidden: new Set(), ghosted: new Set(), is
 const SELECT = new THREE.Color(0x4fd8ff);
 const FOCUS = new THREE.Color(0xffd27a);
 
-export async function loadBuilder(sceneId: string): Promise<SceneBuilder> {
+export async function loadBuilder(sceneId: string): Promise<{ build: SceneBuilder; real: boolean }> {
   const pack = await PACKS[SCENE_PACK[sceneId]]();
-  return pack.SCENES[sceneId];
+  const models = pack.MODELS?.[sceneId];
+  return { build: pack.SCENES[sceneId], real: !!models && (await loadModels(models)) };
 }
 
 export class Atlas3D {
@@ -55,10 +57,11 @@ export class Atlas3D {
   /** Construye una escena; `false` si otra apertura la adelantó. */
   async open(sceneId: string, ctx: { params: Params; sex: Sex }): Promise<boolean> {
     const n = ++this.opening;
-    const build = await loadBuilder(sceneId);
+    const { build, real } = await loadBuilder(sceneId);
     if (n !== this.opening) return false;
     this.clear();
     const k = new Kit(this.quality, `${sceneId}:${ctx.sex}:${JSON.stringify(ctx.params)}`);
+    k.real = real;
     this.update = build(k, ctx);
     k.finish();
     this.kit = k;
@@ -159,7 +162,6 @@ export class Atlas3D {
         m.userData.u.uGlow.value = glow;
         m.userData.u.uGlowC.value = sel || v.hovered === p.id ? SELECT : FOCUS;
       }
-      for (const o2 of p.outlines) o2.visible = !ghost;
     }
   }
 
@@ -268,7 +270,7 @@ export class Atlas3D {
       let kept = Infinity;
       p.group.traverseVisible((o) => {
         const mesh = o as THREE.InstancedMesh;
-        if (!mesh.isMesh || mesh.userData.outline || best <= near || Math.abs(mesh.matrixWorld.determinant()) < 1e-12) return;
+        if (!mesh.isMesh || best <= near || Math.abs(mesh.matrixWorld.determinant()) < 1e-12) return;
         const g = mesh.geometry;
         if (!g.boundingBox) g.computeBoundingBox();
         if (!g.boundingSphere) g.computeBoundingSphere();
@@ -321,7 +323,24 @@ export class Atlas3D {
     return { pos: target.clone().addScaledVector(dir, d), target };
   }
 
-  /** Coste de la vista: mallas y triángulos con contornos y partículas. */
+  /** La sombra dibuja cada pieza otra vez: se reparte entre las piezas más ligeras hasta donde alcance el presupuesto. */
+  limitShadows(max = { calls: 195, triangles: 490_000 }): void {
+    const c = this.budget();
+    const cast: Array<{ m: THREE.Mesh; n: number }> = [];
+    this.root.traverse((o) => {
+      const m = o as THREE.InstancedMesh;
+      if (!m.isMesh || !m.castShadow) return;
+      const g = m.geometry;
+      cast.push({ m, n: ((g.index ? g.index.count : g.getAttribute('position').count) / 3) * (m.isInstancedMesh ? m.count : 1) });
+    });
+    cast.sort((a, b) => a.n - b.n);
+    for (const { m, n } of cast) {
+      m.castShadow = c.calls + 1 <= max.calls && c.triangles + n <= max.triangles;
+      if (m.castShadow) { c.calls++; c.triangles += n; }
+    }
+  }
+
+  /** Coste de la vista: mallas y triángulos, partículas incluidas. */
   budget(): { calls: number; triangles: number } {
     let calls = 0;
     let triangles = 0;

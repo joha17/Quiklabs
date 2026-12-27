@@ -1,13 +1,15 @@
 /** Atlas — registros: once sesiones, menú completo, vistas que se construyen de verdad y presupuesto gráfico en cada calidad. */
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import es from '../../locales/es/atlas.json';
 import { ACTORS, FAMILIES, actorScenes } from '../../atlas/actors';
 import { OBS, PARAMS } from '../../atlas/params';
 import { MENU, PROCESSES } from '../../atlas/processes';
 import { SESSIONS, SESSION_IDS, pathTo, sessionTree, type TreeNode } from '../../atlas/sessions';
-import { SOURCES } from '../../atlas/sources';
+import { MODEL_CREDITS, SOURCES } from '../../atlas/sources';
 import { SCENES, SCENE_IDS, SCALES, partsOf } from '../../atlas/structures';
 import { Atlas3D } from '../../engine/atlas/Atlas3D';
+import { loadModels, model, setModelSource } from '../../engine/atlas/models';
 import type { QualityLevel } from '../../engine/quality';
 import { ATLAS, ATLAS_IDS, LAB_IDS } from '../../labs/registry';
 import { MODELS } from '../../simulation/atlas-models';
@@ -131,6 +133,8 @@ const built: Record<string, Built> = {};
 
 describe('atlas · vistas 3D', () => {
   beforeAll(async () => {
+    // En la prueba los paquetes de modelos se leen del disco.
+    setModelSource((pack) => { const b = readFileSync(`src/engine/atlas/models/${pack}.bin`); return Promise.resolve(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); });
     for (const id of SCENE_IDS) {
       const b: Built = { parts: new Set(), cost: { HIGH: { calls: 0, triangles: 0 }, MEDIUM: { calls: 0, triangles: 0 }, LOW: { calls: 0, triangles: 0 } } };
       for (const q of ['HIGH', 'MEDIUM', 'LOW'] as const) for (const sex of ['f', 'm'] as const) for (const v of VARIANTS[id]?.[1] ?? ['']) {
@@ -145,6 +149,11 @@ describe('atlas · vistas 3D', () => {
     }
   }, 300_000);
 
+  it('los modelos reales se cargan y el atlas cita su procedencia', async () => {
+    expect(await loadModels(['bones', 'muscles', 'vessels', 'brain', 'viscera', 'skin', 'organs'])).toBe(true);
+    for (const id of ['heart.leftVentricle', 'kidney.cortex', 'larynx', 'facialM']) expect(model(id), id).toBeDefined();
+    for (const c of MODEL_CREDITS) expect(T.ui[c.text]).toContain('CC Atribución 4.0');
+  });
   it('cada vista dibuja exactamente las piezas de su ficha', () => {
     for (const id of SCENE_IDS) expect([...built[id].parts].sort(), id).toEqual([...partsOf(id)].sort());
   });

@@ -5,13 +5,15 @@ import type { Volume } from '../../../simulation/atlas-world/geometry';
 import type { Vec3 } from '../../../simulation/atlas-world/types';
 import type { QualityLevel } from '../../quality';
 import { boundsOf, fieldOf, meshField, type BlobSpec } from './sdf';
-import { outlineMaterial, toon, type ToonMaterial, type ToonOptions } from './toon';
+import { tissue, type TissueMaterial, type TissueOptions } from './tissue';
+import { model } from '../models';
+import { fitGeometry, toReal, volumeToReal } from '../models/fit';
 
 export type V3 = Vec3;
-export const DETAIL: Record<QualityLevel, { geo: number; particles: number; outline: 'all' | 'big' | 'none' }> = {
-  HIGH: { geo: 1, particles: 1, outline: 'all' },
-  MEDIUM: { geo: 0.78, particles: 0.65, outline: 'all' },
-  LOW: { geo: 0.58, particles: 0.35, outline: 'none' },
+export const DETAIL: Record<QualityLevel, { geo: number; particles: number }> = {
+  HIGH: { geo: 1.35, particles: 1 },
+  MEDIUM: { geo: 1, particles: 0.65 },
+  LOW: { geo: 0.74, particles: 0.35 },
 };
 
 export interface Part {
@@ -24,10 +26,9 @@ export interface Part {
   /** Centro local: ancla de la etiqueta y dirección de la vista desmontada. */
   center: THREE.Vector3;
   anchor: THREE.Vector3;
-  materials: ToonMaterial[];
+  materials: TissueMaterial[];
   /** Pieza inamovible (membranas, fondos): no participa en el desmontaje. */
   fixed: boolean;
-  outlines: THREE.Object3D[];
   /** Enjambres de la pieza: cada instancia visible también se puede tocar. */
   swarms: Array<{ swarm: Swarm; r: number }>;
 }
@@ -44,11 +45,10 @@ export interface Frame<S = Record<string, never>> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Update = (f: Frame<any>) => void;
 
-export interface MeshOpts extends ToonOptions {
+export interface MeshOpts extends TissueOptions {
   at?: V3;
   rot?: V3;
   scale?: V3 | number;
-  outline?: boolean;
   /** Dónde agregar la malla dentro de la pieza (por defecto, su grupo). */
   into?: THREE.Object3D;
 }
@@ -73,19 +73,12 @@ export class Swarm {
   private e = new THREE.Euler();
   private p = new THREE.Vector3();
   private sc = new THREE.Vector3();
-  constructor(geo: THREE.BufferGeometry, mat: THREE.Material, n: number, outline: boolean, into: THREE.Object3D) {
+  constructor(geo: THREE.BufferGeometry, mat: THREE.Material, n: number, into: THREE.Object3D) {
     this.n = n;
     this.mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, n));
     this.mesh.frustumCulled = false;
     for (let i = 0; i < n; i++) this.hide(i);
     into.add(this.mesh);
-    if (outline) {
-      const o = new THREE.InstancedMesh(geo, outlineMaterial(), Math.max(1, n));
-      o.instanceMatrix = this.mesh.instanceMatrix;
-      o.frustumCulled = false;
-      o.userData.outline = true;
-      into.add(o);
-    }
   }
   set(i: number, x: number, y: number, z: number, s: number | V3 = 1, rx = 0, ry = 0, rz = 0): void {
     if (i >= this.n) return;
@@ -124,12 +117,17 @@ export class Kit {
   readonly root = new THREE.Group();
   readonly parts = new Map<string, Part>();
   readonly q: QualityLevel;
-  readonly d: (typeof DETAIL)[QualityLevel];
+  /** Densidad de malla; una vista muy cargada puede bajarla antes de construir. */
+  d: (typeof DETAIL)[QualityLevel];
   /** Dirección desde la que se mira al abrir; la distancia se calcula para que quepa todo. `zoom` > 1 acerca. */
   camera: { dir: V3; zoom: number; ignore: string[] } = { dir: [0, 0.2, 1], zoom: 1, ignore: [] };
   /** Corte abierto por defecto: eje y posición. */
   cut: { axis: 'x' | 'y' | 'z'; at: number; flip?: boolean } | null = null;
   readonly key: string;
+  /** Los modelos reales de la vista están cargados. */
+  real = false;
+  /** Mientras es verdadero, lo que se construye con coordenadas esquemáticas se deforma al cuerpo real. */
+  fit = false;
   private owned: Array<{ dispose(): void }> = [];
 
   constructor(q: QualityLevel, key: string) {
@@ -154,7 +152,7 @@ export class Kit {
     const group = new THREE.Group();
     outer.add(group);
     if (o.at) group.position.set(...o.at);
-    const p: Part = { id, outer, group, hit: o.hit ?? [], center: new THREE.Vector3(), anchor: o.anchor ? new THREE.Vector3(...o.anchor) : new THREE.Vector3(NaN, 0, 0), materials: [], fixed: !!o.fixed, outlines: [], swarms: [] };
+    const p: Part = { id, outer, group, hit: o.hit ?? [], center: new THREE.Vector3(), anchor: o.anchor ? new THREE.Vector3(...o.anchor) : new THREE.Vector3(NaN, 0, 0), materials: [], fixed: !!o.fixed, swarms: [] };
     this.parts.set(id, p);
     this.root.add(outer);
     return p;
@@ -162,7 +160,7 @@ export class Kit {
 
   mesh(part: string, geo: THREE.BufferGeometry, color: number, o: MeshOpts = {}): THREE.Mesh {
     const p = this.part(part);
-    const m = toon(color, { ...o, vertexColors: o.vertexColors ?? !!geo.getAttribute('color') });
+    const m = tissue(color, { ...o, vertexColors: o.vertexColors ?? !!geo.getAttribute('color') });
     p.materials.push(m);
     const mesh = new THREE.Mesh(geo, m);
     if (m.transparent) mesh.renderOrder = o.ghost ? 5 : 3;
@@ -171,12 +169,8 @@ export class Kit {
     if (typeof o.scale === 'number') mesh.scale.setScalar(o.scale);
     else if (o.scale) mesh.scale.set(...o.scale);
     (o.into ?? p.group).add(mesh);
-    if (!m.transparent && o.outline !== false && this.d.outline !== 'none') {
-      const h = new THREE.Mesh(geo, outlineMaterial());
-      h.userData.outline = true;
-      mesh.add(h);
-      p.outlines.push(h);
-    }
+    mesh.castShadow = !m.transparent;
+    mesh.receiveShadow = !o.ghost;
     return mesh;
   }
 
@@ -185,14 +179,28 @@ export class Kit {
     const box = boundsOf(spec.add, (spec.blend ?? 0) * 0.35 + (spec.relief ? 0.6 : 0.05) * (o.cell ?? 0.2) * 3);
     const size = box.getSize(new THREE.Vector3());
     const cell = (o.cell ?? Math.max(size.x, size.y, size.z) / 44) / this.d.geo;
-    const g = cachedGeometry(`${this.key}|${part}|${o.name ?? this.parts.get(part)?.materials.length ?? 0}|${this.q}`, () => meshField(fieldOf(spec), box, cell, o.tint));
+    const fit = this.fit;
+    const g = cachedGeometry(`${this.key}|${part}|${o.name ?? this.parts.get(part)?.materials.length ?? 0}|${this.q}|${fit ? 1 : 0}`, () => { const m = meshField(fieldOf(spec), box, cell, o.tint); return fit ? fitGeometry(m) : m; });
     const p = this.part(part);
-    if (o.hit !== false && !o.at && !o.rot && !o.scale && !o.into) p.hit.push(...spec.add);
-    return this.mesh(part, g, o.tint ? 0xffffff : color, o);
+    if (o.hit !== false && !o.at && !o.rot && !o.scale && !o.into) p.hit.push(...(fit ? spec.add.map(volumeToReal) : spec.add));
+    const mesh = this.mesh(part, g, o.tint ? 0xffffff : color, o);
+    // El color de vértice lleva la oclusión de surcos y pliegues; con `tint`, también el color.
+    mesh.userData.shaded = !o.tint;
+    return mesh;
+  }
+
+  /** Modelo anatómico real, si su paquete ya está cargado. Devuelve `null` si falta y la vista usa su propia forma. */
+  model(part: string, id: string, color: number, o: MeshOpts & { hit?: boolean; q?: QualityLevel } = {}): THREE.Mesh | null {
+    const m = this.real ? model(id) : undefined;
+    if (!m) return null;
+    const p = this.part(part);
+    if (o.hit !== false && !o.at && !o.rot && !o.scale && !o.into) p.hit.push(...m.hit);
+    return this.mesh(part, m.geometry(o.q ?? this.q), color, { ...o, model: true });
   }
 
   /** Tubo por una curva suave con radio constante o variable (t de 0 a 1), con extremos redondeados. */
   tube(part: string, pts: V3[], r: number | ((t: number) => number), color: number, o: MeshOpts & { seg?: number; radial?: number; closed?: boolean; hit?: boolean } = {}): THREE.Mesh {
+    if (this.fit) pts = pts.map(toReal);
     const g = tubeGeometry(pts, r, Math.max(6, Math.round((o.seg ?? Math.min(160, pts.length * 7)) * (0.5 + 0.5 * this.d.geo))), Math.max(5, Math.round((o.radial ?? 10) * this.d.geo)), !!o.closed);
     this.owned.push(g);
     if (o.hit !== false && !o.at && !o.into) this.part(part).hit.push(...tubeVolumes(pts, r));
@@ -201,6 +209,7 @@ export class Kit {
 
   /** Varios tubos en una sola malla (árboles vasculares y nervios). */
   tubes(part: string, list: Array<{ pts: V3[]; r: number | ((t: number) => number) }>, color: number, o: MeshOpts & { radial?: number; hit?: boolean } = {}): THREE.Mesh {
+    if (this.fit) list = list.map((l) => ({ ...l, pts: l.pts.map(toReal) }));
     const g = mergeGeometries(list.map((l) => tubeGeometry(l.pts, l.r, Math.max(5, Math.round(l.pts.length * 6 * this.d.geo)), Math.max(5, Math.round((o.radial ?? 8) * this.d.geo)), false)))!;
     this.owned.push(g);
     if (o.hit !== false) for (const l of list) this.part(part).hit.push(...tubeVolumes(l.pts, l.r));
@@ -235,9 +244,11 @@ export class Kit {
     const p = this.part(part);
     const count = o.exact ? n : Math.max(1, Math.round(n * this.d.particles));
     const g = o.geo ?? cachedGeometry(`ball:${o.r ?? 0.1}:${this.q}`, () => new THREE.SphereGeometry(o.r ?? 0.1, this.q === 'HIGH' ? 12 : 9, this.q === 'HIGH' ? 9 : 7));
-    const m = toon(color, { single: true, ...o });
+    const m = tissue(color, { single: true, ...o });
     p.materials.push(m);
-    const s = new Swarm(g, m, count, (o.outline ?? count <= 260) && !m.transparent && this.d.outline !== 'none', o.into ?? p.group);
+    const s = new Swarm(g, m, count, o.into ?? p.group);
+    s.mesh.castShadow = !m.transparent && count <= 260;
+    s.mesh.receiveShadow = !m.transparent;
     if (!g.boundingSphere) g.computeBoundingSphere();
     p.swarms.push({ swarm: s, r: g.boundingSphere!.radius });
     return s;
@@ -252,8 +263,8 @@ export class Kit {
       const p = this.part(id);
       const list = p.group.children.filter((o): o is THREE.Mesh => {
         const m = o as THREE.Mesh;
-        const t = m.material as ReturnType<typeof toon> | undefined;
-        return !!m.isMesh && !(m as unknown as THREE.InstancedMesh).isInstancedMesh && !m.userData.outline && !!t?.userData.u && !t.transparent && !t.vertexColors && t.userData.u.uStripe.value === 0 && t.userData.u.uSelf.value === 0;
+        const t = m.material as TissueMaterial | undefined;
+        return !!m.isMesh && !(m as unknown as THREE.InstancedMesh).isInstancedMesh && !!t?.userData.u && !t.transparent && (!t.vertexColors || !!m.userData.shaded) && t.userData.u.uStripe.value === 0 && t.userData.u.uSelf.value === 0;
       });
       if (list.length < 2) continue;
       const geos = list.map((m) => {
@@ -264,22 +275,22 @@ export class Kit {
         g.setAttribute('normal', src.getAttribute('normal').clone());
         g.setIndex(src.index ? src.index.clone() : [...Array(src.getAttribute('position').count).keys()]);
         g.applyMatrix4(m.matrix);
-        const c = (m.material as THREE.MeshToonMaterial).color;
+        const c = (m.material as TissueMaterial).color;
         const n = g.getAttribute('position').count;
         const a = new Float32Array(n * 3);
-        for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+        const v = src.getAttribute('color');
+        for (let i = 0; i < n; i++) { a[i * 3] = c.r * (v?.getX(i) ?? 1); a[i * 3 + 1] = c.g * (v?.getY(i) ?? 1); a[i * 3 + 2] = c.b * (v?.getZ(i) ?? 1); }
         g.setAttribute('color', new THREE.BufferAttribute(a, 3));
         return g;
       });
-      const lined = list.some((m) => m.children.some((c) => c.userData.outline));
-      const cap = (list[0].material as ReturnType<typeof toon>).userData.u.uCap.value.getHex();
+      const cap = (list[0].material as TissueMaterial).userData.u.uCap.value.getHex();
+      const look = (list[0].material as TissueMaterial).userData.look;
       for (const m of list) {
         p.group.remove(m);
-        p.materials.splice(p.materials.indexOf(m.material as ReturnType<typeof toon>), 1);
+        p.materials.splice(p.materials.indexOf(m.material as TissueMaterial), 1);
         (m.material as THREE.Material).dispose();
-        for (const c of m.children) { const i = p.outlines.indexOf(c as THREE.Mesh); if (i >= 0) p.outlines.splice(i, 1); }
       }
-      this.mesh(id, this.own(mergeGeometries(geos)!), 0xffffff, { vertexColors: true, cap, outline: lined });
+      this.mesh(id, this.own(mergeGeometries(geos)!), 0xffffff, { vertexColors: true, cap, look });
       for (const g of geos) g.dispose();
     }
   }
@@ -294,7 +305,7 @@ export class Kit {
         box.makeEmpty();
         p.group.traverse((o) => {
           const m = o as THREE.Mesh;
-          if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || m.userData.outline) return;
+          if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh) return;
           if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
           box.union(m.geometry.boundingBox!.clone().applyMatrix4(m.matrixWorld));
         });

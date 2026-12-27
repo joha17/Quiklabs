@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { QUALITY, type QualityLevel } from '../quality';
 import type { Stage } from './Stage';
 
@@ -19,7 +20,15 @@ function Painter({ stage, labels, onLost, onRestored, onStats }: { stage: Stage;
 
   useEffect(() => {
     const el = gl.domElement;
-    gl.toneMapping = THREE.NoToneMapping;
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = 1;
+    gl.shadowMap.enabled = true;
+    gl.shadowMap.type = THREE.PCFShadowMap;
+    // Reflejos de un estudio neutro: dan el brillo húmedo de los tejidos sin descargar imágenes.
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const studio = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = studio.texture;
+    scene.environmentIntensity = 0.5;
     set({ camera: stage.camera });
     scene.add(stage.camera, stage.ambient, stage.atlas.root);
     const off = [stage.attach(el, labels), stage.onInvalidate(() => invalidate())];
@@ -30,6 +39,9 @@ function Painter({ stage, labels, onLost, onRestored, onStats }: { stage: Stage;
     invalidate();
     return () => {
       off.forEach((f) => f());
+      scene.environment = null;
+      studio.dispose();
+      pmrem.dispose();
       scene.remove(stage.camera, stage.ambient, stage.atlas.root);
       el.removeEventListener('webglcontextlost', lost);
       el.removeEventListener('webglcontextrestored', back);
@@ -56,7 +68,7 @@ function Painter({ stage, labels, onLost, onRestored, onStats }: { stage: Stage;
 export function AtlasScene(p: { stage: Stage; labels: HTMLElement; quality: QualityLevel; onLost: () => void; onRestored: () => void; onStats: (s: PaintStats) => void }) {
   const q = QUALITY[p.quality];
   return (
-    <Canvas frameloop="demand" flat dpr={[1, q.maxDpr]} gl={{ antialias: q.antialias, alpha: true, powerPreference: 'high-performance' }} style={{ touchAction: 'none' }} events={undefined}>
+    <Canvas frameloop="demand" dpr={[1, q.maxDpr]} gl={{ antialias: q.antialias, alpha: true, powerPreference: 'high-performance' }} style={{ touchAction: 'none' }} events={undefined}>
       <Painter stage={p.stage} labels={p.labels} onLost={p.onLost} onRestored={p.onRestored} onStats={p.onStats} />
     </Canvas>
   );

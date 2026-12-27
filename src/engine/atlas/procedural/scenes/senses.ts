@@ -1,4 +1,5 @@
 /** Órganos de los sentidos: ojo, retina, oído, órgano de Corti, vestíbulo, papila gustativa, epitelio olfatorio y piel sensible. */
+import type { ModelPack } from '../../models';
 import * as THREE from 'three';
 import { EYE, greenwoodPosition, type ChemState, type EarState, type EyeState, type SomaState, type VestState } from '../../../../simulation/atlas-models/neuro';
 import type { SceneBuilder } from '..';
@@ -22,26 +23,26 @@ const eye: SceneBuilder = (k) => {
   chamber(k, 'cornea', [ell([-2.9, 0, 0], [2.55, 2.75, 2.75])], 0.24, 0xa8dcf0, { z: Z, cell: 0.1, holes: [{ k: 'box', c: [0.2, 0, 0], h: [3.4, 4, 4] }], op: 0.62 });
   k.ball('fovea', [4.42, 0.1, -0.1], [0.12, 0.42, 0.42], 0xd9803a);
   k.mesh('opticNerve', k.own(openTube([[4.5, -1, 0], [6, -1.5, 0], [8.4, -2.1, -0.2]], 0.66, 0.2, { gap: 2.6, seg: 20 })), 0xf2dcae);
-  k.tubes('opticNerve', [-0.24, 0, 0.24].map((d) => ({ pts: [[4.4, -0.95 + d, 0], [6, -1.5 + d, 0], [8.4, -2.1 + d, -0.2]] as V3[], r: 0.11 })), 0xf2c84b, { hit: false, outline: false });
+  k.tubes('opticNerve', [-0.24, 0, 0.24].map((d) => ({ pts: [[4.4, -0.95 + d, 0], [6, -1.5 + d, 0], [8.4, -2.1 + d, -0.2]] as V3[], r: 0.11 })), 0xf2c84b, { hit: false });
   k.part('opticNerve').hit.push(cap([5, -1.2, 0], [8.2, -2, 0], 0.6));
   k.part('vitreous', { fixed: true, hit: [ell([1.4, 1.4, -0.6], [1, 1, 0.8])], anchor: [1.4, 1.8, 0] });
   k.ball('vitreous', [0.9, 0, -0.1], [3.4, 4, 3.6], 0xbfe6f4, { op: 0.16, hit: false });
   k.part('aqueous', { fixed: true, hit: [ell([-3.9, 0.9, 0], [0.3, 0.6, 0.4])], anchor: [-4, 1, 0] });
   k.blob('ciliaryBody', { add: [ell([-2.5, 3.1, 0], [0.75, 0.6, 0.5]), ell([-2.5, -3.1, 0], [0.75, 0.6, 0.5])], shape: (_d, x, y, z) => { const r = Math.hypot(y, z); return Math.max(Math.hypot((x + 2.5) / 0.85, (r - 3.15) / 0.62) - 1 + 0.12 * Math.sin(Math.atan2(z, y) * 22), z - Z) * 0.6; } }, 0xb8685c, { cell: 0.1, stripes: 6 });
   // El anillo completo del cuerpo ciliar necesita su propia caja: se añade con volúmenes por detrás del corte.
-  for (let i = 1; i < 8; i++) { const a = Math.PI / 2 + (i / 8) * Math.PI; k.ball('ciliaryBody', [-2.5, Math.sin(a) * 3.15, Math.cos(a) * 3.15], [0.62, 0.62, 0.62], 0xb8685c, { hit: false, outline: false }); }
+  for (let i = 1; i < 8; i++) { const a = Math.PI / 2 + (i / 8) * Math.PI; k.ball('ciliaryBody', [-2.5, Math.sin(a) * 3.15, Math.cos(a) * 3.15], [0.62, 0.62, 0.62], 0xb8685c, { hit: false }); }
   const lens = new THREE.Group();
   lens.position.set(-2.35, 0, 0);
   k.part('lens', { hit: [ell([-2.35, 0, 0], [0.75, 1.75, 1.6])] }).group.add(lens);
   k.mesh('lens', k.own((() => { const g = new THREE.SphereGeometry(1, 32, 24, 0, TAU); return g; })()), 0xe9f6d8, { op: 0.72, into: lens });
-  const zon = k.swarm('zonules', 22, 0xf6f0dc, { geo: rodGeometry(), exact: true, outline: false });
+  const zon = k.swarm('zonules', 22, 0xf6f0dc, { geo: rodGeometry(), exact: true });
   k.part('zonules').hit.push(cap([-2.4, 1.9, 0.1], [-2.5, 2.7, 0.1], 0.14));
   // Iris: dos secciones a los lados de la pupila más el anillo posterior.
   const iris = new THREE.Group();
   iris.position.set(-3.25, 0, 0);
   k.part('iris', { hit: [cap([-3.25, 1.2, 0], [-3.1, 2.5, 0], 0.16), cap([-3.25, -1.2, 0], [-3.1, -2.5, 0], 0.16)] }).group.add(iris);
   const ring = (rin: number) => { const g = new THREE.RingGeometry(rin, 2.7, 40, 3, Math.PI / 2, Math.PI); g.rotateY(Math.PI / 2); return g; };
-  const irisM = k.mesh('iris', k.own(ring(1)), 0x4f8fb0, { into: iris, outline: false });
+  const irisM = k.mesh('iris', k.own(ring(1)), 0x4f8fb0, { into: iris });
   const edges = [1, -1].map((s) => k.mesh('iris', k.own(new THREE.CapsuleGeometry(0.13, 1, 4, 8)), 0x4f8fb0, { into: iris, at: [0, s * 1.8, 0.05] }));
   k.part('pupil', { fixed: true, hit: [ell([-3.3, 0, 0.1], [0.12, 0.5, 0.3])], anchor: [-3.3, 0, 0.1] });
   // Objeto y rayos. La distancia real no cabe en la vista: el objeto es un símbolo y la distancia está en el parámetro.
@@ -49,11 +50,11 @@ const eye: SceneBuilder = (k) => {
   k.part('objectE', { fixed: true });
   k.rod('objectE', [OX, -2, 0], [OX, 1.2, 0], 0.12, 0x7ed08a, { hit: true });
   k.mesh('objectE', k.own(new THREE.ConeGeometry(0.42, 1, 14)), 0x7ed08a, { at: [OX, 1.7, 0] });
-  const rays = k.swarm('lightRays', 9, 0xfff3a0, { geo: rodGeometry(), exact: true, outline: false, glow: 0.7 });
-  const photons = k.swarm('lightRays', 24, 0xffffff, { r: 0.1, exact: true, outline: false, glow: 0.8 });
+  const rays = k.swarm('lightRays', 9, 0xfff3a0, { geo: rodGeometry(), exact: true, glow: 0.7 });
+  const photons = k.swarm('lightRays', 24, 0xffffff, { r: 0.1, exact: true, glow: 0.8 });
   k.part('lightRays', { fixed: true }).hit.push(cap([-8, 0, 0.2], [-6.6, 0, 0.2], 0.2));
-  const blur = k.ball('retinalImage', [4.35, 0, 0.12], [0.1, 0.2, 0.2], 0xfff3a0, { glow: 0.8, outline: false });
-  const sig = k.swarm('impulse', 8, 0xfff07a, { r: 0.14, exact: true, glow: 0.8, outline: false });
+  const blur = k.ball('retinalImage', [4.35, 0, 0.12], [0.1, 0.2, 0.2], 0xfff3a0, { glow: 0.8 });
+  const sig = k.swarm('impulse', 8, 0xfff07a, { r: 0.14, exact: true, glow: 0.8 });
   const nerve = path([[4.4, 0.2, 0.15], [4.35, -0.7, 0.15], [5.2, -1.3, 0.25], [8.4, -2.1, 0.1]]);
   const A = new THREE.Vector3();
   const B = new THREE.Vector3();
@@ -116,13 +117,13 @@ const retinaLayers: SceneBuilder = (k) => {
     k.ball(id, [x, -1.7, 0], 0.38, COL.nucleus);
     k.tube(id, [[x, -1.35, 0], [x, -0.6, 0]], (t) => 0.1 + 0.14 * t, color, { hit: false });
   });
-  const discs = k.swarm('photoDiscs', 11 * 9, 0xffffff, { geo: cachedGeometry('disc', () => new THREE.CylinderGeometry(1, 1, 1, 14)), exact: true, outline: false });
+  const discs = k.swarm('photoDiscs', 11 * 9, 0xffffff, { geo: cachedGeometry('disc', () => new THREE.CylinderGeometry(1, 1, 1, 14)), exact: true });
   xs.forEach((x, i) => { for (let j = 0; j < 9; j++) { const t = (j + 0.5) / 9; const c = cone(i); discs.set(i * 9 + j, x, c ? -4.1 - t * 1.8 : -3.9 - t * 2.6, 0, [(c ? 0.42 - 0.26 * t : 0.27) + 0.05, 0.045, (c ? 0.42 - 0.26 * t : 0.27) + 0.05]); discs.color(i * 9 + j, c ? 0x34597a : 0x6a4fb0); } });
   k.part('photoDiscs').hit.push(cap([1.2, -4.6, 0.3], [1.2, -5.6, 0.3], 0.2));
   for (let i = 0; i < 6; i++) { const x = -5.4 + i * 2.2; k.ball('bipolarLayer', [x, 1, 0], [0.42, 0.5, 0.42], 0x67c5a0); k.tubes('bipolarLayer', [{ pts: [[x, 0.6, 0], [x, 0, 0], [x - 0.6, -0.5, 0]], r: 0.08 }, { pts: [[x, 0, 0], [x + 0.6, -0.5, 0]], r: 0.08 }, { pts: [[x, 1.4, 0], [x, 2.5, 0]], r: 0.09 }], 0x67c5a0, { hit: false }); }
   for (const x of [-3.2, 3.4]) { k.ball('horizontalCells', [x, 0.05, -0.8], [0.6, 0.34, 0.4], 0xe58ab0); k.tube('horizontalCells', [[x - 2, -0.35, -0.7], [x, 0, -0.8], [x + 2, -0.35, -0.7]], 0.08, 0xe58ab0, { hit: false }); }
   for (const x of [-1.2, 4.6]) { k.ball('amacrineCells', [x, 2.1, -0.8], [0.5, 0.42, 0.4], 0xb7d06a); k.tube('amacrineCells', [[x - 1.2, 2.7, -0.7], [x, 2.4, -0.8], [x + 1.2, 2.7, -0.7]], 0.07, 0xb7d06a, { hit: false }); }
-  for (let i = 0; i < 4; i++) { const x = -4.6 + i * 3.1; k.ball('ganglionLayer', [x, 3.6, 0], [0.72, 0.62, 0.6], 0xf2b84b); k.ball('ganglionLayer', [x, 3.65, 0.42], 0.26, COL.nucleus, { hit: false, outline: false }); k.tubes('ganglionLayer', [{ pts: [[x, 3.1, 0], [x - 0.7, 2.6, 0]], r: 0.08 }, { pts: [[x, 3.1, 0], [x + 0.7, 2.6, 0]], r: 0.08 }, { pts: [[x, 4.1, 0], [x + 0.5, 4.7, 0], [x + 2, 4.9, 0], [7.4, 4.95, 0]], r: 0.1 }], 0xf2b84b, { hit: false }); }
+  for (let i = 0; i < 4; i++) { const x = -4.6 + i * 3.1; k.ball('ganglionLayer', [x, 3.6, 0], [0.72, 0.62, 0.6], 0xf2b84b); k.ball('ganglionLayer', [x, 3.65, 0.42], 0.26, COL.nucleus, { hit: false }); k.tubes('ganglionLayer', [{ pts: [[x, 3.1, 0], [x - 0.7, 2.6, 0]], r: 0.08 }, { pts: [[x, 3.1, 0], [x + 0.7, 2.6, 0]], r: 0.08 }, { pts: [[x, 4.1, 0], [x + 0.5, 4.7, 0], [x + 2, 4.9, 0], [7.4, 4.95, 0]], r: 0.1 }], 0xf2b84b, { hit: false }); }
   k.fuse('cones', 'rods', 'bipolarLayer', 'horizontalCells', 'amacrineCells', 'ganglionLayer');
   // Detalle ampliado de una molécula de rodopsina con su retinal.
   const G: V3 = [10.6, -3.6, 0];
@@ -131,11 +132,11 @@ const retinaLayers: SceneBuilder = (k) => {
   k.part('rhodopsin').hit.push(ell(G, [1.6, 2.1, 1.5]));
   k.fuse('rhodopsin');
   const ret = k.swarm('retinal', 9, 0xffd23f, { r: 0.2, exact: true });
-  const lad = k.swarm('retinal', 8, 0xffd23f, { geo: rodGeometry(), exact: true, outline: false });
-  k.tube('zoomLine', [[1.5, -5.2, 0.3], [5, -5.6, 0.6], [8.6, -4.4, 0.3]], 0.035, 0x8fa6c4, { hit: false, outline: false });
+  const lad = k.swarm('retinal', 8, 0xffd23f, { geo: rodGeometry(), exact: true });
+  k.tube('zoomLine', [[1.5, -5.2, 0.3], [5, -5.6, 0.6], [8.6, -4.4, 0.3]], 0.035, 0x8fa6c4, { hit: false });
   k.part('zoomLine', { fixed: true });
-  const ph = k.swarm('photonP', 26, 0xfff3a0, { r: 0.13, outline: false, glow: 0.8 });
-  const up = k.swarm('impulse', 26, 0xfff07a, { r: 0.15, exact: true, outline: false, glow: 0.8 });
+  const ph = k.swarm('photonP', 26, 0xfff3a0, { r: 0.13, glow: 0.8 });
+  const up = k.swarm('impulse', 26, 0xfff07a, { r: 0.15, exact: true, glow: 0.8 });
   const roads = xs.map((x, i) => { const b = Math.min(5, Math.floor(i / 2)); const bx = -5.4 + b * 2.2; const g = -4.6 + Math.min(3, Math.floor(b * 0.7)) * 3.1; return path([[x, -3, 0.45], [x, -0.7, 0.45], [bx, 1, 0.5], [g, 3.6, 0.7], [g + 1.2, 4.8, 0.3], [7.4, 4.95, 0.3]]); });
   const v = new THREE.Vector3();
   const a = new THREE.Vector3();
@@ -160,7 +161,8 @@ const spiral = (t: number, c: V3, s: number): V3 => { const a = t * TAU * 2.6; c
 
 const ear: SceneBuilder = (k) => {
   k.view([0.02, 0.18, 1], 1.03);
-  k.blob('pinna', { add: [ell([-10.4, 0.6, 0], [1.6, 4, 1]), ell([-9.8, -3.2, 0], [0.9, 1.2, 0.7])], blend: 0.6, cut: [ell([-9.6, 0.5, 0.7], [0.9, 2.4, 1]), ell([-9.2, -0.2, 0], [0.9, 1.1, 1.4])], cutBlend: 0.4 }, 0xe6b394, { cell: 0.2 });
+  if (k.real) { const g = new THREE.Group(); g.position.set(-10.2, 0, -0.4); k.part('pinna').group.add(g); k.model('pinna', 'ear.pinna', 0xe6b394, { look: 'skin', into: g }); k.part('pinna').hit.push(ell([-10.4, 0.6, 0], [1.8, 4, 1.6])); }
+  else k.blob('pinna', { add: [ell([-10.4, 0.6, 0], [1.6, 4, 1]), ell([-9.8, -3.2, 0], [0.9, 1.2, 0.7])], blend: 0.6, cut: [ell([-9.6, 0.5, 0.7], [0.9, 2.4, 1]), ell([-9.2, -0.2, 0], [0.9, 1.1, 1.4])], cutBlend: 0.4 }, 0xe6b394, { cell: 0.2 });
   k.mesh('earCanal', k.own(openTube([[-9.2, -0.1, 0], [-6.4, 0.35, 0], [-3.9, 0, 0], [-2.6, -0.2, 0]], 1.05, 0.2, { gap: 2.5, seg: 34 })), 0xf0c2a6);
   k.part('earCanal').hit.push(cap([-8.6, 0, 0], [-3.4, 0, 0], 1));
   const drum = k.mesh('eardrum', k.own((() => { const g = new THREE.SphereGeometry(1.15, 26, 10, 0, TAU, 0, 0.75); g.rotateZ(Math.PI / 2 + 0.25); return g; })()), 0xf6d8c4, { at: [-1.5, -0.35, 0] });
@@ -182,11 +184,11 @@ const ear: SceneBuilder = (k) => {
   k.tube('cochlearNerve', [[5.6, -1.8, -0.8], [7.6, -0.4, -1.4], [9.8, 1.4, -1]], (t) => 0.6 + 0.1 * t, 0xf2c84b);
   k.mesh('eustachianTube', k.own(openTube([[-0.8, -1.6, -0.2], [0.4, -3.6, -0.4], [1.2, -6, -0.2]], 0.42, 0.12, { gap: 2.4, seg: 18 })), 0xe59a94);
   k.part('eustachianTube').hit.push(cap([-0.6, -2, -0.2], [1.1, -5.8, -0.2], 0.4));
-  const wave = k.swarm('soundWave', 13, 0x9fdcff, { geo: cachedGeometry('ring', () => { const g = new THREE.TorusGeometry(1, 0.055, 6, 26); g.rotateY(Math.PI / 2); return g; }), exact: true, outline: false, op: 0.85 });
+  const wave = k.swarm('soundWave', 13, 0x9fdcff, { geo: cachedGeometry('ring', () => { const g = new THREE.TorusGeometry(1, 0.055, 6, 26); g.rotateY(Math.PI / 2); return g; }), exact: true, op: 0.85 });
   k.part('soundWave', { fixed: true, hit: [ell([-13.4, 0, 0], [1.6, 2.4, 0.5])] });
-  const trav = k.swarm('travellingWave', 40, 0xfff07a, { r: 0.17, exact: true, outline: false, glow: 0.7 });
+  const trav = k.swarm('travellingWave', 40, 0xfff07a, { r: 0.17, exact: true, glow: 0.7 });
   k.part('travellingWave', { fixed: true, hit: [ell([7.6, -1.8, 0.4], 0.05)] });
-  const sig = k.swarm('impulse', 8, 0xfff07a, { r: 0.17, exact: true, outline: false, glow: 0.8 });
+  const sig = k.swarm('impulse', 8, 0xfff07a, { r: 0.17, exact: true, glow: 0.8 });
   const nerve = path([[5.6, -1.8, -0.2], [7.6, -0.4, -0.7], [9.8, 1.4, -0.3]]);
   const v = new THREE.Vector3();
   return (f) => {
@@ -242,9 +244,9 @@ const cortiOrgan: SceneBuilder = (k) => {
   const fib: V3[][] = [[[-3, -1.7, 0.2], [-3.2, -2.6, 0.3], [-4.6, -3.8, 0.3], [-8.4, -4.8, 0.3]], [[-3, -1.6, -0.2], [-3.4, -2.6, -0.2], [-5, -3.9, -0.2], [-8.4, -5.1, -0.2]], [[1.6, -1.8, 0.5], [-0.8, -2.2, 0.5], [-4.2, -3.6, 0.4], [-8.4, -4.4, 0.4]]];
   k.tubes('cochlearFibers', fib.map((pts, i) => ({ pts, r: i === 2 ? 0.08 : 0.15 })), 0xf2c84b);
   k.part('scalaMedia', { fixed: true, hit: [ell([-0.5, 4.6, 0], 0.4)] });
-  const K = mol(k, 'potassiumIon', 40, 'oct', COL.k, { outline: false });
-  const gl = k.swarm('neurotransmitter', 20, 0x7ee0c8, { r: 0.09, outline: false });
-  const sig = k.swarm('impulse', 10, 0xfff07a, { r: 0.18, exact: true, outline: false, glow: 0.8 });
+  const K = mol(k, 'potassiumIon', 40, 'oct', COL.k);
+  const gl = k.swarm('neurotransmitter', 20, 0x7ee0c8, { r: 0.09 });
+  const sig = k.swarm('impulse', 10, 0xfff07a, { r: 0.18, exact: true, glow: 0.8 });
   const p = [path(fib[0]), path(fib[1])];
   const rnd = decor(3);
   const spot = Array.from({ length: 40 }, (): V3 => [-6 + rnd() * 12, 3.3 + rnd() * 2, (rnd() - 0.5) * 2]);
@@ -287,7 +289,7 @@ const vestibular: SceneBuilder = (k) => {
   canals.forEach((c) => k.mesh('ampullae', sphere(k.q), 0x6f9fe0, { into: ga, at: c[1], scale: 0.72 }));
   k.part('ampullae').hit.push(...canals.map((c) => ell([c[1][0] + O[0], c[1][1], c[1][2]], 0.75)));
   k.tube('vestibularNerve', [[-5, -1.8, -0.8], [-6.6, -3.4, -1.4], [-7.4, -6, -1.2]], 0.42, 0xf2c84b);
-  const flow = k.swarm('endolymph', 45, 0xe8fbff, { r: 0.13, outline: false, into: spin });
+  const flow = k.swarm('endolymph', 45, 0xe8fbff, { r: 0.13, into: spin });
   const cp = canals.map((c) => path(c));
   // Ampolla ampliada: cúpula gelatinosa con las células ciliadas en la cresta.
   const A: V3 = [5.6, 1.6, 0];
@@ -299,9 +301,9 @@ const vestibular: SceneBuilder = (k) => {
   cup.position.set(A[0], 0.45, 0.2);
   k.part('cupulaP', { hit: [cap([A[0], 0.8, 0.2], [A[0], 3.6, 0.2], 0.75, 0.6)] }).group.add(cup);
   k.blob('cupulaP', { add: [cap([0, 0.3, 0], [0, 3.2, 0], 0.72, 0.62)] }, 0xffd98a, { into: cup, cell: 0.13, op: 0.72 });
-  const st = k.swarm('cupulaP', 14, 0xfffbe8, { geo: rodGeometry(), exact: true, outline: false, into: cup });
+  const st = k.swarm('cupulaP', 14, 0xfffbe8, { geo: rodGeometry(), exact: true, into: cup });
   for (let i = 0; i < 14; i++) st.set(i, -0.45 + (i % 7) * 0.15, 0.75, i < 7 ? 0.5 : 0.35, [0.03, 1.3, 0.03]);
-  const fl = k.swarm('endolymph', 40, 0xbfe9ff, { r: 0.12, outline: false });
+  const fl = k.swarm('endolymph', 40, 0xbfe9ff, { r: 0.12 });
   k.part('endolymph').hit.push(ell([2.4, 1, 0.4], [0.6, 0.6, 0.3]));
   // Mácula ampliada: otolitos sobre gelatina.
   const M: V3 = [5.6, -5, 0];
@@ -314,7 +316,7 @@ const vestibular: SceneBuilder = (k) => {
   k.mesh('otoliths', tileGeometry(k.q), 0xd7c5f2, { into: gel, at: [0, 0.6, 0], scale: [3.2, 0.24, 0.95], op: 0.7 });
   const oto = k.swarm('otoliths', 54, 0xfaf6ea, { geo: cachedGeometry('oto', () => new THREE.OctahedronGeometry(0.24)), exact: true, into: gel });
   for (let i = 0; i < 54; i++) oto.set(i, -3 + (i % 18) * 0.35, 0.98 + (i % 3) * 0.06, -0.6 + Math.floor(i / 18) * 0.6, 1, i, i * 2, 0);
-  const sig = k.swarm('impulse', 14, 0xfff07a, { r: 0.18, exact: true, outline: false, glow: 0.8 });
+  const sig = k.swarm('impulse', 14, 0xfff07a, { r: 0.18, exact: true, glow: 0.8 });
   const nv = path([[-5, -1.8, -0.2], [-6.6, -3.4, -0.8], [-7.4, -6, -0.6]]);
   const v = new THREE.Vector3();
   return (f) => {
@@ -339,21 +341,21 @@ const vestibular: SceneBuilder = (k) => {
 const tasteBud: SceneBuilder = (k) => {
   k.view([0.05, 0.2, 1], 1.03);
   k.blob('tongueEpithelium', { add: [ell([0, 0, -0.6], [9, 6, 3])], cut: [ell([0, 0.2, 0.4], [3.6, 4.7, 3]), cap([0, 4, 0.3], [0, 7, 0.3], 0.7, 0.9)], cutBlend: 0.25, shape: (d, x, y, z) => Math.max(d, z - 0.5, y - 4.6 - 0.2 * Math.sin(x * 2), -5 - y) }, 0xe89a94, { cell: 0.24, cap: 0xf6bdb4 });
-  const nu = k.swarm('tongueEpithelium', 26, COL.nucleus, { geo: dot(k.q), exact: true, outline: false });
+  const nu = k.swarm('tongueEpithelium', 26, COL.nucleus, { geo: dot(k.q), exact: true });
   for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1; nu.set(i, s * (4.3 + (i % 4) * 0.8), -3.6 + Math.floor(i / 2) * 0.62, 0.5, [0.34, 0.2, 0.12]); }
   k.part('tastePore', { fixed: true, hit: [ell([0, 4.8, 0.3], [0.8, 0.4, 0.6])], anchor: [0, 4.8, 0.5] });
   // Cinco cualidades: cada célula receptora está etiquetada en el modelo; no hay mapa de la lengua.
   const color = [0xff8fb0, 0x6fb7f2, 0xf2dc55, 0x7bc06a, 0xc08af0];
   const cells = color.map((c, i) => { const x = (i - 2) * 1.15; const z = 0.5 - Math.abs(i - 2) * 0.1; k.blob('tasteCells', { add: [cap([x * 1.15, -3.4, z], [x * 1.25, 0, z], 0.35, 0.62), cap([x * 1.25, 0, z], [x * 0.25, 4, z], 0.62, 0.22)], blend: 0.3 }, c, { cell: 0.11, name: `t${i}` }); k.ball('tasteCells', [x * 1.25, -0.4, z + 0.5], [0.26, 0.4, 0.2], COL.nucleus, { hit: false }); return k.parts.get('tasteCells')!.materials.at(-2)!; });
-  const vil = k.swarm('tasteHairs', 15, 0xfff3e0, { geo: rodGeometry(), exact: true, outline: false });
+  const vil = k.swarm('tasteHairs', 15, 0xfff3e0, { geo: rodGeometry(), exact: true });
   for (let i = 0; i < 15; i++) vil.set(i, (i - 7) * 0.09, 4.5 + (i % 3) * 0.07, 0.55, [0.03, 0.75, 0.03], 0, 0, -(i - 7) * 0.02);
   k.part('tasteHairs').hit.push(ell([0, 4.4, 0.55], [0.7, 0.4, 0.2]));
   for (const x of [-2.6, 2.6]) k.ball('basalCells', [x, -3.7, 0.4], [0.6, 0.42, 0.4], 0xf0c879);
   const nerves = color.map((_, i): V3[] => [[(i - 2) * 1.32, -3.5, 0.6], [(i - 2) * 0.9, -4.8, 0.6], [(i - 2) * 0.25, -6.2, 0.5], [(i - 2) * 0.12, -8.4, 0.4]]);
   k.tubes('tasteNerve', nerves.map((pts) => ({ pts, r: 0.13 })), 0xf2c84b);
   const roads = nerves.map((q) => path(q));
-  const tast = mol(k, 'tastant', 34, 'hex', 0xffffff, { outline: false });
-  const sig = k.swarm('impulse', 20, 0xfff07a, { r: 0.17, exact: true, outline: false, glow: 0.8 });
+  const tast = mol(k, 'tastant', 34, 'hex', 0xffffff);
+  const sig = k.swarm('impulse', 20, 0xfff07a, { r: 0.17, exact: true, glow: 0.8 });
   const v = new THREE.Vector3();
   const names = ['sweet', 'salty', 'sour', 'bitter', 'umami'];
   return (f) => {
@@ -392,13 +394,13 @@ const olfactory: SceneBuilder = (k) => {
     if (i < N - 1) k.blob('supportO', { add: [cap([x + 0.65, -3.6, -0.2], [x + 0.65, -0.6, -0.2], 0.4, 0.42)] }, 0xf0b7a8, { cell: 0.17, name: `s${i}` });
   }
   k.fuse('olfactoryNeurons', 'olfactoryAxons', 'supportO', 'glomeruliO', 'mitralCells');
-  const cil = k.swarm('olfactoryCilia', N * 6, 0xfff3e0, { geo: rodGeometry(), exact: true, outline: false });
+  const cil = k.swarm('olfactoryCilia', N * 6, 0xfff3e0, { geo: rodGeometry(), exact: true });
   for (let i = 0; i < N; i++) for (let j = 0; j < 6; j++) cil.set(i * 6 + j, X(i) + (j - 2.5) * 0.12, -4.35, 0.3 + (j % 2) * 0.12, [0.025, 0.75, 0.025], 0, 0, (j - 2.5) * 0.24);
   k.part('olfactoryCilia').hit.push(ell([X(5), -4.3, 0.3], [0.5, 0.35, 0.3]));
   k.part('odorMucus', { fixed: true, hit: [cap([-7.6, -4.7, 0], [7.6, -4.7, 0], 0.5)] });
   k.mesh('odorMucus', tileGeometry(k.q), 0xa8e0d8, { at: [0, -4.6, 0.1], scale: [8.6, 0.62, 1.3], op: 0.4 });
-  const od = [mol(k, 'odorantA', 26, 'hex', 0x5fd0ff, { outline: false }), mol(k, 'odorantB', 26, 'cube', 0xffb04a, { outline: false })];
-  const sig = k.swarm('impulse', N * 2, 0xfff07a, { r: 0.16, exact: true, outline: false, glow: 0.8 });
+  const od = [mol(k, 'odorantA', 26, 'hex', 0x5fd0ff), mol(k, 'odorantB', 26, 'cube', 0xffb04a)];
+  const sig = k.swarm('impulse', N * 2, 0xfff07a, { r: 0.16, exact: true, glow: 0.8 });
   const v = new THREE.Vector3();
   return (f) => {
     const s = f.s as ChemState | null;
@@ -432,10 +434,10 @@ const touchSkin: SceneBuilder = (k) => {
   k.tubes('ruffiniC', [-0.14, 0, 0.14].map((d) => ({ pts: [[3, -0.3 + d, 0.9], [4.8, -0.3 + d * 2, 1], [6.6, -0.3 + d, 0.9]] as V3[], r: 0.05 })), 0xffffff, { hit: false });
   k.tubes('coldEnd', [[1.6, 3.2], [2.2, 3.5], [2.8, 3.2]].map(([x, y]) => ({ pts: [[2.2, 2.6, 0.8], [x, y, 0.95]] as V3[], r: 0.06 })), 0x7fd6ff, { hit: false });
   k.tubes('warmEnd', [[6, 2.8], [6.6, 3, 0], [7.2, 2.8]].map(([x, y]) => ({ pts: [[6.6, 2.1, 0.8], [x, y, 0.95]] as V3[], r: 0.06 })), 0xff7d5a, { hit: false });
-  const tips = [0, 1].map(() => k.mesh('probe', k.own((() => { const g = new THREE.CylinderGeometry(0.3, 0.08, 3, 14); g.translate(0, 1.5, 0); return g; })()), 0xb9c8da, {}));
+  const tips = [0, 1].map(() => k.mesh('probe', k.own((() => { const g = new THREE.CylinderGeometry(0.3, 0.08, 3, 14); g.translate(0, 1.5, 0); return g; })()), 0xb9c8da));
   k.part('probe', { hit: [cap([-3.2, 5, 0.4], [-3.2, 7.5, 0.4], 0.3)] });
   const roads = Object.values(ends).map((e) => ({ p: path(e.pts), i: e.i }));
-  const sig = k.swarm('impulse', 30, 0xfff07a, { r: 0.17, exact: true, outline: false, glow: 0.8 });
+  const sig = k.swarm('impulse', 30, 0xfff07a, { r: 0.17, exact: true, glow: 0.8 });
   const v = new THREE.Vector3();
   return (f) => {
     const s = f.s as SomaState | null;
@@ -454,3 +456,4 @@ const touchSkin: SceneBuilder = (k) => {
 
 export const SCENES: Record<string, SceneBuilder> = { eye, retinaLayers, ear, cortiOrgan, vestibular, tasteBud, olfactory, touchSkin };
 export type { Kit };
+export const MODELS: Record<string, readonly ModelPack[]> = { ear: ['organs'] };

@@ -14,8 +14,8 @@ const spermHead = () => cachedGeometry('spermHead', () => { const g = new THREE.
 function swimmers(k: Kit, part: string, n: number, size: number) {
   const N = 9;
   const h = k.swarm(part, n, 0xf4f0ff, { geo: spermHead(), exact: true });
-  const ac = k.swarm('acrosome', n, 0xf0c84a, { geo: dot(k.q), exact: true, outline: false });
-  const t = k.swarm(part, n * N, 0xd8d0f4, { geo: rodGeometry(), exact: true, outline: false });
+  const ac = k.swarm('acrosome', n, 0xf0c84a, { geo: dot(k.q), exact: true });
+  const t = k.swarm(part, n * N, 0xd8d0f4, { geo: rodGeometry(), exact: true });
   const A = new THREE.Vector3(); const B = new THREE.Vector3();
   return (i: number, x: number, y: number, z: number, a: number, ph: number, s = 1, acro = true, tail = 1) => {
     const S = size * s;
@@ -68,7 +68,7 @@ const reproOrgans: SceneBuilder = (k, o) => {
   k.blob('epididymis', { add: [cap([0.6, -5.9, 0.3], [-0.6, -7.6, 0.3], 0.72, 0.5), cap([-0.6, -7.6, 0.3], [0.2, -9.9, 0.3], 0.5, 0.42)], blend: 0.3, relief: (x, y) => 0.11 * Math.sin(x * 7) * Math.sin(y * 7) }, 0xd9b0e0, { cell: 0.1 });
   k.tube('vasDef', [[0.2, -9.9, 0.4], [-1.2, -8.6, 0.6], [-1.9, -4, 0.8], [-3.4, 1.6, 1], [-4.2, 7.4, 1.2], [-3.4, 9.4, 1.4], [-2.2, 8, 1.8], [-2.4, 5.6, 1.4], [-1.2, 4, 0.7]], 0.26, 0x8fc4e8);
   k.blob('scrotum', { add: [ell([1.6, -7.8, -0.6], [4.4, 3.4, 2.2])], shape: (d, _x, _y, z) => Math.max(d, -(d + 0.26), z + 0.3) }, 0xd99a80, { cell: 0.2 });
-  const sp = k.swarm('spermatozoa', 40, 0xffffff, { r: 0.13, exact: true, outline: false });
+  const sp = k.swarm('spermatozoa', 40, 0xffffff, { r: 0.13, exact: true });
   k.part('spermatozoa').hit.push(ell([-3, 0.4, 1.3], 0.3));
   const R = path([[2, -8, 0.4], [0.6, -6.2, 0.9], [-0.6, -7.6, 0.9], [0.2, -9.9, 0.8], [-1.2, -8.6, 0.9], [-1.9, -4, 1.1], [-3.4, 1.6, 1.3], [-4.2, 7.4, 1.5], [-3.4, 9.4, 1.7], [-2.2, 8, 2.1], [-2.4, 5.6, 1.7], [-1.2, 4, 1], [-0.5, 3, 0.5], ...U.slice(2)]);
   const v = new THREE.Vector3();
@@ -79,12 +79,12 @@ const seminiferous: SceneBuilder = (k) => {
   k.view([0.14, 0.2, 1], 1.03);
   // Corte transversal: de la membrana basal a la luz, del 2n al espermatozoide.
   k.mesh('basementMembrane', k.own(new THREE.TorusGeometry(8.6, 0.24, 10, 90)), 0xf3dcb0); k.part('basementMembrane').hit.push(ell([-6.1, 6.1, 0], 0.5), ell([6.1, 6.1, 0], 0.5));
-  const ring = (id: string, n: number, r: number, s: V3, c: number, nuc: number, off = 0) => { const a0 = k.swarm(id, n, c, { geo: dot(k.q), exact: true }); const b = k.swarm(id, n, COL.nucleus, { geo: dot(k.q), exact: true, outline: false }); for (let i = 0; i < n; i++) { const a = ((i + off) / n) * TAU; a0.set(i, Math.cos(a) * r, Math.sin(a) * r, 0, s, 0, 0, a); b.set(i, Math.cos(a) * r, Math.sin(a) * r, s[2] * 0.72, nuc); } k.part(id).hit.push(...[0.12, 0.38, 0.63, 0.88].map((q) => ell([Math.cos(q * TAU) * r, Math.sin(q * TAU) * r, 0], [s[0] * 1.6, s[0] * 1.6, 0.6]))); };
+  const ring = (id: string, n: number, r: number, s: V3, c: number, nuc: number, off = 0) => { const a0 = k.swarm(id, n, c, { geo: dot(k.q), exact: true }); const b = k.swarm(id, n, COL.nucleus, { geo: dot(k.q), exact: true }); for (let i = 0; i < n; i++) { const a = ((i + off) / n) * TAU; a0.set(i, Math.cos(a) * r, Math.sin(a) * r, 0, s, 0, 0, a); b.set(i, Math.cos(a) * r, Math.sin(a) * r, s[2] * 0.72, nuc); } k.part(id).hit.push(...[0.12, 0.38, 0.63, 0.88].map((q) => ell([Math.cos(q * TAU) * r, Math.sin(q * TAU) * r, 0], [s[0] * 1.6, s[0] * 1.6, 0.6]))); };
   ring('spermatogonia', 26, 7.6, [0.72, 0.84, 0.7], 0xf0b070, 0.42);
   ring('spermatocytes', 20, 5.9, [0.86, 0.84, 0.8], 0xe58a92, 0.5, 0.5);
   ring('spermatids', 30, 4.35, [0.48, 0.42, 0.42], 0x9fc8f0, 0.25);
   k.blob('sertoliCells', { add: Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * TAU + 0.26; return cap([Math.cos(a) * 8, Math.sin(a) * 8, -0.7], [Math.cos(a) * 4, Math.sin(a) * 4, -0.7], 1.15, 0.5); }) }, 0x9fd8b8, { cell: 0.24 });
-  for (const [x, y] of [[-9.6, -7.6], [9.8, -7.4], [9.6, 7.8], [-10, 7.4]]) { k.ball('leydigCells', [x, y, -0.2], [1.1, 0.9, 0.8], 0xf7d060); k.ball('leydigCells', [x, y, 0.45], 0.4, COL.nucleus, { hit: false, outline: false }); }
+  for (const [x, y] of [[-9.6, -7.6], [9.8, -7.4], [9.6, 7.8], [-10, 7.4]]) { k.ball('leydigCells', [x, y, -0.2], [1.1, 0.9, 0.8], 0xf7d060); k.ball('leydigCells', [x, y, 0.45], 0.4, COL.nucleus, { hit: false }); }
   const sw = swimmers(k, 'spermatozoa', 22, 0.36);
   k.part('spermatozoa').hit.push(ell([0, 0, 0.3], 1.6)); k.part('acrosome').hit.push(ell([2.6, 0.8, 0.3], 0.3));
   return (f) => { for (let i = 0; i < 22; i++) { const a = (i / 22) * TAU + 0.1; const r = 3.4 + 0.2 * Math.sin(i * 3); sw(i, Math.cos(a) * r, Math.sin(a) * r, 0.2, a, f.t * 0.4 + i, 1, true, 0.6); } };
@@ -114,13 +114,13 @@ const gametogenesis: SceneBuilder = (k, o) => {
     const id = egg && r > 0 ? 'polarBody' : ids[c];
     k.part(id).group.add(g); k.part(id).hit.push(ell([X[c], y, 0], R));
     k.mesh(id, dot(k.q), egg && r > 0 ? 0xd8c8b8 : cc[c], { into: g, scale: [R, R, R * 0.55], op: 0.5 });
-    k.mesh(id, dot(k.q), COL.nucleus, { into: g, scale: [R * 0.72, R * 0.72, R * 0.4], op: 0.3, outline: false });
+    k.mesh(id, dot(k.q), COL.nucleus, { into: g, scale: [R * 0.72, R * 0.72, R * 0.4], op: 0.3 });
     const h = new THREE.Group(); k.part('chromosomesG').group.add(h); h.position.copy(g.position);
     chr(h, c, R, r);
     G.push({ g, col: c, row: r }, { g: h, col: c, row: r });
   });
   k.part('chromosomesG').hit.push(ell([X[1], 0, 1.2], [1.1, 0.7, 0.2]));
-  const AR = (a: V3, b: V3, col: number) => { const n = k.part('lineage').group.children.length; arrow(k, 'lineage', a, b, 0.06, 0x9fb4cc, { outline: false }); const g = new THREE.Group(); const p = k.part('lineage').group; while (p.children.length > n) g.add(p.children[n]); p.add(g); G.push({ g, col, row: 0 }); };
+  const AR = (a: V3, b: V3, col: number) => { const n = k.part('lineage').group.children.length; arrow(k, 'lineage', a, b, 0.06, 0x9fb4cc); const g = new THREE.Group(); const p = k.part('lineage').group; while (p.children.length > n) g.add(p.children[n]); p.add(g); G.push({ g, col, row: 0 }); };
   const link = (c: number, r0: number, r1: number) => { const a: V3 = [X[c] + Rr[c][r0] + 0.15, Y[c][r0], 0]; const b: V3 = [X[c + 1] - (Rr[c + 1][r1] || 1.5) - 0.35, Y[c + 1][r1], 0]; AR(a, b, c + 1); };
   if (egg) { link(0, 0, 0); link(1, 0, 0); link(1, 0, 1); link(2, 0, 0); link(2, 0, 1); } else { link(0, 0, 0); link(1, 0, 0); link(1, 0, 1); link(2, 0, 0); link(2, 0, 1); link(2, 1, 2); link(2, 1, 3); for (let i = 0; i < 4; i++) link(3, i, i); }
   let sw: ReturnType<typeof swimmers> | null = null;
@@ -180,9 +180,9 @@ const division: SceneBuilder = (k, o) => {
   k.part('chromosomes').hit.push(ell([-1.2, 1, 0.5], [0.8, 1, 0.4])); k.part('centromere').hit.push(ell([1.2, 1, 0.8], 0.3));
   const cs = k.swarm('centrosome', 6, 0xf0a04a, { geo: dot(k.q), exact: true });
   k.part('centrosome').hit.push(ell([-4.8, 0, 0.3], 0.5), ell([4.8, 0, 0.3], 0.5));
-  const fb = k.swarm('spindle', 72, 0xbfe0a8, { geo: rodGeometry(), exact: true, outline: false });
+  const fb = k.swarm('spindle', 72, 0xbfe0a8, { geo: rodGeometry(), exact: true });
   k.part('spindle').hit.push(ell([-2.6, 0, 0.1], [1, 0.8, 0.3]), ell([2.6, 0, 0.1], [1, 0.8, 0.3]));
-  const xo = k.swarm('chiasma', 2, 0xffffff, { geo: cachedGeometry('chi', () => new THREE.TorusGeometry(0.42, 0.07, 6, 20)), exact: true, glow: 0.6, outline: false });
+  const xo = k.swarm('chiasma', 2, 0xffffff, { geo: cachedGeometry('chi', () => new THREE.TorusGeometry(0.42, 0.07, 6, 20)), exact: true, glow: 0.6 });
   k.part('chiasma').hit.push(ell([0, 1.2, 0.8], 0.4));
   type T = [number, number, number, number];
   const home = (c: Chromatid, R: number, cx = 0, cy = 0): T => { const a = (c.type * 2 + c.par) * 1.57 + 0.6; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R, 0, a * 0.9 + 0.4]; };
@@ -291,8 +291,8 @@ const ovaryCycle: SceneBuilder = (k) => {
   k.fuse('primordialFollicles');
   const fol = new THREE.Group(); k.part('growingFollicle', { hit: [ell([-4.6, 0.6, 0.2], [1.7, 1.7, 0.8])], anchor: [-4.6, 1, 0.4] }).group.add(fol);
   k.blob('growingFollicle', { add: [ell([0, 0, 0], [1, 1, 0.8])], shape: (d, _x, _y, z) => Math.max(d, -(d + 0.2), z - 0.12) }, 0xe88aa0, { cell: 0.07, into: fol });
-  k.mesh('growingFollicle', dot(k.q), 0x9fd8f0, { into: fol, scale: [0.8, 0.8, 0.3], at: [0, 0, -0.25], op: 0.75, outline: false });
-  const cum = k.swarm('growingFollicle', 12, 0xf0a8b8, { geo: dot(k.q), exact: true, into: fol, outline: false });
+  k.mesh('growingFollicle', dot(k.q), 0x9fd8f0, { into: fol, scale: [0.8, 0.8, 0.3], at: [0, 0, -0.25], op: 0.75 });
+  const cum = k.swarm('growingFollicle', 12, 0xf0a8b8, { geo: dot(k.q), exact: true, into: fol });
   for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; cum.set(i, 0.42 + Math.cos(a) * 0.31, -0.3 + Math.sin(a) * 0.31, 0.05, 0.12); }
   const ooc = k.ball('oocyteP', [0, 0, 0], 0.42, 0xfff0d0, { hit: false }); k.part('oocyteP', { hit: [ell([-4.3, 0.3, 0.7], 0.42)], anchor: [-4.3, 0.3, 0.7] });
   const cl = new THREE.Group(); k.part('corpusLuteum', { hit: [ell([-4.6, 0.6, 0.3], [1.5, 1.4, 0.7])], anchor: [-4.6, 0.6, 0.6] }).group.add(cl); cl.position.set(-4.6, 0.6, 0.1);
@@ -304,7 +304,7 @@ const ovaryCycle: SceneBuilder = (k) => {
   k.blob('endometriumP', { add: [bx([0, 1, 0], [5.4, 1, 2])], cut: Array.from({ length: 6 }, (_, i) => cap([-4.5 + i * 1.8, -0.4, 1.9], [-4.5 + i * 1.8, 2.4, 1.9], 0.3)), relief: (x) => 0.05 * Math.sin(x * 5) }, 0xf0a0a8, { cell: 0.17, into: en });
   k.tubes('spiralArteries', Array.from({ length: 5 }, (_, i) => ({ pts: Array.from({ length: 12 }, (_, j): V3 => [-3.6 + i * 1.8 + 0.2 * Math.sin(j * 1.8), 0.05 + j * 0.16, 1.98 + 0.12 * Math.cos(j * 1.8)]), r: 0.085 })), COL.artery, { into: en, hit: false, radial: 6 });
   k.part('spiralArteries').hit.push(ell([5.2, -2.8, 1.5], [0.4, 1, 0.3]));
-  const bl = k.swarm('menstrualFlow', 40, 0xc0283a, { r: 0.2, exact: true, outline: false });
+  const bl = k.swarm('menstrualFlow', 40, 0xc0283a, { r: 0.2, exact: true });
   k.part('menstrualFlow').hit.push(ell([9, 0.6, 1], 0.4));
   const L = { fsh: lane(k, 'fshP', [[-1.6, 8.2, 0.4], [-5, 6.6, 0.6], [-6.4, 3.4, 0.5]], 0x7fd06a, 'tetra', { n: 14 }), lh: lane(k, 'lhP', [[-0.4, 8, 0.4], [-2.6, 5.4, 0.8], [-3.6, 2.6, 0.6]], 0xf5a84a, 'dimer', { n: 16 }), e2: lane(k, 'estradiolP', [[-2.6, 1.6, 0.8], [2, 3, 1], [5.4, 0.6, 1]], 0xf07ac0, 'hex', { n: 16 }), p4: lane(k, 'progesteroneP', [[-2.6, -0.2, 0.8], [1.6, -0.6, 1], [4, -0.8, 1]], 0x8fa0f5, 'cube', { n: 16 }) };
   const end = new THREE.Vector3();
@@ -335,7 +335,7 @@ const fertilization: SceneBuilder = (k) => {
   for (let i = 0; i < 58; i++) { const a = (i / 58) * TAU; const g = Math.abs(a - Math.PI) < 0.24; if (g) cr.hide(i); else cr.set(i, Math.cos(a) * (R + 1.95 + 0.42 * (i % 2)), Math.sin(a) * (R + 1.95 + 0.42 * (i % 2)), -0.3, 0.52); }
   k.part('coronaRadiata').hit.push(ell([2.4, 8, 0], [1.6, 0.6, 0.5]), ell([2.4, -8, 0], [1.6, 0.6, 0.5]), ell([8, 0, 0], [0.6, 1.6, 0.5]));
   const oo = k.mesh('oocyteP', dot(k.q), 0xf3b0b0, { scale: [R, R, 1.6], op: 0.55, at: [0, 0, -1.7] }); k.part('oocyteP').hit.push(ell([1.4, -3, -0.8], [3.4, 1.8, 1]));
-  const bl = Array.from({ length: 8 }, () => { const g = new THREE.Group(); k.part('blastomeres').group.add(g); k.mesh('blastomeres', dot(k.q), 0xf3b0b0, { into: g, op: 0.62 }); k.mesh('blastomeres', dot(k.q), COL.nucleus, { into: g, scale: 0.36, at: [0, 0, 0.35], outline: false }); return g; });
+  const bl = Array.from({ length: 8 }, () => { const g = new THREE.Group(); k.part('blastomeres').group.add(g); k.mesh('blastomeres', dot(k.q), 0xf3b0b0, { into: g, op: 0.62 }); k.mesh('blastomeres', dot(k.q), COL.nucleus, { into: g, scale: 0.36, at: [0, 0, 0.35] }); return g; });
   k.part('blastomeres').hit.push(ell([0, 0, 0], [3.8, 3.8, 1.6]));
   k.ball('polarBody', [1.2, R + 0.05, 0.4], [0.62, 0.42, 0.4], 0xd8c8b8); const pb2 = k.ball('polarBody', [2.6, R - 0.55, 0.4], [0.55, 0.4, 0.4], 0xd8c8b8, { hit: false });
   const gr = k.swarm('corticalGranules', 60, 0xf0a04a, { r: 0.19, exact: true }); k.part('corticalGranules').hit.push(ell([-4, 3.6, 0.2], 0.5));

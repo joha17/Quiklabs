@@ -72,3 +72,10 @@ export const SOURCES: Record<string, string> = {
   'statpearls-nail': 'https://www.ncbi.nlm.nih.gov/books/NBK539733/',
   'vt-pulm': 'https://pressbooks.lib.vt.edu/pulmonaryphysiology/?p=29',
 };
+
+/** Colecciones de las que salen los modelos anatómicos. La licencia obliga a citarlas: el texto está en `ui.<text>`. */
+export const MODEL_CREDITS = [
+  { text: 'creditsBp3d', url: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html' },
+  { text: 'creditsHra', url: 'https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html' },
+] as const;
+export const CC_BY = 'https://creativecommons.org/licenses/by/4.0/deed.es';

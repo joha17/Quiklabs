@@ -1,4 +1,6 @@
 /** Urinario: riñón, nefrona, glomérulo, célula tubular, secreción, concentración y micción. */
+import type { ModelPack } from '../../models';
+import { realNode } from '../organs';
 import * as THREE from 'three';
 import { nephronBalance, type BladderState, type NephronState } from '../../../../simulation/atlas-models/tissue';
 import type { SceneBuilder } from '..';
@@ -39,8 +41,8 @@ const nephron: SceneBuilder = (k) => {
   seg('collectingDuct', COLL, 0.82, 0.22, TUB.coll, 60);
   // Vasos rectos y capilares peritubulares.
   k.tubes('peritubular', [{ pts: [[-9.6, -2.6, 0.3], [-5, -3, 1.3], [-3.2, -6, 1.2], [-1.6, -10.9, 1], [1.4, -9, 1.1], [1.8, -3, 1.2], [3, 1.4, 1.2], [9.6, 2.6, 0.6]], r: 0.24 }, { pts: [[-9.6, -2.6, 0.3], [-6.6, 1.6, 1.5], [-4.6, 7.4, 1.7], [-1, 5.8, 1.7], [2.6, 7.6, 1.7], [9.6, 2.6, 0.6]], r: 0.22 }], 0xa83c44);
-  const F = mol(k, 'filtrateWater', 150, 'ion', COL.water, { exact: true, outline: false });
-  const N = mol(k, 'sodiumIon', 70, 'ion', COL.na, { exact: true, outline: false });
+  const F = mol(k, 'filtrateWater', 150, 'ion', COL.water, { exact: true });
+  const N = mol(k, 'sodiumIon', 70, 'ion', COL.na, { exact: true });
   const g = mol(k, 'glucoseP', 40, 'hex', COL.glucose, { exact: true });
   const U = mol(k, 'ureaP', 30, 'pent', COL.urea, { exact: true });
   k.part('filtrateWater').hit.push(ell([-6.4, 7.6, 0.8], 0.4));
@@ -81,7 +83,7 @@ const glomerulus: SceneBuilder = (k) => {
   const X = 11;
   chamber(k, 'bowmanCapsule', [bx([0, -7.4, -1.2], [X, 1.6, 2.6])], 0.5, 0xf3cf9a, { z: -5, blend: 0, cell: 0.3 });
   k.blob('bowmanCapsule', { add: [bx([0, -8.6, -0.4], [X, 0.42, 2.6])] }, 0xf3cf9a, { cell: 0.24, name: 'floor' });
-  const flat = k.swarm('bowmanCapsule', 7, COL.nucleus, { geo: dot(k.q), exact: true, outline: false });
+  const flat = k.swarm('bowmanCapsule', 7, COL.nucleus, { geo: dot(k.q), exact: true });
   for (let i = 0; i < 7; i++) flat.set(i, -9 + i * 3, -8.3, 1.9, [0.6, 0.24, 0.3]);
   // Pared del capilar: endotelio con fenestras, membrana basal continua, pies de podocitos.
   const holes: V3[] = [];
@@ -99,7 +101,7 @@ const glomerulus: SceneBuilder = (k) => {
   const ft = k.swarm('footProcesses', 27 * 2, 0xffffff, { geo: cachedGeometry('foot', () => { const g = new THREE.CapsuleGeometry(0.3, 0.75, 4, 9); return g; }), exact: true });
   for (let i = 0; i < 27; i++) for (const j of [0, 1]) { ft.set(i * 2 + j, -10.4 + i * 0.8, -1.25, 0.9 - j * 1.8, 0.95); ft.color(i * 2 + j, i % 2 ? 0x7fb4e6 : 0x9ac8f0); }
   k.part('footProcesses').hit.push({ k: 'box', c: [0, -1.3, 0.6], h: [X, 0.5, 0.6] });
-  const slit = k.swarm('slitDiaphragm', 26, 0x5a4a7a, { geo: cachedGeometry('slit', () => new THREE.BoxGeometry(0.22, 0.08, 2.4)), exact: true, outline: false });
+  const slit = k.swarm('slitDiaphragm', 26, 0x5a4a7a, { geo: cachedGeometry('slit', () => new THREE.BoxGeometry(0.22, 0.08, 2.4)), exact: true });
   for (let i = 0; i < 26; i++) slit.set(i, -10 + i * 0.8, -1.12, 0.1, 1);
   k.part('slitDiaphragm').hit.push(ell([-0.4, -1.1, 1.2], [0.3, 0.2, 0.3]));
   // Techo del capilar y sangre: los eritrocitos y las proteínas grandes no cruzan.
@@ -108,8 +110,8 @@ const glomerulus: SceneBuilder = (k) => {
   k.part('redCellsG').hit.push(ell([-2, 4, 0], [1.3, 1.1, 1]));
   const alb = mol(k, 'albuminP', 26, 'dimer', COL.plasma, { exact: true });
   k.part('albuminP').hit.push(ell([4, 3.6, 0.8], [0.7, 0.5, 0.4]));
-  const W = mol(k, 'filtrateWater', 130, 'ion', COL.water, { exact: true, outline: false });
-  const N = mol(k, 'sodiumIon', 40, 'ion', COL.na, { exact: true, outline: false });
+  const W = mol(k, 'filtrateWater', 130, 'ion', COL.water, { exact: true });
+  const N = mol(k, 'sodiumIon', 40, 'ion', COL.na, { exact: true });
   const g = mol(k, 'glucoseP', 34, 'hex', COL.glucose, { exact: true });
   const U = mol(k, 'ureaP', 26, 'pent', COL.urea, { exact: true });
   for (const [id, x] of [['filtrateWater', -8], ['sodiumIon', -3], ['glucoseP', 1], ['ureaP', 8.4]] as const) k.part(id).hit.push(ell([x, -6.4, 1], 0.4));
@@ -166,8 +168,8 @@ const tubuleCell: SceneBuilder = (k) => {
   const g2 = side('glut2', 5.1, 2.1, 0x5fa85a);
   const aq = side('aquaporinC', -5.1, 3.8, 0x5fb8e8);
   const aq2 = side('aquaporinC', 5.1, -2.1, 0x5fb8e8);
-  const W = mol(k, 'filtrateWater', 70, 'ion', COL.water, { exact: true, outline: false });
-  const N = mol(k, 'sodiumIon', 60, 'ion', COL.na, { exact: true, outline: false });
+  const W = mol(k, 'filtrateWater', 70, 'ion', COL.water, { exact: true });
+  const N = mol(k, 'sodiumIon', 60, 'ion', COL.na, { exact: true });
   const K = mol(k, 'potassiumIon', 14, 'oct', COL.k, { exact: true });
   const g = mol(k, 'glucoseP', 50, 'hex', COL.glucose, { exact: true });
   const h = mol(k, 'protonE', 14, 'tetra', COL.h, { exact: true });
@@ -199,9 +201,9 @@ const tubuleSecretion: SceneBuilder = (k) => {
   const o2 = side('apicalExporter', -5.1, 1.4, 0xb04ad0);
   const pm = side('basalPump', 5.1, -1.8, 0xf0a83c);
   const A = mol(k, 'organicAcid', 90, 'star', 0xe05ac8, { exact: true });
-  const N = mol(k, 'sodiumIon', 40, 'ion', COL.na, { exact: true, outline: false });
+  const N = mol(k, 'sodiumIon', 40, 'ion', COL.na, { exact: true });
   const at = mol(k, 'atpP', 5, 'atp', COL.atp, { exact: true });
-  const W = mol(k, 'filtrateWater', 40, 'ion', COL.water, { exact: true, outline: false });
+  const W = mol(k, 'filtrateWater', 40, 'ion', COL.water, { exact: true });
   k.part('organicAcid').hit.push(ell([8.8, 4.4, 1.1], [0.6, 1.2, 0.4]), ell([-9.4, -5, 1], [0.8, 1.4, 0.4]));
   k.part('filtrateWater').hit.push(ell([-9.4, 6.6, 1], 0.4));
   return (f) => {
@@ -243,8 +245,8 @@ const concentration: SceneBuilder = (k) => {
   const nk = k.swarm('nkcc', 14, 0xf0d04a, { geo: cachedGeometry('nkccg', () => { const g = new THREE.CapsuleGeometry(0.2, 0.4, 4, 9); g.rotateZ(Math.PI / 2); return g; }), exact: true });
   for (let i = 0; i < 14; i++) nk.set(i, i % 2 ? -1.95 : -3.6, -7.4 + i * 0.82, 0.55, 1);
   k.part('nkcc').hit.push(ell([-2, -2, 0.6], [0.4, 3, 0.3]));
-  const W = mol(k, 'filtrateWater', 130, 'ion', COL.water, { exact: true, outline: false });
-  const N = mol(k, 'sodiumIon', 150, 'ion', COL.na, { exact: true, outline: false });
+  const W = mol(k, 'filtrateWater', 130, 'ion', COL.water, { exact: true });
+  const N = mol(k, 'sodiumIon', 150, 'ion', COL.na, { exact: true });
   const U = mol(k, 'ureaP', 40, 'pent', COL.urea, { exact: true });
   k.part('sodiumIon').hit.push(ell([-8.4, -8.8, 0.4], [0.8, 0.8, 0.3])); k.part('ureaP').hit.push(ell([4, -9.4, 0.4], [0.5, 0.5, 0.3])); k.part('filtrateWater').hit.push(ell([-6, 9.2, 0.6], 0.4));
   const all = path([...L.slice(0, 8), ...D.slice(1), ...C.slice(1)]);
@@ -279,7 +281,7 @@ const bladder: SceneBuilder = (k, o) => {
   wall.position.set(2, -4.6, 0);
   k.blob('detrusorM', { add: [ell([0, 4.4, 0], [4.2, 4, 3.4])], relief: (x, y, z) => 0.1 * Math.sin(x * 3) * Math.sin(y * 3) * Math.cos(z * 3), shape: (d, x, y, z) => Math.max(d, -(d + 0.75), z - 0.2, -(Math.hypot(x, z) - 0.5 + Math.max(0, y - 1.6) * 9)) }, 0xe08a7c, { cell: 0.2, into: wall });
   k.part('detrusorM').hit.push(ell([-1.8, 0.4, -0.4], [0.9, 3, 2]), ell([5.8, 0.4, -0.4], [0.9, 3, 2]), ell([2, 3.6, -0.4], [2.6, 0.8, 2]));
-  const ur = k.mesh('urineP', dot(k.q), URINE, { into: wall, op: 0.82, outline: false });
+  const ur = k.mesh('urineP', dot(k.q), URINE, { into: wall, op: 0.82 });
   ur.scale.set(3.5, 3.3, 2.75); ur.position.set(0, 4.4, -0.55);
   k.part('urineP').hit.push(ell([2, -2, 0], [2, 1.2, 1.6]));
   const uret: V3[][] = [[[-6.4, 10.4, -0.6], [-5, 6, -0.6], [-3.4, 1, -0.8], [-0.8, -2.6, -0.9]], [[9.8, 10.4, -0.6], [8.6, 6, -0.6], [7, 1, -0.8], [4.8, -2.6, -0.9]]];
@@ -295,8 +297,10 @@ const bladder: SceneBuilder = (k, o) => {
   // Control nervioso: médula sacra, protuberancia y corteza.
   k.blob('sacralCord', { add: [cap([-10.4, -4, 0], [-10.4, -8, 0], 1.3)], shape: (d, _x, _y, z) => Math.max(d, z - 0.7) }, 0xf3e3b8, { cell: 0.16 });
   k.blob('sacralCord', { add: [cap([-10.4, -4.4, 0.6], [-10.4, -7.6, 0.6], 0.5)] }, 0xd9a0a8, { cell: 0.1, name: 'grey' });
-  k.blob('pontineCenter', { add: [ell([-10.4, 4.4, 0], [1.4, 1.2, 1.2]), cap([-10.4, 3.4, -0.2], [-10.4, 1.4, -0.2], 0.62)], blend: 0.4 }, 0xe8c0a0, { cell: 0.15 });
-  k.blob('cortexControl', { add: [ell([-10.4, 8.6, 0], [2.7, 1.9, 1.8])], relief: (x, y, z) => 0.17 * Math.sin(x * 4 + Math.sin(y * 3)) * Math.sin(y * 4) + 0.1 * Math.sin(z * 5) }, 0xf0b0a8, { cell: 0.13 });
+  if (k.real) realNode(k, 'pontineCenter', [{ id: 'brainstem' }], [-10.4, 3.4, 0], 5.4);
+  else k.blob('pontineCenter', { add: [ell([-10.4, 4.4, 0], [1.4, 1.2, 1.2]), cap([-10.4, 3.4, -0.2], [-10.4, 1.4, -0.2], 0.62)], blend: 0.4 }, 0xe8c0a0, { cell: 0.15 });
+  if (k.real) realNode(k, 'cortexControl', [{ id: 'brain' }, { id: 'cerebellum' }], [-10.4, 8.8, 0], 6.4);
+  else k.blob('cortexControl', { add: [ell([-10.4, 8.6, 0], [2.7, 1.9, 1.8])], relief: (x, y, z) => 0.17 * Math.sin(x * 4 + Math.sin(y * 3)) * Math.sin(y * 4) + 0.1 * Math.sin(z * 5) }, 0xf0b0a8, { cell: 0.13 });
   k.tubes('spinalTract', [{ pts: [[-10.7, 6.8, 0.2], [-10.7, 5.4, 0.4]], r: 0.13 }, { pts: [[-10.4, 1.4, 0], [-10.4, -2.8, 0]], r: 0.3 }], 0xf3dc8a);
   const af: V3[] = [[-1.9, -1, 0.2], [-4.6, -2.4, 0.5], [-7.4, -4.4, 0.6], [-10, -5, 1]];
   const ef: V3[] = [[-10, -6.4, 1], [-7.4, -6, 0.6], [-4.6, -4.2, 0.5], [-1.4, -3, 0.2]];
@@ -304,9 +308,9 @@ const bladder: SceneBuilder = (k, o) => {
   k.tubes('pelvicNerve', [{ pts: af, r: 0.15 }, { pts: ef, r: 0.15 }], 0xf5d04c);
   k.tube('pudendalNerve', pu, 0.15, 0xf0a04a);
   const up: V3[] = [[-10.2, -4.4, 0.9], [-10.2, -1, 0.5], [-10.2, 3.4, 1.4], [-10.2, 7, 1.9]];
-  const sp = k.swarm('nerveSignal', 40, 0xffffff, { r: 0.19, exact: true, glow: 0.9, outline: false });
+  const sp = k.swarm('nerveSignal', 40, 0xffffff, { r: 0.19, exact: true, glow: 0.9 });
   k.part('nerveSignal').hit.push(ell([-6, -3.4, 0.8], 0.24));
-  const drop = k.swarm('urineP', 60, URINE, { r: 0.18, exact: true, outline: false });
+  const drop = k.swarm('urineP', 60, URINE, { r: 0.18, exact: true });
   const uP = uret.map((p) => path(p.map(([x, y, z]): V3 => [x, y, z + 0.5])));
   const R = [af, ef, pu, up].map((p) => path(p));
   const v = new THREE.Vector3();
@@ -328,6 +332,21 @@ const bladder: SceneBuilder = (k, o) => {
 
 const kidney: SceneBuilder = (k) => {
   k.view([0.08, 0.1, 1], 1.03);
+  if (k.real) {
+    k.model('renalCapsule', 'kidney.capsule', 0xd0a088, { tones: [0xe6c4ac] });
+    k.model('renalCortex', 'kidney.cortex', 0x8e3a30, { tones: [0xb8685a] });
+    k.model('renalMedulla', 'kidney.medulla', 0x74222c, { tones: [0x8c3038], look: 'muscle' });
+    k.model('renalPelvis', 'kidney.pelvis', 0xe6c98c);
+    k.tube('uretersP', [[2.9, -0.7, -0.1], [4.3, -1.6, 0], [5, -4, 0.1], [4.9, -7, 0.1], [4.5, -10.5, 0]], (t) => 0.62 - 0.24 * t, 0xe6c98c);
+    // Ramas interlobares: entran por el hilio y suben entre las pirámides hasta la unión corticomedular.
+    const gaps = [1.02, 1.92, 2.52, 2.98, 3.62, 4.12, 4.6];
+    const fan = (o: V3, d: number, z: number): V3[][] => gaps.map((a) => { const c = Math.cos(a + d); const s = Math.sin(a + d); return [o, [c * 1.9 + 0.4, s * 2.9, z + 0.3], [c * 3 - 0.1, s * 4.6, z], [c * 3.6 - 0.2, s * 5.5, z - 0.05], [Math.cos(a + d + 0.24) * 3.9 - 0.2, Math.sin(a + d + 0.24) * 5.8, z - 0.1]]; });
+    const taper = (r: number) => (t: number) => r * (1 - 0.6 * t);
+    k.tubes('renalArtery', [{ pts: [[9.6, 1.9, 0.5], [6, 1.5, 0.8], [2.6, 0.9, 1.1]], r: 0.46 }, ...fan([2.6, 0.9, 1.1], 0, 0.42).map((pts) => ({ pts, r: taper(0.15) }))], COL.artery);
+    k.tubes('renalVein', [{ pts: [[9.6, 0.2, 0.9], [6, 0.1, 1.1], [2.8, -0.1, 1.4]], r: 0.6 }, ...fan([2.8, -0.1, 1.4], 0.1, 0.4).map((pts) => ({ pts, r: taper(0.18) }))], COL.vein);
+    k.tubes('nephronMark', [1.7, 2.25, 2.75, 3.4, 4.35].map((a) => { const c = Math.cos(a); const s = Math.sin(a); return { pts: [[c * 4.7 - 0.2, s * 6.5, 0.32], [c * 4.4 - 0.2, s * 6.1, 0.48], [c * 3.4 - 0.1, s * 4.9, 0.36], [c * 3.1, s * 4.5, 0.42], [c * 3.6 - 0.3, s * 5, 0.52], [c * 4.5 - 0.4, s * 6.3, 0.54]] as V3[], r: 0.05 }; }), 0xf7e6b0);
+    return () => {};
+  }
   const body = [ell([-0.6, 3.2, 0], [4.8, 4.6, 3]), ell([-0.6, -3.2, 0], [4.8, 4.6, 3]), ell([-1.8, 0, 0], [4.2, 4.6, 3])];
   const hil = [ell([4.6, 0, 0], [2.6, 2.6, 4])];
   k.blob('renalCapsule', { add: body, cut: hil, blend: 1.2, cutBlend: 0.6, shape: (d, _x, _y, z) => Math.max(d, -(d + 0.22), z - 0.2) }, 0xe0b090, { cell: 0.2 });
@@ -348,3 +367,4 @@ const kidney: SceneBuilder = (k) => {
 };
 
 export const SCENES: Record<string, SceneBuilder> = { kidney, nephron, glomerulus, tubuleCell, tubuleSecretion, concentration, bladder };
+export const MODELS: Record<string, readonly ModelPack[]> = { kidney: ['organs'], bladder: ['brain'] };
