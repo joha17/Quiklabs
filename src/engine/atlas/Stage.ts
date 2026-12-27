@@ -37,6 +37,7 @@ export class Stage {
   private boxes: LabelBox[] = [];
   private labelAt = 0;
   private warm = 0;
+  private settle: ReturnType<typeof setTimeout>[] = [];
   private barKey = '';
   /** La primera vista espera a que el lienzo tenga tamaño: el encuadre depende de él. */
   private sized!: () => void;
@@ -120,6 +121,10 @@ export class Stage {
       this.boxes = [];
       this.labelAt = 0;
       this.warm = 4;
+      // En un arranque en frío la tarjeta gráfica puede dejar piezas sin pintar aunque se le pidan todas,
+      // y como solo se dibuja cuando algo cambia, el hueco se quedaba. Se repite el dibujo poco después.
+      this.settle.forEach(clearTimeout);
+      this.settle = [200, 700, 1500].map((ms) => setTimeout(() => this.invalidate(), ms));
       this.light();
       opened();
       this.setCut(this.cut);
@@ -264,6 +269,7 @@ export class Stage {
   start(): void { this.disposed = false; }
   /** Cambiar de calidad estrena escenario: lo que el anterior tenía a medio abrir se descarta. */
   dispose(): void {
+    this.settle.forEach(clearTimeout);
     this.disposed = true;
     this.nav.cancel();
     this.rig.finish();
