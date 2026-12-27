@@ -8,6 +8,7 @@ import { DialogsF20 } from './DialogsF20';
 import { LensF20, eyeTargetFor } from './LensF20';
 import { ToastsF20 } from './ui';
 import { DemoPanelF20 } from './demo/DemoPanelF20';
+import { ModelChip, NamesToggle } from '../common/chrome';
 
 function ZoomControlsF20() {
   const { t } = useTranslation();
@@ -17,12 +18,13 @@ function ZoomControlsF20() {
     <div className="zoom-ctrl" role="group" aria-label={t('cam.title')}>
       <button className="btn small" aria-label={t('cam.left')} title={`${t('cam.left')} (J)`} onClick={() => cam()?.orbit(0.3, 0)}>⟲</button>
       <button className="btn small" aria-label={t('cam.right')} title={`${t('cam.right')} (L)`} onClick={() => cam()?.orbit(-0.3, 0)}>⟳</button>
-      <button className="btn small" aria-label={t('cam.up')} title={`${t('cam.up')} (I)`} onClick={() => cam()?.orbit(0, -0.15)}>▲</button>
-      <button className="btn small" aria-label={t('cam.down')} title={`${t('cam.down')} (K)`} onClick={() => cam()?.orbit(0, 0.15)}>▼</button>
+      <button className="btn small cam-tilt" aria-label={t('cam.up')} title={`${t('cam.up')} (I)`} onClick={() => cam()?.orbit(0, -0.15)}>▲</button>
+      <button className="btn small cam-tilt" aria-label={t('cam.down')} title={`${t('cam.down')} (K)`} onClick={() => cam()?.orbit(0, 0.15)}>▼</button>
       <button className="btn small" aria-label={t('hud.zoomIn')} title={`${t('hud.zoomIn')} (+)`} onClick={() => cam()?.zoomBy(1.25)}>＋</button>
       <button className="btn small" aria-label={t('hud.zoomOut')} title={`${t('hud.zoomOut')} (−)`} onClick={() => cam()?.zoomBy(0.8)}>－</button>
       <button className="btn small" aria-label={t('f20.cam.eye')} title={`${t('f20.cam.eye')} (O)`} onClick={() => cam()?.eyeLevel(eyeTargetFor(useF20.getState().selected))}>👁</button>
       <button className="btn small" aria-label={t('cam.reset')} title={`${t('cam.reset')} (0)`} onClick={() => cam()?.reset()}>⌂</button>
+      <NamesToggle />
     </div>
   );
 }
@@ -52,7 +54,7 @@ export function LabScreenF20() {
         <div />
         <div className={`canvas-wrap p3 p4 p5 p6 p10 p01 f20${demo ? ' demo' : ''}`}>
           <LabCanvasF20 />
-          <div className="model-badge" role="note">{t(`f20.intro.sci.${sci}`)}</div>
+          <ModelChip>{t(`f20.intro.sci.${sci}`)}</ModelChip>
           {paused && !demo && <div className="paused-badge" role="status">{t('hud.paused')}</div>}
           {demo && <DemoPanelF20 />}
           <LensF20 />

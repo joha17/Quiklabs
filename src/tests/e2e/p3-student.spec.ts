@@ -174,8 +174,7 @@ test('recorrido completo de un estudiante en la Práctica 3', async ({ page }) =
     return !!s.stage?.camera && s.stage.stats.calls > 0;
   }, undefined, { timeout: 60_000 });
   log('laboratorio abierto');
-  // El panel de seguridad tapa parte de la escena: se contrae (la narración de la llama sigue visible).
-  await page.locator('.p3-safety-head button').click();
+  // El panel de seguridad empieza contraído (píldora con el resumen); se despliega con + cuando hace falta.
 
   // ── A. Seguridad: ubicar extintor, manta y corte; encender extracción ──
   for (const name of ['Extintor', 'Manta ignífuga', 'Corte de gas de emergencia']) {

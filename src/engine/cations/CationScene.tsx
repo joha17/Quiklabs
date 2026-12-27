@@ -24,6 +24,7 @@ import { GEO09 } from '../../simulation/cation-analysis-world/geometry';
 import { EMITTER_POS } from '../../practices/practice-09/definition';
 import { massG, volumeMl } from '../../simulation/cation-analysis-world/species';
 import { lipOffset } from '../interaction/pourDock';
+import { allNameTags } from '../renderers/nameTagMode';
 
 // ─────────────────────────── Avance del dominio, interacción y audio ───────────────────────────
 
@@ -252,6 +253,7 @@ function NameTags() {
       // Lo que está dentro de otro recipiente (gotero, espátula, termómetro, condensador): solo si se selecciona.
       const inside = !!w.vessels[o.support] || o.support.startsWith('rack:') || o.support.startsWith('cf:');
       if (inside && sel !== o.id && lab.controller.hovered !== o.id) continue;
+      if (!allNameTags() && sel !== o.id && lab.controller.hovered !== o.id) continue;
       seen.add(o.id);
       let slot = slots.current.get(o.id);
       if (!slot) {

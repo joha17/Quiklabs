@@ -18,6 +18,7 @@ import { demoPointerTexture, nameTagTexture } from '../renderers/textures';
 import { LinearGrab, RotaryGrab, partFrame } from './gestures';
 import { gripKey, type HitData } from './parts';
 import type { PickHitB01 } from './controller';
+import { allNameTags } from '../renderers/nameTagMode';
 
 /** Tolerancia de agarre (cm): si el rayo toca el cuerpo justo delante de una pieza, se toma la pieza. */
 const PART_TOLERANCE_CM = 1.5;
@@ -141,6 +142,7 @@ function NameTags() {
       // Lo que está dentro de otro recipiente (gotero, espátula, termómetro, condensador): solo si se selecciona.
       const inside = o.support === 'fc' || o.support.startsWith('case:') || o.support === 'coverBox';
       if (inside && sel !== o.id && lab.controller.hovered !== o.id) continue;
+      if (!allNameTags() && sel !== o.id && lab.controller.hovered !== o.id) continue;
       seen.add(o.id);
       let slot = slots.current.get(o.id);
       if (!slot) {

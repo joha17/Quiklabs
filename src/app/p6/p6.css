@@ -2,21 +2,17 @@
 .canvas-wrap.p6 .guide { right: auto; left: 0.6rem; top: 2.7rem; }
 
 .instruments-bar {
-  position: absolute; right: 0.6rem; bottom: 0.6rem; z-index: 13; display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end;
-  max-width: calc(100% - 1.2rem); pointer-events: none;
+  /* Abajo a la izquierda: la barra de cámara ocupa la esquina derecha. */
+  position: absolute; left: 0.8rem; bottom: 0.8rem; z-index: 13; display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: flex-start;
+  max-width: calc(100% - 330px); pointer-events: none;
 }
 .instruments-bar .instr {
-  background: #0d1a12; color: #6ef08a; border-radius: 8px; padding: 0.25rem 0.55rem; display: grid; line-height: 1.1; box-shadow: var(--shadow);
+  background: rgba(13, 26, 18, 0.92); color: #6ef08a; border-radius: 8px; padding: 0.2rem 0.5rem; display: grid; line-height: 1.1; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   font-family: Consolas, ui-monospace, monospace;
 }
 .instruments-bar .instr small { color: #9fb3a6; font-family: inherit; font-size: 0.7rem; }
 .instruments-bar .instr strong { font-size: 1.05rem; }
 .instruments-bar .instr.bath { color: #ffb38a; }
-.model-badge {
-  position: absolute; left: 50%; top: 0.6rem; transform: translateX(-50%); z-index: 13; background: var(--panel); color: var(--ink);
-  border-left: 4px solid var(--warn); border-radius: 999px; padding: 0.25rem 0.8rem; font-weight: 600; box-shadow: var(--shadow); font-size: 0.85rem;
-}
-
 .p6-t .cell { display: flex; gap: 0.2rem; align-items: center; }
 .p6-t .cell input { width: 4.6rem; }
 .p6-t .cell input.u { width: 3rem; }

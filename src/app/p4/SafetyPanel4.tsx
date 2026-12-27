@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useP4 } from './store';
 import { describeFlame } from '../p3/describe';
 import { ethanolNearBurner, mgSetupMissing } from '../../simulation/reaction-world/world';
+import { SafetySummary } from '../common/chrome';
 
 /**
  * HUD de seguridad (§18): estado del mechero (modelo de la Práctica 3), detector de CO/gas, ventilación,
@@ -13,7 +14,7 @@ export function SafetyPanel4() {
   useP4((s) => s.version);
   const rt = useP4((s) => s.runtime);
   const dispatch = useP4((s) => s.dispatch);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   if (!rt) return null;
   const w = rt.world;
   const g = w.gas;
@@ -26,35 +27,34 @@ export function SafetyPanel4() {
   const mgMissing = mgSetupMissing(w, rt.ctx);
   const ethanol = ethanolNearBurner(w, rt.ctx);
   return (
-    <aside className="p3-safety" aria-label={t('p4.safety.title')}>
+    <aside className="p3-safety" data-open={open} aria-label={t('p4.safety.title')}>
       <div className="p3-safety-head">
         <strong>🛡 {t('p4.safety.title')}</strong>
+        <SafetySummary />
         <button className="btn small ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '–' : '+'}</button>
       </div>
       <div className="p3-flame-line" aria-live="polite">{describeFlame(g)}</div>
-      {open && (
-        <>
-          <dl className="p3-meters">
-            <dt>{t('p3.safety.co')}</dt>
-            <dd className={coLevel}><span aria-hidden="true">{sym(coLevel)} </span>{Math.round(r.coPpm)} ppm</dd>
-            <dt>{t('p3.safety.gas')}</dt>
-            <dd className={gasLevel}><span aria-hidden="true">{sym(gasLevel)} </span>{lel.toFixed(0)} % LIE</dd>
-            <dt>{t('p3.safety.vent')}</dt>
-            <dd className={r.extractionOn ? 'ok' : 'pending'}>{r.extractionOn ? t('p3.safety.extractionOn') : t('p3.safety.extractionOff')}</dd>
-            <dt>{t('p4.safety.ethanol')}</dt>
-            <dd className={ethanol ? 'bad' : 'ok'}>{ethanol ? `▲▲ ${t('p4.safety.ethanolNear')}` : `● ${t('p4.safety.ethanolFar')}`}</dd>
-            <dt>{t('p4.safety.mg')}</dt>
-            <dd className={mgMissing.length ? 'pending' : 'ok'}>{mgMissing.length ? `▲ ${t('p4.safety.mgPending', { count: mgMissing.length })}` : `● ${t('p4.safety.mgReady')}`}</dd>
-            <dt>{t('p4.safety.gloves')}</dt>
-            <dd className={w.safety.gloves ? 'ok' : 'pending'}>{w.safety.gloves ? t('p4.safety.glovesOn') : t('p4.safety.glovesOff')}</dd>
-          </dl>
-          <div className="row">
-            <button className="btn small danger" onClick={() => dispatch({ type: 'gas', cmd: { type: 'emergencyShutoff' } })}>⛔ {t('p3.safety.shutoff')}</button>
-            <button className="btn small" aria-pressed={r.extractionOn} onClick={() => dispatch({ type: 'gas', cmd: { type: 'setExtraction', on: !r.extractionOn } })}>🌀 {t('p3.safety.extraction')}</button>
-            <button className="btn small" aria-pressed={w.safety.gloves} onClick={() => dispatch({ type: 'setGloves', on: !w.safety.gloves })}>🧤 {w.safety.gloves ? t('p4.safety.glovesRemove') : t('p4.safety.glovesPut')}</button>
-          </div>
-        </>
-      )}
+      <>
+        <dl className="p3-meters">
+          <dt>{t('p3.safety.co')}</dt>
+          <dd className={coLevel}><span aria-hidden="true">{sym(coLevel)} </span>{Math.round(r.coPpm)} ppm</dd>
+          <dt>{t('p3.safety.gas')}</dt>
+          <dd className={gasLevel}><span aria-hidden="true">{sym(gasLevel)} </span>{lel.toFixed(0)} % LIE</dd>
+          <dt>{t('p3.safety.vent')}</dt>
+          <dd className={r.extractionOn ? 'ok' : 'pending'}>{r.extractionOn ? t('p3.safety.extractionOn') : t('p3.safety.extractionOff')}</dd>
+          <dt>{t('p4.safety.ethanol')}</dt>
+          <dd className={ethanol ? 'bad' : 'ok'}>{ethanol ? `▲▲ ${t('p4.safety.ethanolNear')}` : `● ${t('p4.safety.ethanolFar')}`}</dd>
+          <dt>{t('p4.safety.mg')}</dt>
+          <dd className={mgMissing.length ? 'pending' : 'ok'}>{mgMissing.length ? `▲ ${t('p4.safety.mgPending', { count: mgMissing.length })}` : `● ${t('p4.safety.mgReady')}`}</dd>
+          <dt>{t('p4.safety.gloves')}</dt>
+          <dd className={w.safety.gloves ? 'ok' : 'pending'}>{w.safety.gloves ? t('p4.safety.glovesOn') : t('p4.safety.glovesOff')}</dd>
+        </dl>
+        <div className="row">
+          <button className="btn small danger" onClick={() => dispatch({ type: 'gas', cmd: { type: 'emergencyShutoff' } })}>⛔ {t('p3.safety.shutoff')}</button>
+          <button className="btn small" aria-pressed={r.extractionOn} onClick={() => dispatch({ type: 'gas', cmd: { type: 'setExtraction', on: !r.extractionOn } })}>🌀 {t('p3.safety.extraction')}</button>
+          <button className="btn small" aria-pressed={w.safety.gloves} onClick={() => dispatch({ type: 'setGloves', on: !w.safety.gloves })}>🧤 {w.safety.gloves ? t('p4.safety.glovesRemove') : t('p4.safety.glovesPut')}</button>
+        </div>
+      </>
     </aside>
   );
 }

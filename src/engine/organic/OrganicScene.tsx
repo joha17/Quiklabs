@@ -21,6 +21,7 @@ import { POUR_LIP08, levelsZ } from './layout';
 import { vesselMl } from '../../simulation/organic-world/world';
 import { liquidMl, massG } from '../../simulation/organic-chemistry/species';
 import { lipOffset } from '../interaction/pourDock';
+import { allNameTags } from '../renderers/nameTagMode';
 
 // ─────────────────────────── Avance del dominio, interacción y audio ───────────────────────────
 
@@ -229,6 +230,7 @@ function NameTags() {
       // Lo que está dentro de otro recipiente (gotero, espátula, termómetro, condensador): solo si se selecciona.
       const inside = !!w.vessels[o.support] || o.id === 'fracPot' || o.id === 'fracHead';
       if (inside && sel !== o.id && lab.controller.hovered !== o.id) continue;
+      if (!allNameTags() && sel !== o.id && lab.controller.hovered !== o.id) continue;
       seen.add(o.id);
       let slot = slots.current.get(o.id);
       if (!slot) {

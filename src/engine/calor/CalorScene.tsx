@@ -19,6 +19,7 @@ import { demoPointerTexture, nameTagTexture, softDotTexture } from '../renderers
 import { GEO6 } from '../../practices/practice-06/definition';
 import { POUR_LIP6 } from './controller';
 import { lipOffset } from '../interaction/pourDock';
+import { allNameTags } from '../renderers/nameTagMode';
 
 // ─────────────────────────── Avance del dominio, interacción y audio ───────────────────────────
 
@@ -226,6 +227,7 @@ function NameTags() {
       if (HIDE_TAGS.has(o.kind) || o.support === 'disposed' || (o.kind === 'bomb' && w.bomb.inBucket)) continue;
       // En el calorímetro y el baño, solo la etiqueta del seleccionado (están juntos).
       if ((o.support === 'cup' || o.support === 'bath') && sel !== o.id && lab.controller.hovered !== o.id) continue;
+      if (!allNameTags() && sel !== o.id && lab.controller.hovered !== o.id) continue;
       seen.add(o.id);
       let slot = slots.current.get(o.id);
       if (!slot) {

@@ -17,6 +17,7 @@ import { GRAVITY, fromScene, toScene } from '../units';
 import { QUALITY, pickQuality, type QualityLevel, type QualitySetting } from '../quality';
 import { demoPointerTexture, nameTagTexture } from '../renderers/textures';
 import { objRoom } from './layout';
+import { allNameTags } from '../renderers/nameTagMode';
 
 function Driver() {
   const lab = useF14Lab();
@@ -100,6 +101,7 @@ function NameTags() {
     for (const o of Object.values(w.objects)) {
       if (HIDE_TAGS.has(o.kind) && sel !== o.id) continue;
       if (o.support !== 'bench' && o.support !== 'hand' && !MOUNTED_TAGS.has(o.kind) && sel !== o.id && lab.controller.hovered !== o.id) continue;
+      if (!allNameTags() && sel !== o.id && lab.controller.hovered !== o.id) continue;
       seen.add(o.id);
       let slot = slots.current.get(o.id);
       if (!slot) {

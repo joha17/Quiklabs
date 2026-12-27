@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useP3 } from './store';
 import { describeFlame } from './describe';
+import { SafetySummary } from '../common/chrome';
 
 /**
  * HUD de seguridad (§4.1, §15): detector virtual de CO y gas combustible, ventilación, estado de la llama narrado
@@ -12,7 +13,7 @@ export function SafetyPanel3() {
   useP3((s) => s.version);
   const rt = useP3((s) => s.runtime);
   const dispatch = useP3((s) => s.dispatch);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   if (!rt) return null;
   const w = rt.world;
   const r = w.room;
@@ -22,32 +23,31 @@ export function SafetyPanel3() {
   const gasLevel = r.gasAccumMl > p.gasAlarmMl ? 'bad' : r.gasAccumMl > p.gasWarnMl ? 'pending' : 'ok';
   const sym = (l: string) => (l === 'bad' ? '▲▲' : l === 'pending' ? '▲' : '●');
   return (
-    <aside className="p3-safety" aria-label={t('p3.safety.title')}>
+    <aside className="p3-safety" data-open={open} aria-label={t('p3.safety.title')}>
       <div className="p3-safety-head">
         <strong>🛡 {t('p3.safety.title')}</strong>
+        <SafetySummary />
         <button className="btn small ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '–' : '+'}</button>
       </div>
       <div className="p3-flame-line" aria-live="polite">{describeFlame(w)}</div>
-      {open && (
-        <>
-          <dl className="p3-meters">
-            <dt>{t('p3.safety.co')}</dt>
-            <dd className={coLevel}><span aria-hidden="true">{sym(coLevel)} </span>{Math.round(r.coPpm)} ppm</dd>
-            <dt>{t('p3.safety.gas')}</dt>
-            <dd className={gasLevel}><span aria-hidden="true">{sym(gasLevel)} </span>{lel.toFixed(0)} % LIE</dd>
-            <dt>{t('p3.safety.vent')}</dt>
-            <dd className={r.extractionOn ? 'ok' : 'pending'}>{r.extractionOn ? t('p3.safety.extractionOn') : t('p3.safety.extractionOff')}</dd>
-            <dt>{t('p3.safety.supply')}</dt>
-            <dd className={w.burner.supplyOn ? 'ok' : 'bad'}>{w.burner.supplyOn ? t('p3.safety.supplyOn') : t('p3.safety.supplyOff')}</dd>
-          </dl>
-          <div className="row">
-            <button className="btn small danger" onClick={() => dispatch({ type: 'emergencyShutoff' })}>⛔ {t('p3.safety.shutoff')}</button>
-            <button className="btn small" aria-pressed={r.extractionOn} onClick={() => dispatch({ type: 'setExtraction', on: !r.extractionOn })}>🌀 {t('p3.safety.extraction')}</button>
-            <button className="btn small" onClick={() => dispatch({ type: 'raiseAlarm' })}>📢 {t('p3.safety.alarm')}</button>
-          </div>
-          <p className="hint" style={{ margin: 0 }}>{t('p3.safety.note')}</p>
-        </>
-      )}
+      <>
+        <dl className="p3-meters">
+          <dt>{t('p3.safety.co')}</dt>
+          <dd className={coLevel}><span aria-hidden="true">{sym(coLevel)} </span>{Math.round(r.coPpm)} ppm</dd>
+          <dt>{t('p3.safety.gas')}</dt>
+          <dd className={gasLevel}><span aria-hidden="true">{sym(gasLevel)} </span>{lel.toFixed(0)} % LIE</dd>
+          <dt>{t('p3.safety.vent')}</dt>
+          <dd className={r.extractionOn ? 'ok' : 'pending'}>{r.extractionOn ? t('p3.safety.extractionOn') : t('p3.safety.extractionOff')}</dd>
+          <dt>{t('p3.safety.supply')}</dt>
+          <dd className={w.burner.supplyOn ? 'ok' : 'bad'}>{w.burner.supplyOn ? t('p3.safety.supplyOn') : t('p3.safety.supplyOff')}</dd>
+        </dl>
+        <div className="row">
+          <button className="btn small danger" onClick={() => dispatch({ type: 'emergencyShutoff' })}>⛔ {t('p3.safety.shutoff')}</button>
+          <button className="btn small" aria-pressed={r.extractionOn} onClick={() => dispatch({ type: 'setExtraction', on: !r.extractionOn })}>🌀 {t('p3.safety.extraction')}</button>
+          <button className="btn small" onClick={() => dispatch({ type: 'raiseAlarm' })}>📢 {t('p3.safety.alarm')}</button>
+        </div>
+        <p className="hint" style={{ margin: 0 }}>{t('p3.safety.note')}</p>
+      </>
     </aside>
   );
 }

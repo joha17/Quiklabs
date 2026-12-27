@@ -22,6 +22,7 @@ import { demoPointerTexture, nameTagTexture, softDotTexture } from '../renderers
 import { gasFlows, isLit } from '../../simulation/flame-world/world';
 import { solidsMassG, tubeAxis } from '../../simulation/stoich-world/world';
 import { MOLAR_MASS } from '../../simulation/stoichiometry/stoich';
+import { allNameTags } from '../renderers/nameTagMode';
 
 // ─────────────────────────── Avance del dominio, interacción y audio ───────────────────────────
 
@@ -242,6 +243,7 @@ function NameTags() {
     const all: Array<{ id: string; kind: string; pose: { x: number; y: number; z: number }; support: string }> = [...Object.values(w.objects), ...Object.values(w.gas.objects)];
     for (const o of all) {
       if (HIDE_TAGS.has(o.kind) || o.support === 'disposed' || (o.kind === 'stopper' && o.support === 'tube')) continue;
+      if (!allNameTags() && sel !== o.id && lab.controller.hovered !== o.id) continue;
       seen.add(o.id);
       let slot = slots.current.get(o.id);
       if (!slot) {

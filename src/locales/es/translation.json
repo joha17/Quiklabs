@@ -732,5 +732,16 @@
     "cancel": "Seguir en el laboratorio",
     "discard": "Salir sin guardar",
     "save": "Guardar y salir"
+  },
+  "chrome": {
+    "log": "Registro",
+    "logTitle": "Registro de avisos",
+    "logEmpty": "Todavía no hay avisos.",
+    "names": "Nombres",
+    "namesAll": "Mostrar el nombre de todos los objetos",
+    "namesHover": "Mostrar solo el nombre del objeto apuntado o seleccionado",
+    "safetyOk": "todo en orden",
+    "safetyPending_one": "{{count}} pendiente",
+    "safetyPending_other": "{{count}} pendientes"
   }
 }

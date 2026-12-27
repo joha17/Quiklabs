@@ -4,6 +4,7 @@ import { useP5 } from './store';
 import { describeFlame } from '../p3/describe';
 import { heatingBlockers, tubeTempC } from '../../simulation/stoich-world/world';
 import { tempWords5 } from './describe';
+import { SafetySummary } from '../common/chrome';
 
 /**
  * HUD de seguridad de la Práctica 5: llama (modelo de la Práctica 3), CO/gas, ventilación, pantalla, montaje
@@ -15,7 +16,7 @@ export function SafetyPanel5() {
   const rt = useP5((s) => s.runtime);
   const dispatch = useP5((s) => s.dispatch);
   const mode = useP5((s) => s.settings.mode);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   if (!rt) return null;
   const w = rt.world;
   const g = w.gas;
@@ -29,32 +30,31 @@ export function SafetyPanel5() {
   const T = tubeTempC(w.tube);
   const hot = T > w.params.ambientC + w.params.allowedDeltaC;
   return (
-    <aside className="p3-safety" aria-label={t('p5.safety.title')}>
+    <aside className="p3-safety" data-open={open} aria-label={t('p5.safety.title')}>
       <div className="p3-safety-head">
         <strong>🛡 {t('p5.safety.title')}</strong>
+        <SafetySummary />
         <button className="btn small ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '–' : '+'}</button>
       </div>
       <div className="p3-flame-line" aria-live="polite">{describeFlame(g)}</div>
-      {open && (
-        <>
-          <dl className="p3-meters">
-            <dt>{t('p5.safety.tube')}</dt>
-            <dd className={T > 200 ? 'bad' : hot ? 'pending' : 'ok'}>{tempWords5(T)}{mode !== 'EVALUATION' && T > 30 ? ` · ${Math.round(T)} °C` : ''}</dd>
-            <dt>{t('p5.safety.setup')}</dt>
-            <dd className={blockers.length ? 'pending' : 'ok'}>{blockers.length ? `▲ ${blockers.map((b) => t(`p5.blocker.${b}`)).join(', ')}` : `● ${t('p5.safety.setupOk')}`}</dd>
-            <dt>{t('p3.safety.co')}</dt>
-            <dd className={coLevel}><span aria-hidden="true">{sym(coLevel)} </span>{Math.round(r.coPpm)} ppm</dd>
-            <dt>{t('p3.safety.gas')}</dt>
-            <dd className={gasLevel}><span aria-hidden="true">{sym(gasLevel)} </span>{lel.toFixed(0)} % LIE</dd>
-            <dt>{t('p3.safety.vent')}</dt>
-            <dd className={r.extractionOn ? 'ok' : 'pending'}>{r.extractionOn ? t('p3.safety.extractionOn') : t('p3.safety.extractionOff')}</dd>
-          </dl>
-          <div className="row">
-            <button className="btn small danger" onClick={() => dispatch({ type: 'gas', cmd: { type: 'emergencyShutoff' } })}>⛔ {t('p3.safety.shutoff')}</button>
-            <button className="btn small" aria-pressed={r.extractionOn} onClick={() => dispatch({ type: 'gas', cmd: { type: 'setExtraction', on: !r.extractionOn } })}>🌀 {t('p3.safety.extraction')}</button>
-          </div>
-        </>
-      )}
+      <>
+        <dl className="p3-meters">
+          <dt>{t('p5.safety.tube')}</dt>
+          <dd className={T > 200 ? 'bad' : hot ? 'pending' : 'ok'}>{tempWords5(T)}{mode !== 'EVALUATION' && T > 30 ? ` · ${Math.round(T)} °C` : ''}</dd>
+          <dt>{t('p5.safety.setup')}</dt>
+          <dd className={blockers.length ? 'pending' : 'ok'}>{blockers.length ? `▲ ${blockers.map((b) => t(`p5.blocker.${b}`)).join(', ')}` : `● ${t('p5.safety.setupOk')}`}</dd>
+          <dt>{t('p3.safety.co')}</dt>
+          <dd className={coLevel}><span aria-hidden="true">{sym(coLevel)} </span>{Math.round(r.coPpm)} ppm</dd>
+          <dt>{t('p3.safety.gas')}</dt>
+          <dd className={gasLevel}><span aria-hidden="true">{sym(gasLevel)} </span>{lel.toFixed(0)} % LIE</dd>
+          <dt>{t('p3.safety.vent')}</dt>
+          <dd className={r.extractionOn ? 'ok' : 'pending'}>{r.extractionOn ? t('p3.safety.extractionOn') : t('p3.safety.extractionOff')}</dd>
+        </dl>
+        <div className="row">
+          <button className="btn small danger" onClick={() => dispatch({ type: 'gas', cmd: { type: 'emergencyShutoff' } })}>⛔ {t('p3.safety.shutoff')}</button>
+          <button className="btn small" aria-pressed={r.extractionOn} onClick={() => dispatch({ type: 'gas', cmd: { type: 'setExtraction', on: !r.extractionOn } })}>🌀 {t('p3.safety.extraction')}</button>
+        </div>
+      </>
     </aside>
   );
 }
