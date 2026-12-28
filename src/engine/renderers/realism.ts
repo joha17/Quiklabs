@@ -282,3 +282,24 @@ export function ventSlots(w: number, h: number, n: number, mat: THREE.Material):
   }
   return grp;
 }
+
+/** Engranaje recto: radio 1, alto 1, eje y, con `teeth` dientes trapezoidales (profundidad relativa `depth`). */
+export function spurGear(teeth = 24, depth = 0.14): THREE.BufferGeometry {
+  const pts: THREE.Vector2[] = [];
+  const n = teeth * 4;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const phase = i % 4;
+    const r = phase === 0 || phase === 1 ? 1 : 1 - depth;
+    pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r));
+  }
+  const shape = new THREE.Shape(pts);
+  const hole = new THREE.Path();
+  hole.absarc(0, 0, 0.18, 0, Math.PI * 2, true);
+  shape.holes.push(hole);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.02, bevelSegments: 1, curveSegments: 4 });
+  g.translate(0, 0, -0.5);
+  g.rotateX(-Math.PI / 2);
+  g.computeVertexNormals();
+  return g;
+}

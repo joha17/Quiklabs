@@ -79,6 +79,13 @@ export function autoDecor(part: string, q: QualityLevel, w: number, h: number, d
  * Dibuja una caja del dominio con el kit. Devuelve false si la pieza no aplica (cilindros, mallas con textura
  * impresa, geometría que no es el cubo unidad), y entonces el lab usa su ajuste de siempre.
  */
+/** Detalles y radio propios de una pieza (rediseño a mano); tienen prioridad sobre los automáticos. */
+const custom = new WeakMap<THREE.Object3D, { decor: Decor | null; round?: number }>();
+export function setDecor<M extends THREE.Object3D>(mesh: M, decor: Decor | null, round?: number): M {
+  custom.set(mesh, { decor, round });
+  return mesh;
+}
+
 export function kitFit(f: KitFitted, b: Box, q: QualityLevel, unitBox: THREE.BufferGeometry): boolean {
   if (f.kit === false) return false;
   const m = f.mesh as THREE.Mesh;
@@ -99,9 +106,10 @@ export function kitFit(f: KitFitted, b: Box, q: QualityLevel, unitBox: THREE.Buf
   if (f.kit.dims === key) return true;
   f.kit.dims = key;
   const isCase = CASE_PARTS.test(f.part) && w >= 8 && h >= 4;
-  m.geometry = roundedBox(w, h, d, isCase ? 1.1 : 0.5);
+  const own = custom.get(m);
+  m.geometry = roundedBox(w, h, d, own?.round ?? (isCase ? 1.1 : 0.5));
   for (const c of [...m.children]) m.remove(c);
-  const decor = autoDecor(f.part, q, w, h, d);
+  const decor = own ? own.decor : autoDecor(f.part, q, w, h, d);
   decor?.(m, w, h, d);
   m.traverse((c) => {
     (c as THREE.Mesh).castShadow = true;

@@ -18,7 +18,8 @@ import {
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
 import { bevelCylinder, realMaterials } from '../renderers/realism';
-import { buttonRing, dressScreen, kitFit, realizeMaterials } from '../renderers/fitKit';
+import { buttonRing, dressScreen, kitFit, realizeMaterials, setDecor, type Decor } from '../renderers/fitKit';
+import { capScrew, roundedBox, spurGear } from '../renderers/realism';
 import type { FrameCtxF } from './F24Lab3D';
 import { homeOf, objRoom, restRoom } from './layout';
 
@@ -161,6 +162,45 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
   const fitB = (part: string, mat: THREE.Material, obj = id) => fit(new THREE.Mesh(unitBox, mat), part, 'box', obj) as THREE.Mesh;
   const fitC = (part: string, mat: THREE.Material, shape: Shape = 'cyl', obj = id) => fit(new THREE.Mesh(cylGeo, mat), part, shape, obj) as THREE.Mesh;
 
+  // ── Rediseño a mano (coordenadas locales de la pieza en cm: x, y arriba, z hacia la cámara) ──
+  const holeM = own(new THREE.MeshBasicMaterial({ color: 0x07090b }));
+  const screwAt = (m: THREE.Object3D, x: number, y: number, z: number, r = 0.32, rotX = 0) => {
+    const sc = capScrew(r, R3.screw, holeM);
+    sc.position.set(x, y, z);
+    sc.rotation.x = rotX;
+    m.add(sc);
+  };
+  /** Marco de perfil de aluminio en los cuatro bordes de un panel delgado (el eje más fino es su espesor). */
+  const panelFrame = (mat: THREE.Material, t = 0.7): Decor => (m, w, h, d) => {
+    const dims = [w, h, d];
+    const thin = dims.indexOf(Math.min(...dims));
+    const ax = [0, 1, 2].filter((i) => i !== thin);
+    for (const [along, across] of [[ax[0], ax[1]], [ax[1], ax[0]]]) {
+      for (const sgn of [-1, 1]) {
+        const size = [0, 0, 0];
+        size[along] = dims[along] + t;
+        size[across] = t;
+        size[thin] = dims[thin] + 0.3;
+        const bar = new THREE.Mesh(roundedBox(size[0], size[1], size[2], 0.15, 2), mat);
+        const pos = [0, 0, 0];
+        pos[across] = (sgn * dims[across]) / 2;
+        bar.position.set(pos[0], pos[1], pos[2]);
+        m.add(bar);
+      }
+    }
+  };
+  const letterTex = (ch: string) => {
+    const c = canvasTex(128, 128, (g) => {
+      g.clearRect(0, 0, 128, 128);
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      g.font = 'bold 96px sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(ch, 64, 70);
+    });
+    return own(c.tex);
+  };
+
   // Colisionadores: uno por caja del dominio de este objeto (más los botones propios).
   const hitMat = mats.hit;
   const hits: THREE.Mesh[] = [];
@@ -227,16 +267,52 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
 
   switch (o.kind) {
     case 'base': {
-      fitB('plate', R3.anodBlack);
-      fitB('bearing0', alu);
-      fitB('bearing1', alu);
+      // Placa tipo «breadboard»: aluminio anodizado con una grilla de agujeros roscados cada 2,5 cm.
+      setDecor(fitB('plate', R3.anodBlack), (m, w, h, d) => {
+        const step = 2.5;
+        const nx = Math.floor((w - 2) / step);
+        const nz = Math.floor((d - 2) / step);
+        const holes = new THREE.InstancedMesh(own(new THREE.CircleGeometry(0.28, 12).rotateX(-Math.PI / 2)), holeM, nx * nz);
+        const mtx = new THREE.Matrix4();
+        let k = 0;
+        for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+          mtx.makeTranslation(-((nx - 1) * step) / 2 + i * step, h / 2 + 0.012, -((nz - 1) * step) / 2 + j * step);
+          holes.setMatrixAt(k++, mtx);
+        }
+        m.add(holes);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) screwAt(m, sx * (w / 2 - 1), h / 2, sz * (d / 2 - 1), 0.45);
+      }, 0.3);
+      // Soportes de rodamiento: bloque con el anillo del rodamiento alrededor del eje y dos tornillos de fijación.
+      const pillow: Decor = (m, w, h, d) => {
+        const axis = S3(0, G.axisY, G.axisZ);
+        const ly = axis.y - m.position.y;
+        const lz = axis.z - m.position.z;
+        for (const sx of [-1, 1]) {
+          const ring = new THREE.Mesh(own(new THREE.TorusGeometry(0.95, 0.28, 10, 28)), R3.brushedSteel);
+          ring.rotation.y = Math.PI / 2;
+          ring.position.set((sx * w) / 2 + sx * 0.05, ly, lz);
+          m.add(ring);
+          const race = new THREE.Mesh(own(new THREE.CircleGeometry(0.75, 24)), R3.plasticBlack);
+          race.rotation.y = (sx * Math.PI) / 2;
+          race.position.set((sx * w) / 2 + sx * 0.02, ly, lz);
+          m.add(race);
+        }
+        for (const sz of [-1, 1]) screwAt(m, 0, h / 2, sz * (d / 2 - 1.1), 0.4);
+      };
+      setDecor(fitB('bearing0', alu), pillow, 0.6);
+      setDecor(fitB('bearing1', alu), pillow, 0.6);
       ringR = 40;
       break;
     }
     case 'crank': {
       fitC('shaft', R3.brushedSteel, 'cylX');
-      fitB('pillar', greyCase);
-      fitC('gear', brass, 'cylX');
+      setDecor(fitB('pillar', R3.anodBlack), (m, w, h, d) => {
+        screwAt(m, 0, h / 2, 0, 0.35);
+        void w;
+        void d;
+      }, 0.4);
+      // Engranaje y piñón con dientes reales (antes, discos lisos).
+      fit(new THREE.Mesh(own(spurGear(32, 0.12)), brass), 'gear', 'cylX');
       // Brazo y empuñadura siguen el ángulo real de la manivela.
       const arm = shadowed(new THREE.Mesh(unitBox, R3.brushedSteel));
       body.add(arm);
@@ -272,7 +348,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     }
     case 'rotor': {
       fitC('shaft', mats.chrome, 'cylX');
-      fitC('pinion', brass, 'cylX');
+      fit(new THREE.Mesh(own(spurGear(10, 0.22)), brass), 'pinion', 'cylX');
       fitC('rings', copper, 'cylX');
       // Cartucho: dos tapas y la espira rectangular (5 × 4 cm) que gira con θ alrededor del eje.
       const Cl = G.coil;
@@ -330,14 +406,39 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       break;
     }
     case 'magnets': {
-      const front = fitB('front', red);
-      const back = fitB('back', blue);
-      fitB('yoke', R3.anodBlack);
+      // Imanes permanentes pintados (rojo N, azul S) con la letra del polo arriba y una zapata polar de acero
+      // pulido en la cara que mira a la espira; yugo de hierro con tornillos.
+      const texN = letterTex('N');
+      const texS = letterTex('S');
+      const letters: THREE.MeshBasicMaterial[] = [];
+      const magnetDecor = (inner: 1 | -1): Decor => (m, w, h, d) => {
+        const lm = own(new THREE.MeshBasicMaterial({ map: texN, transparent: true, depthWrite: false }));
+        letters.push(lm);
+        const L = new THREE.Mesh(own(new THREE.PlaneGeometry(Math.min(w, d) * 0.8, Math.min(w, d) * 0.8)), lm);
+        L.rotation.x = -Math.PI / 2;
+        L.position.y = h / 2 + 0.02;
+        m.add(L);
+        const shoe = new THREE.Mesh(roundedBox(w - 0.6, h - 0.6, 0.35, 0.12, 2), R3.brushedSteel);
+        shoe.position.z = (inner * d) / 2 + inner * 0.1;
+        m.add(shoe);
+        const band = new THREE.Mesh(roundedBox(w + 0.06, 0.5, d + 0.06, 0.1, 1), R3.plasticCharcoal);
+        band.position.y = -h / 2 + 0.9;
+        m.add(band);
+      };
+      const front = setDecor(fitB('front', red), magnetDecor(-1), 0.6);
+      const back = setDecor(fitB('back', blue), magnetDecor(1), 0.6);
+      setDecor(fitB('yoke', R3.anodBlack), (m, w, h, d) => {
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) screwAt(m, sx * (w / 2 - 1.2), h / 2, sz * (d / 2 - 1.2), 0.42);
+      }, 0.5);
       ringR = 12;
       update = (ctx) => {
         const f = ctx.world.magnets.flipped;
         front.material = f ? blue : red;
         back.material = f ? red : blue;
+        if (letters.length >= 2) {
+          letters[letters.length - 2].map = f ? texS : texN;
+          letters[letters.length - 1].map = f ? texN : texS;
+        }
       };
       break;
     }
@@ -353,7 +454,10 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     }
     case 'brake': {
       fitC('disc', R3.brushedSteel, 'cylX');
-      fitB('caliper', red);
+      setDecor(fitB('caliper', red), (m, w, h, d) => {
+        for (const sz of [-1, 1]) screwAt(m, 0, h / 2, sz * (d / 2 - 0.7), 0.3);
+        void w;
+      }, 0.4);
       const knob = fitB('knob', R3.plasticBlack);
       ringR = 6;
       update = (ctx) => {
@@ -375,8 +479,9 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       break;
     }
     case 'guard': {
-      for (const p of ['front', 'back', 'left', 'right']) fitB(p, acrylic);
-      const lid = fitB('lid', acrylic);
+      // Cárter de acrílico con perfil de aluminio en los bordes de cada panel (como un cárter de máquina real).
+      for (const p of ['front', 'back', 'left', 'right']) setDecor(fitB(p, acrylic), panelFrame(alu), 0.05);
+      const lid = setDecor(fitB('lid', acrylic), panelFrame(alu), 0.05);
       fitB('pinHolder', acrylicEdge);
       // Traba del cárter: pestillo sobre el frente.
       const latch = shadowed(new THREE.Mesh(unitBox, red));
