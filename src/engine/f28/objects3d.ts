@@ -16,7 +16,7 @@ import { countsDisplayF28, encoderDisplayF28, luxDisplayF28, luxRangeF28, railLa
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
 import { bevelCylinder, realMaterials } from '../renderers/realism';
-import { buttonRing, dressScreen, kitFit, realizeMaterials } from '../renderers/fitKit';
+import { buttonRing, dressScreen, kitFit, railDecor, realizeMaterials, setDecor } from '../renderers/fitKit';
 import type { FrameCtxF } from './F28Lab3D';
 import { homeOf, objRoom } from './layout';
 
@@ -288,6 +288,10 @@ export function createObjVisualF(o: F28Object, _w0: FrameCtxF['world'], q: Quali
       ap.scale.set(S.aperture.r, 0.6, S.aperture.r);
       ap.position.copy(S3(S.aperture.x, S.y0 - 0.3, S.aperture.z));
       body.add(ap);
+      // Bisel negro alrededor de la abertura.
+      const bezel = shadowed(new THREE.Mesh(own(new THREE.TorusGeometry(S.aperture.r + 0.35, 0.35, 12, 48)), R3.anodBlack));
+      bezel.position.copy(S3(S.aperture.x, S.y0 - 0.2, S.aperture.z));
+      body.add(bezel);
       const lamp = button(red, S.x0 + 4, S.y0, 22, 1.3);
       const shut = button(R3.plasticBlack, S.x0 + 4, S.y0, 17, 1.3);
       const wheel = button(mats.plasticBlue, S.x0 + 12, S.y0, 21, 2.6, 1);
@@ -332,7 +336,7 @@ export function createObjVisualF(o: F28Object, _w0: FrameCtxF['world'], q: Quali
     }
     case 'rail': {
       const Rl = G.rail;
-      fitB('beam', alu);
+      setDecor(fitB('beam', alu), railDecor(q), 0.35);
       // Regla impresa en la cara superior: cero en el filamento, 160 cm.
       const s = canvasTex(4096, 96, (g) => drawScale(g, 4096, 96, Rl.x1 - Rl.x0, Rl.zero - Rl.x0, 0, 160));
       own(s.tex);

@@ -17,7 +17,7 @@ import { benchImageF29, meterDisplayF29, traceF29 } from '../../simulation/f29-w
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
 import { bevelCylinder, realMaterials } from '../renderers/realism';
-import { buttonRing, dressScreen, kitFit, realizeMaterials } from '../renderers/fitKit';
+import { buttonRing, carriageDecor, dressScreen, kitFit, railDecor, realizeMaterials, setDecor } from '../renderers/fitKit';
 import type { FrameCtxF } from './F29Lab3D';
 import { RAIL_INDEX_Z, homeOf, objRoom } from './layout';
 
@@ -516,7 +516,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
       break;
     }
     case 'bench': {
-      fitB('rail', alu);
+      setDecor(fitB('rail', alu), railDecor(q), 0.35);
       // Regla impresa sobre la cara superior del riel, delante del eje: cero en x0.
       const s = canvasTex(4096, 96, (g) => drawScale(g, 4096, 96, B.len, 0, 0, B.len));
       own(s.tex);
@@ -529,7 +529,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
       break;
     }
     case 'mirrorHolder': {
-      fitB('carriage', alu);
+      setDecor(fitB('carriage', alu), carriageDecor(q), 0.4);
       fitC('post', R3.anodBlack);
       fitB('ring', R3.anodBlack);
       const car = carriageParts('mirror');
@@ -583,7 +583,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
       break;
     }
     case 'screen': {
-      fitB('carriage', alu);
+      setDecor(fitB('carriage', alu), carriageDecor(q), 0.4);
       fitC('post', R3.anodBlack);
       const plate = fitB('plate', mats.paper);
       // Media pantalla: escala en mm hacia abajo desde el eje y la imagen que calcula el dominio.
@@ -613,7 +613,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
       break;
     }
     case 'objectLamp': {
-      fitB('carriage', alu);
+      setDecor(fitB('carriage', alu), carriageDecor(q), 0.4);
       fitC('post', R3.anodBlack);
       fitB('housing', greyCase);
       const O = G.objLamp;

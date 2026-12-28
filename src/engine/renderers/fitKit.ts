@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import type { QualityLevel } from '../quality';
-import { capScrew, realMaterials, roundedBox, ventSlots } from './realism';
+import { capScrew, knurledKnob, realMaterials, roundedBox, ventSlots } from './realism';
 
 type Box = readonly [number, number, number, number, number, number] | number[];
 export type Decor = (m: THREE.Mesh, w: number, h: number, d: number) => void;
@@ -56,6 +56,18 @@ export function caseDetails(q: QualityLevel): Decor {
       v.rotation.y = Math.PI / 2;
       v.position.set(w / 2 + 0.03, h * 0.05, 0);
       m.add(v);
+    }
+    // Asa de transporte arriba, hacia el fondo, en los instrumentos grandes: barra sobre dos patas.
+    if (w >= 20 && h >= 8) {
+      const z = -d / 2 + 2;
+      const bar = new THREE.Mesh(roundedBox(w * 0.46, 0.7, 1.1, 0.3, 2), R3.plasticBlack);
+      bar.position.set(0, h / 2 + 1.55, z);
+      m.add(bar);
+      for (const sx of [-1, 1]) {
+        const leg = new THREE.Mesh(roundedBox(1.1, 1.6, 1.1, 0.3, 2), R3.plasticCharcoal);
+        leg.position.set(sx * w * 0.23, h / 2 + 0.8, z);
+        m.add(leg);
+      }
     }
     if (h > 4) {
       const seam = new THREE.Mesh(roundedBox(w + 0.04, 0.1, d + 0.04, 0.04, 1), R3.plasticCharcoal);
@@ -321,4 +333,35 @@ export function windingMaterial(q: QualityLevel, color = 0xb5652e): THREE.MeshSt
     windCache.set(key, m);
   }
   return m;
+}
+
+/** Perfil de aluminio de banco óptico: ranuras en T a los lados (o arriba) y tapas negras en los extremos. */
+export function railDecor(q: QualityLevel, slotsOn: 'top' | 'sides' = 'sides'): Decor {
+  const R3 = realMaterials(q);
+  return (m, w, h, d) => {
+    for (const s of [-1, 1]) {
+      const slot = slotsOn === 'top'
+        ? new THREE.Mesh(roundedBox(w - 1.2, 0.3, Math.min(0.7, d * 0.12), 0.1, 1), R3.plasticBlack)
+        : new THREE.Mesh(roundedBox(w - 1.2, Math.min(0.6, h * 0.22), 0.3, 0.1, 1), R3.plasticBlack);
+      if (slotsOn === 'top') slot.position.set(0, h / 2 - 0.12, s * d * 0.22);
+      else slot.position.set(0, 0, s * (d / 2 - 0.12));
+      m.add(slot);
+      const cap = new THREE.Mesh(roundedBox(0.6, h + 0.1, d + 0.1, 0.25, 2), R3.plasticBlack);
+      cap.position.set(s * (w / 2 + 0.25), 0, 0);
+      m.add(cap);
+    }
+  };
+}
+
+/** Carro de banco: cuatro tornillos arriba y un tornillo de bloqueo moleteado al frente. */
+export function carriageDecor(q: QualityLevel): Decor {
+  const R3 = realMaterials(q);
+  return (m, w, h, d) => {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) screwAt(m, q, sx * (w / 2 - 0.6), h / 2, sz * (d / 2 - 0.6), 0.26);
+    const knob = new THREE.Mesh(knurledKnob(24), R3.plasticBlack);
+    knob.rotation.x = Math.PI / 2;
+    knob.scale.set(0.7, 0.6, 0.7);
+    knob.position.set(0, 0, d / 2 + 0.3);
+    m.add(knob);
+  };
 }
