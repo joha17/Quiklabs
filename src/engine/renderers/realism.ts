@@ -357,3 +357,34 @@ export function toTrackProfile(m: THREE.Mesh) {
   m.geometry = trackProfile(width, height, depth);
   return m;
 }
+
+/**
+ * Carcasa moldeada de un carro dinámico: perfil lateral con extremos redondeados y pasos de rueda, extruido
+ * a lo ancho con canto biselado. Base en y = 0, centrada en x y z; `wheelX` son los centros de las ruedas.
+ */
+export function cartShell(len: number, h: number, w: number, wheelX: number[], archCy: number, archR: number): THREE.ExtrudeGeometry {
+  const b = Math.min(0.35, h * 0.1);
+  const L = len / 2 - b;
+  const H = h - 2 * b;
+  const r = Math.min(H * 0.45, 1.6);
+  const s = new THREE.Shape();
+  s.moveTo(-L + r * 0.4, 0);
+  const da = Math.asin(Math.min(0.99, archCy / archR));
+  for (const wx of [...wheelX].sort((p, q) => p - q)) {
+    const half = Math.sqrt(Math.max(0, archR * archR - archCy * archCy));
+    s.lineTo(wx - half, 0);
+    s.absarc(wx, archCy, archR, Math.PI + da, -da, true);
+  }
+  s.lineTo(L - r * 0.4, 0);
+  s.quadraticCurveTo(L, 0, L, r * 0.4);
+  s.lineTo(L, H - r);
+  s.quadraticCurveTo(L, H, L - r, H);
+  s.lineTo(-L + r, H);
+  s.quadraticCurveTo(-L, H, -L, H - r);
+  s.lineTo(-L, r * 0.4);
+  s.quadraticCurveTo(-L, 0, -L + r * 0.4, 0);
+  const depth = w - 2 * b;
+  const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 14 });
+  geo.translate(0, b, -depth / 2);
+  return geo;
+}

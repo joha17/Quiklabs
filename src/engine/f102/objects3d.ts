@@ -13,7 +13,8 @@ import { GEOF102, trackX } from '../../simulation/f102-world/geometry';
 import { bodyProps, filterStack, hanging } from '../../simulation/f102-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { dressScreen, photogateHeads, profileTrack, realizeGroup, wheelHub } from '../renderers/fitKit';
+import { cartShell } from '../renderers/realism';
+import { dressCart, dressScreen, photogateHeads, profileTrack, realizeGroup, wheelHub } from '../renderers/fitKit';
 import { labelTexture, lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F102Lab3D';
 import { PULLEY_AXIS, RAIL_TOP, TR, TW, cartPos, filterPose, gatePos, hangerHook, hungPose, magnetPoleZ, plungerX, railZAt, towerBodyPose } from './layout';
@@ -226,8 +227,10 @@ export function createObjVisualF(o: F102Object, w0: F102World, q: QualityLevel):
     }
     case 'cart': {
       const C = GEOF102.cart;
-      const chassis = shadowed(new THREE.Mesh(new RoundedBoxGeometry(C.len, C.h - 1.2, C.w, 2, 0.4), blue));
-      chassis.position.y = 1.2 + (C.h - 1.2) / 2;
+      const chs = C.h - 1.2;
+      const chassis = shadowed(new THREE.Mesh(cartShell(C.len, chs, C.w, [-3.4, 3.4], C.wheelR - 1.2, C.wheelR + 0.3), blue));
+      chassis.position.y = 1.2;
+      dressCart(chassis, C.len, chs, C.w, q);
       const wheels: THREE.Mesh[] = [];
       for (const dx of [-3.4, 3.4]) {
         for (const dz of [-C.w / 2 + 0.3, C.w / 2 - 0.3]) {

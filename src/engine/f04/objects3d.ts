@@ -15,7 +15,8 @@ import { FLOOR_Z, GEOF04, STRING_Z, trackX } from '../../simulation/f04-world/ge
 import { loadOnBalanceG } from '../../simulation/f04-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { dressScreen, photogateHeads, profileTrack, realizeGroup, wheelHub } from '../renderers/fitKit';
+import { cartShell } from '../renderers/realism';
+import { dressCart, dressScreen, photogateHeads, profileTrack, realizeGroup, wheelHub } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F04Lab3D';
 import { DEG, cartRoom, dropX, gateRoom, hangerRoom, hookRoom, objRoom, pairCartRoom, panRoom, railZ, slotH, slotRoom } from './layout';
@@ -219,8 +220,12 @@ export function createObjVisualF(o: F04Object, _w0: F04World, q: QualityLevel): 
       break;
     }
     case 'cart': {
-      const shell = shadowed(new THREE.Mesh(new RoundedBoxGeometry(C.len, C.h - 1.4, C.w, 2, 0.6), blue));
-      shell.position.y = C.wheelR + (C.h - 1.4) / 2 - 0.4;
+      // Carcasa moldeada: perfil con pasos de rueda, bandeja superior, paragolpes, émbolo y franjas laterales.
+      const hs = C.h - 1.4;
+      const base = C.wheelR - 0.4;
+      const shell = shadowed(new THREE.Mesh(cartShell(C.len, hs, C.w, [-5.5, 5.5], C.wheelR - base, C.wheelR + 0.3), blue));
+      shell.position.y = base;
+      dressCart(shell, C.len, hs, C.w, q);
       const wheels: THREE.Mesh[] = [];
       for (const [wx, wz] of [[-5.5, -C.w / 2 + 0.6], [5.5, -C.w / 2 + 0.6], [-5.5, C.w / 2 - 0.6], [5.5, C.w / 2 - 0.6]] as Array<[number, number]>) {
         const wh = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(C.wheelR, C.wheelR, 0.8, 16), mats.blackPlastic));
@@ -653,11 +658,14 @@ export function createObjVisualF(o: F04Object, _w0: F04World, q: QualityLevel): 
     }
     case 'pairCart': {
       const isP = id === 'cartP';
-      const shell = shadowed(new THREE.Mesh(new RoundedBoxGeometry(PC.len, PC.h - 1.2, PC.w, 2, 0.5), isP ? red : blue));
-      shell.position.y = 1.2 + (PC.h - 1.2) / 2 - 0.2;
+      const phs = PC.h - 1.2;
+      const shell = shadowed(new THREE.Mesh(cartShell(PC.len, phs, PC.w, [-3.8, 3.8], 0.1, 1.4), isP ? red : blue));
+      shell.position.y = 1.0;
+      dressCart(shell, PC.len, phs, PC.w, q, { plunger: false, magnet: false });
       for (const [wx, wz] of [[-3.8, -PC.w / 2 + 0.5], [3.8, -PC.w / 2 + 0.5], [-3.8, PC.w / 2 - 0.5], [3.8, PC.w / 2 - 0.5]] as Array<[number, number]>) {
         const wh = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.7, 14), mats.blackPlastic));
         wh.rotation.x = Math.PI / 2;
+        wheelHub(wh, q);
         wh.position.set(wx, 1.1, wz);
         body.add(wh);
       }

@@ -611,3 +611,41 @@ export function turntableDecor(table: THREE.Mesh, r: number, h: number, q: Quali
     screwAt(table, q, Math.cos(a) * flangeR * 0.72, top + 0.5, Math.sin(a) * flangeR * 0.72, 0.28);
   }
 }
+
+/**
+ * Detalles de un carro dinámico sobre su carcasa (base en y = 0 de `shell`): bandeja superior, paragolpes,
+ * émbolo con punta de goma adelante (+x) o imán atrás, franjas laterales y tornillos.
+ */
+export function dressCart(shell: THREE.Object3D, len: number, h: number, w: number, q: QualityLevel, opts: { plunger?: boolean; magnet?: boolean } = {}) {
+  const R3 = realMaterials(q);
+  const tray = new THREE.Mesh(roundedBox(len * 0.62, 0.14, w * 0.66, 0.06, 2), R3.plasticCharcoal);
+  tray.position.set(-len * 0.04, h + 0.02, 0);
+  tray.receiveShadow = true;
+  shell.add(tray);
+  for (const sx of [-1, 1]) {
+    const bump = new THREE.Mesh(roundedBox(0.7, h * 0.72, w * 0.8, 0.25, 2), R3.plasticBlack);
+    bump.position.set(sx * (len / 2 + 0.15), h * 0.5, 0);
+    bump.castShadow = true;
+    shell.add(bump);
+  }
+  if (opts.plunger !== false) {
+    const plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.4, 16), R3.brushedSteel);
+    plunger.rotation.z = Math.PI / 2;
+    plunger.position.set(len / 2 + 0.9, h * 0.5, 0);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 10), R3.rubber);
+    tip.position.set(len / 2 + 1.65, h * 0.5, 0);
+    shell.add(plunger, tip);
+  }
+  if (opts.magnet !== false) {
+    const magnet = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(0.9, h * 0.25), Math.min(0.9, h * 0.25), 0.2, 20), R3.anodBlack);
+    magnet.rotation.z = Math.PI / 2;
+    magnet.position.set(-len / 2 - 0.55, h * 0.5, 0);
+    shell.add(magnet);
+  }
+  for (const sz of [-1, 1]) {
+    const stripe = new THREE.Mesh(roundedBox(len * 0.55, Math.min(0.45, h * 0.13), 0.06, 0.02, 1), R3.paintLight);
+    stripe.position.set(0, h * 0.62, sz * (w / 2 + 0.02));
+    shell.add(stripe);
+    for (const sx of [-1, 1]) screwAt(shell, q, sx * (len / 2 - len * 0.1), h * 0.3, sz * (w / 2 + 0.02), 0.22, sz * Math.PI / 2);
+  }
+}
