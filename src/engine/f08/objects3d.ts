@@ -14,6 +14,7 @@ import { massOfG } from '../../simulation/f08-world/world';
 import { massZ } from '../../simulation/f08-world/conservation';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { dressScreen, photogateHeads, realizeGroup } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F08Lab3D';
 import { DEG, SOLID_H, TABLE_TOP, catchRoom, dropLine, dropRoom, gateRoom, objRoom, panRoom, slideRoom, solidAngle, solidRoom } from './layout';
@@ -172,6 +173,7 @@ export function createObjVisualF(o: F08Object, _w0: F08World, q: QualityLevel, _
     const lcd = lcdTexture(pw, ph);
     own(lcd.texture);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshBasicMaterial({ map: lcd.texture })));
+    dressScreen(m, q);
     return { lcd, mesh: m };
   };
   const button = (r: number, mat: THREE.Material) => shadowed(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.6, 14), mat));
@@ -496,6 +498,7 @@ export function createObjVisualF(o: F08Object, _w0: F08World, q: QualityLevel, _
       plug.rotation.x = Math.PI / 2;
       plug.position.set(-3.6, 2.2, 0.8);
       frame.add(postA, postB, back, beamL, led, plug);
+      photogateHeads(frame, postA, postB, beamL.position.y, q);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(9, 6, 2), id, 'mount'), 0, 0, -1.4));
       frame.add(at(hit(new THREE.BoxGeometry(1.6, 1.6, 1.6), id, 'plug'), -3.6, 2.2, 0.9));
@@ -708,6 +711,9 @@ export function createObjVisualF(o: F08Object, _w0: F08World, q: QualityLevel, _
 
   // La cuerda vive en la sala, no dentro del grupo de la polea.
   let detached = false;
+
+  // Kit de realismo: cantos redondeados, metal y plástico con textura, relieve en los materiales propios.
+  realizeGroup(group, q, mats, disposables);
 
   return {
     group,

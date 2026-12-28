@@ -13,6 +13,7 @@ import { FLOOR_Z, GEOF103 } from '../../simulation/f103-world/geometry';
 import { trayPose } from '../../simulation/f103-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { dressScreen, photogateHeads, realizeGroup } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F103Lab3D';
 import { DEG, LANE, SCREEN_PARK_Y, ballRoom, deckRoom, muzzleRoom, platformRoom, rulerRoom, screenRoom } from './layout';
@@ -180,6 +181,7 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
     const lcd = lcdTexture(pw, ph);
     own(lcd.texture);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshBasicMaterial({ map: lcd.texture })));
+    dressScreen(m, q);
     return { lcd, mesh: m };
   };
   const button = (r: number, mat: THREE.Material) => shadowed(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.6, 14), mat));
@@ -345,6 +347,7 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
       const offKnob = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1, 12), mats.plasticBlue));
       offKnob.position.set(0, -5, 3.5);
       frame.add(postA, postB, top, beam, led, offKnob);
+      photogateHeads(frame, postA, postB, beam.position.y, q);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(2, 10, 9), id, 'mount'), 0, 0, 0));
       frame.add(at(hit(new THREE.BoxGeometry(2, 2, 2), id, 'offset'), 0, -5, 3.5));
@@ -690,6 +693,9 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
   });
   void green;
   void paperMat;
+
+  // Kit de realismo: cantos redondeados, metal y plástico con textura, relieve en los materiales propios.
+  realizeGroup(group, q, mats, disposables);
 
   return {
     group,

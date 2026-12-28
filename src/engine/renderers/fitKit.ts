@@ -450,3 +450,92 @@ export function trayDecor(q: QualityLevel, mat?: THREE.Material): Decor {
     }
   };
 }
+
+/**
+ * Para los labs armados con geometría a medida (Física I): cambia las cajas de medidas reales por cajas con
+ * canto redondeado, los materiales genéricos de metal y plástico por los del kit, y da relieve a los demás.
+ * Se saltan las cajas unidad (que se escalan cada cuadro), las de caras con textura propia y los colisionadores.
+ */
+export function realizeGroup(root: THREE.Object3D, q: QualityLevel, mats: { steel: THREE.Material; darkMetal: THREE.Material; blackPlastic: THREE.Material }, extra: Iterable<unknown> = []) {
+  const R3 = realMaterials(q);
+  const swap = new Map<THREE.Material, THREE.Material>([
+    [mats.steel, R3.brushedSteel],
+    [mats.darkMetal, R3.anodBlack],
+    [mats.blackPlastic, R3.plasticBlack],
+  ]);
+  root.traverse((c) => {
+    const m = c as THREE.Mesh;
+    if (!m.isMesh) return;
+    const mat = m.material;
+    if (Array.isArray(mat) || !mat || mat.visible === false) return;
+    const sw = swap.get(mat);
+    if (sw) m.material = sw;
+    const g = m.geometry as THREE.BoxGeometry;
+    if (g.type !== 'BoxGeometry' || !g.parameters) return;
+    const { width: w, height: h, depth: d } = g.parameters;
+    if ((w === 1 && h === 1 && d === 1) || Math.min(w, h, d) < 0.6) return;
+    if (Math.abs(m.scale.x - 1) + Math.abs(m.scale.y - 1) + Math.abs(m.scale.z - 1) > 1e-6) return;
+    const mm = m.material as THREE.MeshStandardMaterial;
+    if (mm.map || mm.transparent) return;
+    const big = w >= 8 && h >= 4 && d >= 4;
+    m.geometry = roundedBox(w, h, d, big ? 1 : 0.5);
+  });
+  // Solo los materiales propios del lab: los compartidos de materials(q) los usan también otros labs.
+  realizeMaterials(extra, q);
+}
+
+/**
+ * Cabezales de una fotopuerta: en cada poste, a la altura del haz, un bloque con lente oscura mirando al otro
+ * poste (emisor con anillo rojo, receptor con anillo verde) y un prensacable arriba.
+ */
+const ringMats = new Map<number, THREE.MeshStandardMaterial>();
+function ringMat(color: number) {
+  let m = ringMats.get(color);
+  if (!m) ringMats.set(color, (m = new THREE.MeshStandardMaterial({ color, roughness: 0.4 })));
+  return m;
+}
+
+export function photogateHeads(frame: THREE.Object3D, postA: THREE.Mesh, postB: THREE.Mesh, beamY: number, q: QualityLevel) {
+  if (q === 'LOW') return;
+  const R3 = realMaterials(q);
+  const pa = postA.position.clone();
+  const pb = postB.position.clone();
+  const axis = new THREE.Vector3(pb.x - pa.x, 0, pb.z - pa.z);
+  if (axis.lengthSq() < 1e-6) return;
+  axis.normalize();
+  const gp = postA.geometry as THREE.BoxGeometry;
+  const t = gp.parameters ? Math.max(gp.parameters.width, gp.parameters.depth) : 1.4;
+  const s = t * 1.35;
+  const lensGeo = new THREE.CylinderGeometry(s * 0.28, s * 0.28, 0.12, 20);
+  const ringGeo = new THREE.TorusGeometry(s * 0.32, 0.07, 6, 24);
+  const glandGeo = new THREE.CylinderGeometry(0.28, 0.34, 0.6, 12);
+  for (const [p, dir, ringColor] of [[pa, axis, 0xd0302a], [pb, axis.clone().negate(), 0x2e9d57]] as const) {
+    const head = new THREE.Mesh(roundedBox(s, s, s, s * 0.2, 2), R3.plasticCharcoal);
+    head.position.set(p.x + dir.x * (s / 2 - t / 4), beamY, p.z + dir.z * (s / 2 - t / 4));
+    head.castShadow = true;
+    const lens = new THREE.Mesh(lensGeo, R3.lensGlass);
+    const ring = new THREE.Mesh(ringGeo, ringMat(ringColor));
+    const face = new THREE.Vector3(dir.x * (s / 2 + 0.04), 0, dir.z * (s / 2 + 0.04));
+    lens.position.copy(face);
+    lens.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone());
+    ring.position.copy(face);
+    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone());
+    const gland = new THREE.Mesh(glandGeo, R3.rubber);
+    gland.position.y = s / 2 + 0.3;
+    head.add(lens, ring, gland);
+    frame.add(head);
+  }
+}
+
+/** Tapa de acero en el centro de una rueda cilíndrica (eje a lo largo de y local de la rueda). */
+export function wheelHub(wheel: THREE.Mesh, q: QualityLevel) {
+  if (q === 'LOW') return;
+  const g = wheel.geometry as THREE.CylinderGeometry;
+  const p = g.parameters;
+  if (!p) return;
+  const R3 = realMaterials(q);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(p.radiusTop * 0.42, p.radiusTop * 0.42, p.height + 0.12, 16), R3.brushedSteel);
+  const tyre = new THREE.Mesh(new THREE.TorusGeometry(p.radiusTop * 0.86, p.radiusTop * 0.14, 8, 24), R3.rubber);
+  tyre.rotation.x = Math.PI / 2;
+  wheel.add(hub, tyre);
+}

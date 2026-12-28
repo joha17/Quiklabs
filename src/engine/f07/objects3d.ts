@@ -13,6 +13,7 @@ import { GEOF07 } from '../../simulation/f07-world/geometry';
 import { loadOnBalanceG } from '../../simulation/f07-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { dressScreen, photogateHeads, realizeGroup } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F07Lab3D';
 import { DEG, cartMassRoom, cartRoom, gateRoom, levelRoom, objRoom, panRoom, plungerS, trackAt, trackTilt } from './layout';
@@ -134,6 +135,7 @@ export function createObjVisualF(o: F07Object, _w0: F07World, q: QualityLevel, g
     const lcd = lcdTexture(pw, ph);
     own(lcd.texture);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshBasicMaterial({ map: lcd.texture })));
+    dressScreen(m, q);
     return { lcd, mesh: m };
   };
   const button = (r: number, mat: THREE.Material) => shadowed(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.6, 14), mat));
@@ -415,6 +417,7 @@ export function createObjVisualF(o: F07Object, _w0: F07World, q: QualityLevel, g
       const clamp = shadowed(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 1.2), red));
       clamp.position.set(0, -1.4, span / 2 + 1.6);
       frame.add(postA, postB, top, beamL, led, clamp);
+      photogateHeads(frame, postA, postB, beamL.position.y, q);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(2, G.h, span + 3), id, 'mount'), 0, G.h / 2 - 2, 0));
       frame.add(at(hit(new THREE.BoxGeometry(3, 2, 2), id, 'clamp'), 0, -1.4, span / 2 + 1.6));
@@ -585,6 +588,9 @@ export function createObjVisualF(o: F07Object, _w0: F07World, q: QualityLevel, g
 
   // Las piezas que siguen el riel viven en la sala, no dentro del grupo.
   let detached = false;
+
+  // Kit de realismo: cantos redondeados, metal y plástico con textura, relieve en los materiales propios.
+  realizeGroup(group, q, mats, disposables);
 
   return {
     group,

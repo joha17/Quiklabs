@@ -14,6 +14,7 @@ import { GEOF09 } from '../../simulation/f09-world/geometry';
 import { massOfG } from '../../simulation/f09-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { dressScreen, realizeGroup } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F09Lab3D';
 import { DEG, TABLE_TOP, cordRoom, gateRoom, objRoom, orbitRoom, panRoom, rackRoom, slideAngle, slideRoom } from './layout';
@@ -189,6 +190,7 @@ export function createObjVisualF(o: F09Object, _w0: FrameCtxF['world'], q: Quali
     const lcd = lcdTexture(pw, ph);
     own(lcd.texture);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshBasicMaterial({ map: lcd.texture })));
+    dressScreen(m, q);
     return { lcd, mesh: m };
   };
   const button = (r: number, mat: THREE.Material) => shadowed(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.6, 14), mat));
@@ -849,6 +851,9 @@ export function createObjVisualF(o: F09Object, _w0: FrameCtxF['world'], q: Quali
 
   // Cordones, cables y correa viven en la sala, no dentro del grupo del objeto.
   let detached = false;
+
+  // Kit de realismo: cantos redondeados, metal y plástico con textura, relieve en los materiales propios.
+  realizeGroup(group, q, mats, disposables);
 
   return {
     group,

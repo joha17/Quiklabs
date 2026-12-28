@@ -13,6 +13,7 @@ import { GEOF101, GRADCYL_AREA, TABLE_CENTER } from '../../simulation/f101-world
 import { balanceDisplayG, dynamometerForceN, hangingOn, PULLEYS } from '../../simulation/f101-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { realizeGroup } from '../renderers/fitKit';
 import { graduationTexture, labelTexture, lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F101Lab3D';
 import { CALIPER_ZERO_DX, T, caliperGap, gradCylMouth, hangerZ, hungPose, meniscusZ, micrometerAxis, rimPoint, ringPoint } from './layout';
@@ -784,6 +785,9 @@ export function createObjVisualF(o: F101Object, w0: F101World, q: QualityLevel):
     const m = c as THREE.Mesh;
     if (m.isMesh && m.geometry) disposables.push(m.geometry);
   });
+
+  // Kit de realismo: cantos redondeados, metal y plástico con textura, relieve en los materiales propios.
+  realizeGroup(group, q, mats, disposables);
 
   return {
     group,

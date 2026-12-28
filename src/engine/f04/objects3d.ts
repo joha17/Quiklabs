@@ -15,6 +15,7 @@ import { FLOOR_Z, GEOF04, STRING_Z, trackX } from '../../simulation/f04-world/ge
 import { loadOnBalanceG } from '../../simulation/f04-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { dressScreen, photogateHeads, realizeGroup, wheelHub } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F04Lab3D';
 import { DEG, cartRoom, dropX, gateRoom, hangerRoom, hookRoom, objRoom, pairCartRoom, panRoom, railZ, slotH, slotRoom } from './layout';
@@ -157,6 +158,7 @@ export function createObjVisualF(o: F04Object, _w0: F04World, q: QualityLevel): 
     const lcd = lcdTexture(pw, ph);
     own(lcd.texture);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshBasicMaterial({ map: lcd.texture })));
+    dressScreen(m, q);
     return { lcd, mesh: m };
   };
   const button = (r: number, mat: THREE.Material) => shadowed(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.6, 14), mat));
@@ -222,6 +224,7 @@ export function createObjVisualF(o: F04Object, _w0: F04World, q: QualityLevel): 
       for (const [wx, wz] of [[-5.5, -C.w / 2 + 0.6], [5.5, -C.w / 2 + 0.6], [-5.5, C.w / 2 - 0.6], [5.5, C.w / 2 - 0.6]] as Array<[number, number]>) {
         const wh = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(C.wheelR, C.wheelR, 0.8, 16), mats.blackPlastic));
         wh.rotation.x = Math.PI / 2;
+        wheelHub(wh, q);
         wh.position.set(wx, C.wheelR, wz);
         wheels.push(wh);
         body.add(wh);
@@ -582,6 +585,7 @@ export function createObjVisualF(o: F04Object, _w0: F04World, q: QualityLevel): 
       const index = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.4, 0.2), own(new THREE.MeshBasicMaterial({ color: 0xd0021b })));
       index.position.set(0, -1.4, T.w / 2 + 0.3);
       frame.add(postA, postB, top, beam, led, index);
+      photogateHeads(frame, postA, postB, beam.position.y, q);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(2, G.h, T.w + 5), id, 'mount'), 0, G.h / 2 - 2, 0));
       frame.add(at(hit(new THREE.BoxGeometry(2, 3, 1.6), id, 'index'), 0, -1.4, T.w / 2 + 0.8));
@@ -701,6 +705,9 @@ export function createObjVisualF(o: F04Object, _w0: F04World, q: QualityLevel): 
 
   // Las flechas de los diagramas viven en la sala, no dentro del grupo que se traslada.
   let detached = false;
+
+  // Kit de realismo: cantos redondeados, metal y plástico con textura, relieve en los materiales propios.
+  realizeGroup(group, q, mats, disposables);
 
   return {
     group,
