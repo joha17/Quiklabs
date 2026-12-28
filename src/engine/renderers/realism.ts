@@ -303,3 +303,21 @@ export function spurGear(teeth = 24, depth = 0.14): THREE.BufferGeometry {
   g.computeVertexNormals();
   return g;
 }
+
+const postCache = new Map<string, THREE.LatheGeometry>();
+/**
+ * Borne de conexión (binding post) dentro del cilindro unidad (radio 1, alto 1, centrado):
+ * tuerca ancha abajo, vástago fino y capuchón moleteado con la punta redondeada.
+ */
+export function bindingPost(segs = 24): THREE.LatheGeometry {
+  const key = String(segs);
+  const hit = postCache.get(key);
+  if (hit) return hit;
+  const P: Array<[number, number]> = [
+    [0, 0], [1, 0], [1, 0.16], [0.82, 0.2], [0.48, 0.22], [0.48, 0.52], [0.9, 0.56], [0.95, 0.6],
+    [0.95, 0.86], [0.88, 0.92], [0.6, 0.97], [0.3, 1], [0, 1],
+  ];
+  const g = new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r, y - 0.5)), segs);
+  postCache.set(key, g);
+  return g;
+}

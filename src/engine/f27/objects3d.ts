@@ -14,8 +14,8 @@ import { GEOF27, solidsF27, type Box, type Solid } from '../../simulation/f27-wo
 import { channelF27, lcrDisplayF27, meterDisplayF27, nominalTextF27, recordingF27 } from '../../simulation/f27-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { bevelCylinder, realMaterials } from '../renderers/realism';
-import { buttonRing, dressScreen, kitFit, realizeMaterials } from '../renderers/fitKit';
+import { bevelCylinder, bindingPost, realMaterials } from '../renderers/realism';
+import { buttonRing, dressScreen, kitFit, moduleDecor, pcbDecor, realizeMaterials, setDecor } from '../renderers/fitKit';
 import type { FrameCtxF } from './F27Lab3D';
 import { homeOf, objRoom } from './layout';
 
@@ -118,7 +118,7 @@ export function createObjVisualF(o: F27Object, _w0: FrameCtxF['world'], q: Quali
   const cylGeo = own(bevelCylinder(seg, 0.06));
   const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
   const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45 }));
-  const brass = own(new THREE.MeshStandardMaterial({ color: 0xb8913a, metalness: 0.8, roughness: 0.3 }));
+  const brass = R3.brass;
   const greyCase = own(new THREE.MeshStandardMaterial({ color: 0x5b6670, roughness: 0.55 }));
   const pcb = own(new THREE.MeshStandardMaterial({ color: 0x2f6b4a, roughness: 0.7 }));
   const moduleMat = own(new THREE.MeshStandardMaterial({ color: 0xe9e4d4, roughness: 0.6 }));
@@ -290,8 +290,8 @@ export function createObjVisualF(o: F27Object, _w0: FrameCtxF['world'], q: Quali
     }
     case 'board': {
       const B = G.board;
-      fitB('base', pcb);
-      for (const n of Object.keys(G.rows)) fitC(`post${n}`, brass);
+      setDecor(fitB('base', pcb), pcbDecor(q), 0.25);
+      for (const n of Object.keys(G.rows)) fitC(`post${n}`, brass).geometry = bindingPost();
       const s = canvasTex(1952, 448, (g) => drawBoard(g, 1952, 448));
       own(s.tex);
       const top = new THREE.Mesh(own(new THREE.PlaneGeometry(B.x1 - B.x0, B.y1 - B.y0)), own(new THREE.MeshStandardMaterial({ map: s.tex, roughness: 0.75 })));
@@ -330,7 +330,7 @@ export function createObjVisualF(o: F27Object, _w0: FrameCtxF['world'], q: Quali
     case 'inductor':
     case 'jumper':
     case 'capacitor': {
-      fitB('base', moduleMat);
+      setDecor(fitB('base', moduleMat), moduleDecor(q), 0.35);
       const big = o.kind === 'capacitor' && _w0.parts[id]?.polarized;
       if (o.kind === 'capacitor') fitC('body', big ? elecMat : ceramicMat, big ? 'cyl' : 'box');
       else if (o.kind === 'inductor') fitC('body', copper, 'cylY');

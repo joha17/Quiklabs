@@ -15,8 +15,8 @@ import { GEOF25, solidsF25, type Box, type Solid } from '../../simulation/f25-wo
 import { channelF25, meterDisplayF25, recordingF25 } from '../../simulation/f25-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { bevelCylinder, realMaterials } from '../renderers/realism';
-import { buttonRing, dressScreen, kitFit, realizeMaterials } from '../renderers/fitKit';
+import { bevelCylinder, bindingPost, realMaterials } from '../renderers/realism';
+import { buttonRing, dressScreen, kitFit, moduleDecor, pcbDecor, realizeMaterials, setDecor } from '../renderers/fitKit';
 import type { FrameCtxF } from './F25Lab3D';
 import { homeOf, objRoom } from './layout';
 
@@ -119,7 +119,7 @@ export function createObjVisualF(o: F25Object, _w0: FrameCtxF['world'], q: Quali
   const cylGeo = own(bevelCylinder(seg, 0.06));
   const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
   const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45 }));
-  const brass = own(new THREE.MeshStandardMaterial({ color: 0xb8913a, metalness: 0.8, roughness: 0.3 }));
+  const brass = R3.brass;
   const greyCase = own(new THREE.MeshStandardMaterial({ color: 0x5b6670, roughness: 0.55 }));
   const pcb = own(new THREE.MeshStandardMaterial({ color: 0x2f6b4a, roughness: 0.7 }));
   const moduleMat = own(new THREE.MeshStandardMaterial({ color: 0xe9e4d4, roughness: 0.6 }));
@@ -264,8 +264,8 @@ export function createObjVisualF(o: F25Object, _w0: FrameCtxF['world'], q: Quali
     }
     case 'board': {
       const B = G.board;
-      fitB('base', pcb);
-      for (const n of ['S', 'GND']) fitC(`post${n}`, brass);
+      setDecor(fitB('base', pcb), pcbDecor(q), 0.25);
+      for (const n of ['S', 'GND']) fitC(`post${n}`, brass).geometry = bindingPost();
       fitB('link', R3.brushedSteel);
       const s = canvasTex(1584, 246, (g) => drawBoard(g, 1584, 246));
       own(s.tex);
@@ -298,7 +298,7 @@ export function createObjVisualF(o: F25Object, _w0: FrameCtxF['world'], q: Quali
     case 'diode':
     case 'sensor':
     case 'inductor': {
-      fitB('base', moduleMat);
+      setDecor(fitB('base', moduleMat), moduleDecor(q), 0.35);
       if (o.kind === 'inductor') {
         fitC('body', copper);
         fitB('core', R3.anodBlack);

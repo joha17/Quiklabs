@@ -365,3 +365,35 @@ export function carriageDecor(q: QualityLevel): Decor {
     m.add(knob);
   };
 }
+
+/** Placa de circuito: tornillos en las esquinas y borde serigrafiado blanco. */
+export function pcbDecor(q: QualityLevel): Decor {
+  const R3 = realMaterials(q);
+  return (m, w, h, d) => {
+    const inset = 1.2;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) screwAt(m, q, sx * (w / 2 - inset), h / 2, sz * (d / 2 - inset), 0.38);
+    const silk = R3.paintLight;
+    const t = 0.18;
+    for (const sz of [-1, 1]) {
+      const bar = new THREE.Mesh(roundedBox(w - 4.2, 0.04, t, 0.01, 1), silk);
+      bar.position.set(0, h / 2 + 0.02, sz * (d / 2 - inset));
+      m.add(bar);
+    }
+    for (const sx of [-1, 1]) {
+      const bar = new THREE.Mesh(roundedBox(t, 0.04, d - 4.2, 0.01, 1), silk);
+      bar.position.set(sx * (w / 2 - inset), h / 2 + 0.02, 0);
+      m.add(bar);
+    }
+  };
+}
+
+/** Módulo enchufable: zócalo oscuro debajo y tornillitos en las esquinas. */
+export function moduleDecor(q: QualityLevel): Decor {
+  const R3 = realMaterials(q);
+  return (m, w, h, d) => {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) screwAt(m, q, sx * (w / 2 - 0.55), h / 2, sz * (d / 2 - 0.55), 0.2);
+    const plinth = new THREE.Mesh(roundedBox(w - 0.4, Math.min(0.3, h * 0.3), d - 0.4, 0.08, 1), R3.plasticCharcoal);
+    plinth.position.set(0, -h / 2 + Math.min(0.15, h * 0.15) - 0.02, 0);
+    m.add(plinth);
+  };
+}
