@@ -15,7 +15,7 @@ import { FLOOR_Z, GEOF04, STRING_Z, trackX } from '../../simulation/f04-world/ge
 import { loadOnBalanceG } from '../../simulation/f04-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { dressScreen, photogateHeads, realizeGroup, wheelHub } from '../renderers/fitKit';
+import { dressScreen, photogateHeads, profileTrack, realizeGroup, wheelHub } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F04Lab3D';
 import { DEG, cartRoom, dropX, gateRoom, hangerRoom, hookRoom, objRoom, pairCartRoom, panRoom, railZ, slotH, slotRoom } from './layout';
@@ -177,6 +177,7 @@ export function createObjVisualF(o: F04Object, _w0: F04World, q: QualityLevel): 
       const pivotX = T.footFarX;
       const beam = new THREE.Group();
       const rail = shadowed(new THREE.Mesh(new THREE.BoxGeometry(L, 3, T.w), alu));
+      profileTrack(rail, q);
       rail.position.set(L / 2 - (pivotX - (T.xRelease - L)), -1.5, 0);
       const grooveMat = mats.darkMetal;
       for (const dz of [-2.6, 2.6]) {
@@ -585,7 +586,7 @@ export function createObjVisualF(o: F04Object, _w0: F04World, q: QualityLevel): 
       const index = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.4, 0.2), own(new THREE.MeshBasicMaterial({ color: 0xd0021b })));
       index.position.set(0, -1.4, T.w / 2 + 0.3);
       frame.add(postA, postB, top, beam, led, index);
-      photogateHeads(frame, postA, postB, beam.position.y, q);
+      photogateHeads(frame, postA, postB, beam.position.y, q, top);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(2, G.h, T.w + 5), id, 'mount'), 0, G.h / 2 - 2, 0));
       frame.add(at(hit(new THREE.BoxGeometry(2, 3, 1.6), id, 'index'), 0, -1.4, T.w / 2 + 0.8));
@@ -636,6 +637,7 @@ export function createObjVisualF(o: F04Object, _w0: F04World, q: QualityLevel): 
     case 'pairTrack': {
       const L = PT.x1 - PT.x0;
       const rail = shadowed(new THREE.Mesh(new THREE.BoxGeometry(L, PT.railZ, PT.w), alu));
+      profileTrack(rail, q);
       rail.position.y = PT.railZ / 2;
       const endA = shadowed(new THREE.Mesh(new THREE.BoxGeometry(1.5, 5, PT.w), mats.blackPlastic));
       endA.position.set(-L / 2 - 0.75, 2.5, 0);

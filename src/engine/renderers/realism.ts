@@ -321,3 +321,39 @@ export function bindingPost(segs = 24): THREE.LatheGeometry {
   postCache.set(key, g);
   return g;
 }
+
+/**
+ * Perfil de aluminio extruido de un carril dinámico: canales para las ruedas arriba, ranura en T a los lados y
+ * cantos achaflanados. Ocupa la misma caja que BoxGeometry(len, h, w), con el largo en x y centrado.
+ */
+export function trackProfile(len: number, h: number, w: number, curve = 2): THREE.ExtrudeGeometry {
+  const a = w / 2;
+  const t = h / 2;
+  const c = Math.min(0.3, h * 0.15, w * 0.1);
+  const sd = Math.min(0.5, w * 0.06);
+  const s = h * 0.16;
+  const g = w * 0.28;
+  const cw = Math.min(1.2, w * 0.12);
+  const cd = Math.min(0.35, h * 0.15);
+  const P: Array<[number, number]> = [
+    [-a + c, -t], [a - c, -t], [a, -t + c], [a, -s], [a - sd, -s], [a - sd, s], [a, s], [a, t - c], [a - c, t],
+    [g + cw / 2, t], [g + cw / 2, t - cd], [g - cw / 2, t - cd], [g - cw / 2, t],
+    [-g + cw / 2, t], [-g + cw / 2, t - cd], [-g - cw / 2, t - cd], [-g - cw / 2, t],
+    [-a + c, t], [-a, t - c], [-a, s], [-a + sd, s], [-a + sd, -s], [-a, -s], [-a, -t + c],
+  ];
+  const shape = new THREE.Shape(P.map(([x, y]) => new THREE.Vector2(x, y)));
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: len, bevelEnabled: false, curveSegments: curve });
+  geo.rotateY(Math.PI / 2);
+  geo.translate(-len / 2, 0, 0);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Cambia una caja de carril (BoxGeometry largo en x) por el perfil extruido de las mismas medidas. */
+export function toTrackProfile(m: THREE.Mesh) {
+  const g = m.geometry as THREE.BoxGeometry;
+  if (g.type !== 'BoxGeometry' || !g.parameters) return m;
+  const { width, height, depth } = g.parameters;
+  m.geometry = trackProfile(width, height, depth);
+  return m;
+}

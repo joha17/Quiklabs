@@ -14,7 +14,7 @@ import { massOfG } from '../../simulation/f08-world/world';
 import { massZ } from '../../simulation/f08-world/conservation';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { dressScreen, photogateHeads, realizeGroup } from '../renderers/fitKit';
+import { dressScreen, photogateHeads, realizeGroup, turntableDecor } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F08Lab3D';
 import { DEG, SOLID_H, TABLE_TOP, catchRoom, dropLine, dropRoom, gateRoom, objRoom, panRoom, slideRoom, solidAngle, solidRoom } from './layout';
@@ -253,6 +253,7 @@ export function createObjVisualF(o: F08Object, _w0: F08World, q: QualityLevel, _
       });
       const wound = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, DRUM.h * 0.8, seg), cord);
       const table = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(TABLE.r, TABLE.r, TABLE.h, seg), mats.darkMetal));
+      turntableDecor(table, TABLE.r, TABLE.h, q);
       table.position.y = TABLE.z + TABLE.h / 2;
       const mark = new THREE.Mesh(new THREE.BoxGeometry(TABLE.r - 1, 0.06, 0.5), own(new THREE.MeshBasicMaterial({ color: 0xffffff })));
       mark.position.set((TABLE.r - 1) / 2, TABLE.z + TABLE.h + 0.04, 0);
@@ -498,7 +499,7 @@ export function createObjVisualF(o: F08Object, _w0: F08World, q: QualityLevel, _
       plug.rotation.x = Math.PI / 2;
       plug.position.set(-3.6, 2.2, 0.8);
       frame.add(postA, postB, back, beamL, led, plug);
-      photogateHeads(frame, postA, postB, beamL.position.y, q);
+      photogateHeads(frame, postA, postB, beamL.position.y, q, back);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(9, 6, 2), id, 'mount'), 0, 0, -1.4));
       frame.add(at(hit(new THREE.BoxGeometry(1.6, 1.6, 1.6), id, 'plug'), -3.6, 2.2, 0.9));

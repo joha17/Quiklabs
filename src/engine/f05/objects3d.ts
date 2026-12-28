@@ -655,7 +655,7 @@ export function createObjVisualF(o: F05Object, _w0: F05World, q: QualityLevel, g
       const index = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.4, 0.2), own(new THREE.MeshBasicMaterial({ color: 0xd0021b })));
       index.position.set(0, -1.4, PL.w / 2 + 0.3);
       frame.add(postA, postB, top, beam, led, index);
-      photogateHeads(frame, postA, postB, beam.position.y, q);
+      photogateHeads(frame, postA, postB, beam.position.y, q, top);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(2, G.h, PL.w + 5), id, 'mount'), 0, G.h / 2 - 2, 0));
       frame.add(at(hit(new THREE.BoxGeometry(2, 3, 1.6), id, 'index'), 0, -1.4, PL.w / 2 + 0.8));

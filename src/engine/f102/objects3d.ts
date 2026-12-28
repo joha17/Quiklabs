@@ -13,7 +13,7 @@ import { GEOF102, trackX } from '../../simulation/f102-world/geometry';
 import { bodyProps, filterStack, hanging } from '../../simulation/f102-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { dressScreen, photogateHeads, realizeGroup, wheelHub } from '../renderers/fitKit';
+import { dressScreen, photogateHeads, profileTrack, realizeGroup, wheelHub } from '../renderers/fitKit';
 import { labelTexture, lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F102Lab3D';
 import { PULLEY_AXIS, RAIL_TOP, TR, TW, cartPos, filterPose, gatePos, hangerHook, hungPose, magnetPoleZ, plungerX, railZAt, towerBodyPose } from './layout';
@@ -168,6 +168,7 @@ export function createObjVisualF(o: F102Object, w0: F102World, q: QualityLevel):
       // El grupo se ubica en el pie lejano (pivote); el carril se dibuja desde allí.
       const off = (TR.xLauncher - L / 2) - TR.footFarX;
       const rail = shadowed(new THREE.Mesh(new THREE.BoxGeometry(L, 2.2, TR.w), alu));
+      profileTrack(rail, q);
       rail.position.set(off, RAIL_TOP - 1.1, 0);
       const groove = new THREE.Mesh(new THREE.BoxGeometry(L, 0.3, 1), mats.darkMetal);
       groove.position.set(off, RAIL_TOP + 0.02, 0);
@@ -287,7 +288,7 @@ export function createObjVisualF(o: F102Object, w0: F102World, q: QualityLevel):
       cable.rotation.x = Math.PI / 2;
       cable.position.set(0, G.h, -G.w / 2 - 5);
       frame.add(base, postA, postB, top, beam, led, cable);
-      photogateHeads(frame, postA, postB, beam.position.y, q);
+      photogateHeads(frame, postA, postB, beam.position.y, q, top);
       body.add(frame, index);
       frame.add(at(hit(new THREE.BoxGeometry(1.8, G.h, 1.8), id, 'head'), 0, G.h / 2, G.w / 2 - 0.8));
       frame.add(at(hit(new THREE.BoxGeometry(2, 2, 2), id, 'plug'), 0, G.h, -G.w / 2 + 0.8));

@@ -13,7 +13,7 @@ import { GEOF07 } from '../../simulation/f07-world/geometry';
 import { loadOnBalanceG } from '../../simulation/f07-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { dressScreen, photogateHeads, realizeGroup } from '../renderers/fitKit';
+import { dressScreen, photogateHeads, profileTrack, realizeGroup } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F07Lab3D';
 import { DEG, cartMassRoom, cartRoom, gateRoom, levelRoom, objRoom, panRoom, plungerS, trackAt, trackTilt } from './layout';
@@ -152,6 +152,7 @@ export function createObjVisualF(o: F07Object, _w0: F07World, q: QualityLevel, g
     case 'track': {
       // Viga del riel (inclinada con la inclinación verdadera), dos ranuras para las ruedas, patas y tornillo.
       const beam = roomObj(shadowed(new THREE.Mesh(new THREE.BoxGeometry(TR.len * 100, 1.6, TR.w), alu)));
+      profileTrack(beam, q);
       const grooveMat = own(new THREE.MeshStandardMaterial({ color: 0x55606a, roughness: 0.6 }));
       const grooves = [-3.6, 3.6].map((dz) => {
         const g = roomObj(new THREE.Mesh(new THREE.BoxGeometry(TR.len * 100, 0.1, 1), grooveMat));
@@ -417,7 +418,7 @@ export function createObjVisualF(o: F07Object, _w0: F07World, q: QualityLevel, g
       const clamp = shadowed(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 1.2), red));
       clamp.position.set(0, -1.4, span / 2 + 1.6);
       frame.add(postA, postB, top, beamL, led, clamp);
-      photogateHeads(frame, postA, postB, beamL.position.y, q);
+      photogateHeads(frame, postA, postB, beamL.position.y, q, top);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(2, G.h, span + 3), id, 'mount'), 0, G.h / 2 - 2, 0));
       frame.add(at(hit(new THREE.BoxGeometry(3, 2, 2), id, 'clamp'), 0, -1.4, span / 2 + 1.6));

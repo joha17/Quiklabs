@@ -560,7 +560,7 @@ export function createObjVisualF(o: F06Object, _w0: F06World, q: QualityLevel, g
       const led = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), ledMat());
       led.position.set(0, G.h - 1, span / 2 + 1.6);
       frame.add(postA, postB, top, beam, led);
-      photogateHeads(frame, postA, postB, beam.position.y, q);
+      photogateHeads(frame, postA, postB, beam.position.y, q, top);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(2, G.h, span + 3), id, 'mount'), 0, G.h / 2 - 2, 0));
       ring = selRing(5);

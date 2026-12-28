@@ -13,7 +13,8 @@ import { FLOOR_Z, GEOF103 } from '../../simulation/f103-world/geometry';
 import { trayPose } from '../../simulation/f103-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { dressScreen, photogateHeads, realizeGroup } from '../renderers/fitKit';
+import { realMaterials, roundedBox } from '../renderers/realism';
+import { dressScreen, photogateHeads, realizeGroup, screwAt } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F103Lab3D';
 import { DEG, LANE, SCREEN_PARK_Y, ballRoom, deckRoom, muzzleRoom, platformRoom, rulerRoom, screenRoom } from './layout';
@@ -287,6 +288,24 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
       cap.rotation.z = Math.PI / 2;
       cap.position.x = 0.8;
       elev.add(barrel, housing, plunger, knobR, cord, cap);
+      // Cañón con abrazaderas, boca de acero y tornillos en la carcasa.
+      if (q !== 'LOW') {
+        const R3 = realMaterials(q);
+        for (const f of [0.15, 0.5, 0.85]) {
+          const band = shadowed(new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.28, 8, 32), R3.brushedSteel));
+          band.rotation.y = Math.PI / 2;
+          band.position.x = -Lg.barrel * f;
+          elev.add(band);
+        }
+        const crown = shadowed(new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.4, 10, 32), R3.brushedSteel));
+        crown.rotation.y = Math.PI / 2;
+        crown.position.x = -0.25;
+        elev.add(crown);
+        for (const [sx, sy] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) screwAt(elev, q, -Lg.barrel - 6 + sx * 7.5, sy * 2.4, 4.02, 0.32, Math.PI / 2);
+        const slot = new THREE.Mesh(roundedBox(10, 0.8, 0.1, 0.04, 1), R3.plasticBlack);
+        slot.position.set(-Lg.barrel - 8, 0, 4.03);
+        elev.add(slot);
+      }
       // Transportador fijo al soporte (lado del operador) con el puntero solidario al cañón.
       const prot = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), own(new THREE.MeshBasicMaterial({ map: own(protractorTexture()), transparent: true, side: THREE.DoubleSide })));
       prot.position.set(9, 9, 4.6);
@@ -347,7 +366,7 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
       const offKnob = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1, 12), mats.plasticBlue));
       offKnob.position.set(0, -5, 3.5);
       frame.add(postA, postB, top, beam, led, offKnob);
-      photogateHeads(frame, postA, postB, beam.position.y, q);
+      photogateHeads(frame, postA, postB, beam.position.y, q, top);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(2, 10, 9), id, 'mount'), 0, 0, 0));
       frame.add(at(hit(new THREE.BoxGeometry(2, 2, 2), id, 'offset'), 0, -5, 3.5));

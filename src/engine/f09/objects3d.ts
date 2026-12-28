@@ -14,7 +14,8 @@ import { GEOF09 } from '../../simulation/f09-world/geometry';
 import { massOfG } from '../../simulation/f09-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { dressScreen, realizeGroup } from '../renderers/fitKit';
+import { trackProfile } from '../renderers/realism';
+import { dressScreen, realizeGroup, turntableDecor } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F09Lab3D';
 import { DEG, TABLE_TOP, cordRoom, gateRoom, objRoom, orbitRoom, panRoom, rackRoom, slideAngle, slideRoom } from './layout';
@@ -294,6 +295,7 @@ export function createObjVisualF(o: F09Object, _w0: FrameCtxF['world'], q: Quali
       const shaft = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, TABLE.z - GEOF09.base.h, 16), mats.steel));
       shaft.position.y = (TABLE.z + GEOF09.base.h) / 2;
       const table = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(TABLE.r, TABLE.r, TABLE.h, seg * 2), mats.darkMetal));
+      turntableDecor(table, TABLE.r, TABLE.h, q);
       table.position.y = TABLE.z + TABLE.h / 2;
       const rimTape = new THREE.Mesh(new THREE.CylinderGeometry(TABLE.r + 0.02, TABLE.r + 0.02, TABLE.h * 0.6, seg * 2, 1, true), own(new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.6, side: THREE.DoubleSide })));
       rimTape.position.y = TABLE.z + TABLE.h / 2;
@@ -302,7 +304,9 @@ export function createObjVisualF(o: F09Object, _w0: FrameCtxF['world'], q: Quali
       const mark = new THREE.Mesh(new THREE.BoxGeometry(4, 0.06, 0.6), own(new THREE.MeshBasicMaterial({ color: 0xffffff })));
       mark.position.set(TABLE.r - 2.5, TABLE_TOP + 0.04, 0);
       const Br = GEOF09.bar;
-      const bar = shadowed(new THREE.Mesh(new THREE.BoxGeometry(Br.w, Br.h, Br.len * 2), alu));
+      const bar = shadowed(new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.BoxGeometry(Br.w, Br.h, Br.len * 2), alu));
+      // Barra de masas radiales: perfil de aluminio con ranuras, a lo largo de z.
+      bar.geometry = trackProfile(Br.len * 2, Br.h, Br.w).rotateY(Math.PI / 2);
       bar.position.y = TABLE_TOP + Br.h / 2;
       const mast = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, GEOF09.mast.h, 12), mats.steel));
       mast.position.y = TABLE_TOP + GEOF09.mast.h / 2;

@@ -15,7 +15,7 @@ import { staticsF10 } from '../../simulation/f10-world/conservation';
 import { loggingF10, tippingF10 } from '../../simulation/f10-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { dressScreen, realizeGroup } from '../renderers/fitKit';
+import { dressScreen, profileTrack, realizeGroup } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F10Lab3D';
 import { DEG, beamPointRoom, beamPose, dynHookRoom, homeOf, loadRoom, objRoom, specimenRoom, supportRoom } from './layout';
@@ -212,6 +212,7 @@ export function createObjVisualF(o: F10Object, w0: FrameCtxF['world'], q: Qualit
       const Rl = G.rail;
       const len = Rl.x1 - Rl.x0;
       const bar = shadowed(new THREE.Mesh(new THREE.BoxGeometry(len, Rl.h, Rl.w), alu));
+      profileTrack(bar, q);
       bar.position.set(0, Rl.h / 2, 0);
       body.add(bar);
       for (const s of [4, G.beam.len - 4]) {

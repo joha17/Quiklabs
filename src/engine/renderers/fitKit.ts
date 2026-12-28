@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import type { QualityLevel } from '../quality';
-import { capScrew, knurledKnob, realMaterials, roundedBox, ventSlots } from './realism';
+import { capScrew, knurledKnob, realMaterials, roundedBox, toTrackProfile, ventSlots } from './realism';
 
 type Box = readonly [number, number, number, number, number, number] | number[];
 export type Decor = (m: THREE.Mesh, w: number, h: number, d: number) => void;
@@ -488,6 +488,11 @@ export function realizeGroup(root: THREE.Object3D, q: QualityLevel, mats: { stee
  * Cabezales de una fotopuerta: en cada poste, a la altura del haz, un bloque con lente oscura mirando al otro
  * poste (emisor con anillo rojo, receptor con anillo verde) y un prensacable arriba.
  */
+let labelM: THREE.MeshStandardMaterial | null = null;
+function labelMat() {
+  return (labelM ??= new THREE.MeshStandardMaterial({ color: 0x1f5fae, roughness: 0.45 }));
+}
+
 const ringMats = new Map<number, THREE.MeshStandardMaterial>();
 function ringMat(color: number) {
   let m = ringMats.get(color);
@@ -495,7 +500,7 @@ function ringMat(color: number) {
   return m;
 }
 
-export function photogateHeads(frame: THREE.Object3D, postA: THREE.Mesh, postB: THREE.Mesh, beamY: number, q: QualityLevel) {
+export function photogateHeads(frame: THREE.Object3D, postA: THREE.Mesh, postB: THREE.Mesh, beamY: number, q: QualityLevel, top?: THREE.Mesh) {
   if (q === 'LOW') return;
   const R3 = realMaterials(q);
   const pa = postA.position.clone();
@@ -505,6 +510,28 @@ export function photogateHeads(frame: THREE.Object3D, postA: THREE.Mesh, postB: 
   axis.normalize();
   const gp = postA.geometry as THREE.BoxGeometry;
   const t = gp.parameters ? Math.max(gp.parameters.width, gp.parameters.depth) : 1.4;
+  // Carcasa moldeada: postes anchos en la dirección de paso y puente redondeado, como una fotopuerta real.
+  const alongX = Math.abs(axis.z) > Math.abs(axis.x);
+  const wide = Math.max(2.6, t * 1.9);
+  const body = R3.plasticCharcoal;
+  if (gp.parameters) {
+    const h = gp.parameters.height;
+    for (const p of [postA, postB]) {
+      p.geometry = alongX ? roundedBox(wide, h, t, t * 0.35, 3) : roundedBox(t, h, wide, t * 0.35, 3);
+      p.material = body;
+    }
+  }
+  const tg = top?.geometry as THREE.BoxGeometry | undefined;
+  if (top && tg?.type === 'BoxGeometry' && tg.parameters) {
+    const { width: tw, height: th, depth: td } = tg.parameters;
+    top.geometry = alongX ? roundedBox(wide, th * 1.3, td, th * 0.45, 3) : roundedBox(tw, th * 1.3, wide, th * 0.45, 3);
+    top.material = body;
+    // Etiqueta azul en el frente del puente.
+    const lab = new THREE.Mesh(roundedBox(alongX ? 0.08 : tw * 0.6, th * 0.7, alongX ? td * 0.6 : 0.08, 0.03, 1), labelMat());
+    if (alongX) lab.position.x = wide / 2 + 0.03;
+    else lab.position.z = wide / 2 + 0.03;
+    top.add(lab);
+  }
   const s = t * 1.35;
   const lensGeo = new THREE.CylinderGeometry(s * 0.28, s * 0.28, 0.12, 20);
   const ringGeo = new THREE.TorusGeometry(s * 0.32, 0.07, 6, 24);
@@ -538,4 +565,49 @@ export function wheelHub(wheel: THREE.Mesh, q: QualityLevel) {
   const tyre = new THREE.Mesh(new THREE.TorusGeometry(p.radiusTop * 0.86, p.radiusTop * 0.14, 8, 24), R3.rubber);
   tyre.rotation.x = Math.PI / 2;
   wheel.add(hub, tyre);
+}
+
+/** Carril: perfil de aluminio extruido con tapas negras en los extremos. */
+export function profileTrack(m: THREE.Mesh, q: QualityLevel) {
+  const g = m.geometry as THREE.BoxGeometry;
+  if (g.type !== 'BoxGeometry' || !g.parameters) return m;
+  const { width: len, height: h, depth: w } = g.parameters;
+  toTrackProfile(m);
+  if (q === 'LOW') return m;
+  const R3 = realMaterials(q);
+  for (const s of [-1, 1]) {
+    const cap = new THREE.Mesh(roundedBox(0.6, h + 0.12, w + 0.12, Math.min(0.25, h * 0.2), 2), R3.plasticBlack);
+    cap.position.set(s * (len / 2 + 0.28), 0, 0);
+    cap.castShadow = true;
+    m.add(cap);
+  }
+  return m;
+}
+
+/**
+ * Plato giratorio mecanizado (cilindro centrado de radio r y alto h): anillos torneados en la cara superior,
+ * brida central con seis tornillos y canto biselado de acero.
+ */
+export function turntableDecor(table: THREE.Mesh, r: number, h: number, q: QualityLevel) {
+  if (q === 'LOW') return;
+  const R3 = realMaterials(q);
+  const top = h / 2;
+  for (const rr of [r * 0.35, r * 0.6, r * 0.85]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.08, 4, 96), R3.brushedSteel);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = top + 0.01;
+    table.add(ring);
+  }
+  const edge = new THREE.Mesh(new THREE.TorusGeometry(r - 0.15, 0.22, 8, 96), R3.brushedSteel);
+  edge.rotation.x = Math.PI / 2;
+  edge.position.y = top - 0.1;
+  table.add(edge);
+  const flangeR = Math.min(5, r * 0.18);
+  const flange = new THREE.Mesh(new THREE.CylinderGeometry(flangeR, flangeR * 1.08, 0.5, 32), R3.brushedSteel);
+  flange.position.y = top + 0.25;
+  table.add(flange);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    screwAt(table, q, Math.cos(a) * flangeR * 0.72, top + 0.5, Math.sin(a) * flangeR * 0.72, 0.28);
+  }
 }
