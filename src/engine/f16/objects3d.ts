@@ -16,6 +16,8 @@ import { GEOF16, barX, cupBase, solidsF16, waterHeightCm, type Box, type Solid }
 import { balanceDisplayF16, channelF16, probeDisplayF16, recordingF16, tcDisplayF16 } from '../../simulation/f16-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { bevelCylinder, realMaterials } from '../renderers/realism';
+import { buttonRing, dressScreen, kitFit, railDecor, realizeMaterials, setDecor } from '../renderers/fitKit';
 import type { FrameCtxF } from './F16Lab3D';
 import { cylZ, objRoom, thermoZ } from './layout';
 
@@ -109,6 +111,8 @@ const TC_COLOR: Record<TcId, string> = { tc1: '#ff6b5a', tc2: '#f0d36e', tc3: '#
 
 export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: QualityLevel): ObjHandleF {
   const mats = materials(q);
+  // Kit de realismo: metal cepillado, anodizado, plástico y pintura con textura en lugar de colores lisos.
+  const R3 = realMaterials(q);
   const seg = q === 'LOW' ? 14 : q === 'MEDIUM' ? 22 : 32;
   const group = new THREE.Group();
   const disposables: Array<THREE.BufferGeometry | THREE.Material | THREE.Texture> = [];
@@ -117,7 +121,7 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
     disposables.push(m);
     return m;
   };
-  const cylGeo = own(new THREE.CylinderGeometry(1, 1, 1, seg));
+  const cylGeo = own(bevelCylinder(seg, 0.06));
   const openCyl = own(new THREE.CylinderGeometry(1, 1, 1, seg, 1, true));
   const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
   const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45 }));
@@ -178,6 +182,7 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
     const m = new THREE.Mesh(own(new THREE.PlaneGeometry(x1 - x0, z1 - z0)), own(new THREE.MeshBasicMaterial({ map: s.tex, toneMapped: false })));
     m.position.copy(S3((x0 + x1) / 2, y - 0.05, (z0 + z1) / 2));
     body.add(m);
+    dressScreen(m, q);
     return s;
   };
   /** Botón o toma sobre el frente: cilindro con el eje a lo largo de y. */
@@ -187,6 +192,7 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
     m.scale.set(r, d, r);
     m.position.copy(S3(x, y - d / 2, z));
     body.add(m);
+    buttonRing(m, q);
     return m;
   };
   /** Escala impresa vertical (plano mirando a −y). */
@@ -211,9 +217,9 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
       fitB('guardLeft', acrylic);
       fitB('guardRight', acrylic);
       fitB('body', mats.enamel);
-      const knob = fitB('knob', mats.blackPlastic);
+      const knob = fitB('knob', R3.plasticBlack);
       const pw = fitB('power', red);
-      const top = shadowed(new THREE.Mesh(cylGeo, mats.darkMetal));
+      const top = shadowed(new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(cylGeo, R3.anodBlack));
       fitCyl(top, [45 - 10, 45 + 10, 34 - 10, 34 + 10, 7.6, 8.02]);
       body.add(top);
       ringR = 20;
@@ -241,8 +247,8 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
     }
     case 'thermometer': {
       fitC('stem', mats.glass);
-      fitB('post', mats.darkMetal);
-      fitB('arm', mats.darkMetal);
+      fitB('post', R3.anodBlack);
+      fitB('arm', R3.anodBlack);
       const col = freeCyl(column);
       const T = G.thermo;
       // Escala de 0 a 100 °C detrás del tallo (divisiones de 1 °C, números cada 10 °C).
@@ -273,28 +279,28 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'icebath': {
-      fitC('dewar', mats.steel);
+      fitC('dewar', R3.brushedSteel);
       const top = freeCyl(mats.ice);
       fitCyl(top, [G.ice.x - G.ice.r + 0.6, G.ice.x + G.ice.r - 0.6, G.ice.y - G.ice.r + 0.6, G.ice.y + G.ice.r - 0.6, G.ice.h - 0.6, G.ice.h + 0.05]);
       ringR = 9;
       break;
     }
     case 'tongs': {
-      fitB('body', mats.steel);
-      fitB('jaws', mats.steel);
+      fitB('body', R3.brushedSteel);
+      fitB('jaws', R3.brushedSteel);
       fitB('grip', mats.rubberRed);
       ringR = 12;
       break;
     }
     case 'rack': {
-      fitB('base', mats.darkMetal);
-      fitB('post', mats.darkMetal);
-      fitB('arm', mats.darkMetal);
+      fitB('base', R3.anodBlack);
+      fitB('post', R3.anodBlack);
+      fitB('arm', R3.anodBlack);
       ringR = 14;
       break;
     }
     case 'probe': {
-      fitC('rod', mats.steel);
+      fitC('rod', R3.brushedSteel);
       fitC('handle', id === 'probe1' ? mats.plasticBlue : mats.plasticYellow);
       ringR = 3;
       break;
@@ -310,7 +316,7 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'calorimeter': {
-      fitC('jacket', mats.plasticWhite);
+      fitC('jacket', R3.paintLight);
       ringR = 10;
       break;
     }
@@ -333,13 +339,13 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'lid': {
-      fitC('lid', mats.plasticWhite);
+      fitC('lid', R3.paintLight);
       ringR = 9;
       break;
     }
     case 'stirrer': {
-      fitC('rod', mats.steel);
-      fitC('knob', mats.blackPlastic);
+      fitC('rod', R3.brushedSteel);
+      fitC('knob', R3.plasticBlack);
       ringR = 3;
       break;
     }
@@ -349,7 +355,7 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
       const scr = screen(384, 160, M[0] + 1.5, M[1] - 1.5, M[2], 4.5, 8.4);
       const plugs: Record<string, THREE.Mesh> = {};
       for (const [pid, x] of METER_PLUGS) {
-        plugs[pid] = button(mats.darkMetal, x, M[2], 2.2, 0.9);
+        plugs[pid] = button(R3.anodBlack, x, M[2], 2.2, 0.9);
         extraHit(`plug:${pid}`, () => [x - 1.4, x + 1.4, M[2] - 1, M[2], 1, 3.6]);
       }
       extraHit('display', () => [M[0] + 1.5, M[1] - 1.5, M[2] - 0.4, M[2], 4.5, 8.4]);
@@ -357,7 +363,7 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
       ringR = 14;
       update = (ctx) => {
         const w = ctx.world;
-        for (const [pid] of METER_PLUGS) plugs[pid].material = w.probes[pid].connected ? green : mats.darkMetal;
+        for (const [pid] of METER_PLUGS) plugs[pid].material = w.probes[pid].connected ? green : R3.anodBlack;
         acc += ctx.dt;
         if (acc < 0.2) return;
         acc = 0;
@@ -368,15 +374,15 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
     }
     case 'balance': {
       fitB('body', mats.enamel);
-      fitC('pan', mats.steel);
+      fitC('pan', R3.brushedSteel);
       const B = G.balance.body;
       const scr = screen(256, 96, B[0] + 3, B[0] + 17, B[2], 1.2, 4.8);
-      const tare = button(mats.blackPlastic, B[1] - 5, B[2], 3, 1.4);
+      const tare = button(R3.plasticBlack, B[1] - 5, B[2], 3, 1.4);
       extraHit('tare', () => [B[1] - 7, B[1] - 3, B[2] - 1, B[2], 1, 5]);
       let acc = 1;
       ringR = 16;
       update = (ctx) => {
-        tare.material = ctx.world.balance.tared ? green : mats.blackPlastic;
+        tare.material = ctx.world.balance.tared ? green : R3.plasticBlack;
         acc += ctx.dt;
         if (acc < 0.15) return;
         acc = 0;
@@ -430,9 +436,9 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
     }
     case 'bar': {
       fitC('rod', id === 'barCu' ? copper : alu, 'cylX');
-      fitB('handle', mats.blackPlastic);
-      fitB('base', mats.darkMetal);
-      for (const px of G.bars.posts) fitB(`post${px}`, mats.darkMetal);
+      fitB('handle', R3.plasticBlack);
+      fitB('base', R3.anodBlack);
+      for (const px of G.bars.posts) fitB(`post${px}`, R3.anodBlack);
       const lock = fitB('lock', red);
       ringR = 18;
       update = (ctx) => {
@@ -441,7 +447,7 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'source': {
-      fitB('rail', mats.darkMetal);
+      setDecor(fitB('rail', R3.anodBlack), railDecor(q), 0.3);
       const box = fitB('body', orange);
       fitB('jaw', copper);
       const led = new THREE.Mesh(cylGeo, red);
@@ -498,16 +504,16 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
     }
     case 'logger': {
       const Lg = G.logger;
-      fitB('body', mats.blackPlastic);
+      fitB('body', R3.plasticBlack);
       const scr = screen(512, 320, Lg[0] + 1.5, Lg[1] - 1.5, Lg[2], 7, Lg[5] - 1);
       const btn: Record<string, THREE.Mesh> = {};
       for (const [part, x] of LOGGER_BTNS) {
-        btn[part] = button(part === 'rec' ? red : mats.steel, x, Lg[2], 3.5, 1.4);
+        btn[part] = button(part === 'rec' ? red : R3.brushedSteel, x, Lg[2], 3.5, 1.4);
         extraHit(part, () => [x - 2, x + 2, Lg[2] - 1, Lg[2], 1.5, 5.5]);
       }
       const plugs: Record<string, THREE.Mesh> = {};
       for (const [tc, x] of LOGGER_PLUGS) {
-        const m = shadowed(new THREE.Mesh(cylGeo, mats.darkMetal));
+        const m = shadowed(new THREE.Mesh(cylGeo, R3.anodBlack));
         m.scale.set(1.1, 1.2, 1.1);
         m.position.copy(S3(x, Lg[3] - 4, Lg[5] + 0.6));
         body.add(m);
@@ -519,9 +525,9 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
       ringR = 22;
       update = (ctx) => {
         const w = ctx.world;
-        for (const [tc] of LOGGER_PLUGS) plugs[tc].material = w.tcs[tc].connected ? green : mats.darkMetal;
+        for (const [tc] of LOGGER_PLUGS) plugs[tc].material = w.tcs[tc].connected ? green : R3.anodBlack;
         btn.rec.material = recordingF16(w) ? green : red;
-        btn.zero.material = w.evidence.__tcZero ? green : mats.steel;
+        btn.zero.material = w.evidence.__tcZero ? green : R3.brushedSteel;
         acc += ctx.dt;
         if (acc < 0.2) return;
         acc = 0;
@@ -544,6 +550,8 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
     if (m.isMesh && m.geometry && m.geometry !== unitBox && m.geometry !== cylGeo && m.geometry !== openCyl) disposables.push(m.geometry);
   });
 
+  realizeMaterials(disposables, q);
+
   return {
     group,
     update: (ctx, ob) => {
@@ -558,7 +566,7 @@ export function createObjVisualF(o: F16Object, _w0: FrameCtxF['world'], q: Quali
       for (const f of fitted) {
         const b = at(f.obj, f.part);
         f.mesh.visible = !!b;
-        if (b) FIT[f.shape](f.mesh, b);
+        if (b && !kitFit(f, b, q, unitBox)) FIT[f.shape](f.mesh, b);
       }
       let n = 0;
       for (const s of all) {

@@ -336,19 +336,20 @@ export function windingMaterial(q: QualityLevel, color = 0xb5652e): THREE.MeshSt
 }
 
 /** Perfil de aluminio de banco óptico: ranuras en T a los lados (o arriba) y tapas negras en los extremos. */
-export function railDecor(q: QualityLevel, slotsOn: 'top' | 'sides' = 'sides'): Decor {
+export function railDecor(q: QualityLevel, slotsOn: 'top' | 'sides' | 'none' = 'sides'): Decor {
   const R3 = realMaterials(q);
   return (m, w, h, d) => {
     for (const s of [-1, 1]) {
+      const cap = new THREE.Mesh(roundedBox(0.6, h + 0.1, d + 0.1, 0.25, 2), R3.plasticBlack);
+      cap.position.set(s * (w / 2 + 0.25), 0, 0);
+      m.add(cap);
+      if (slotsOn === 'none') continue;
       const slot = slotsOn === 'top'
         ? new THREE.Mesh(roundedBox(w - 1.2, 0.3, Math.min(0.7, d * 0.12), 0.1, 1), R3.plasticBlack)
         : new THREE.Mesh(roundedBox(w - 1.2, Math.min(0.6, h * 0.22), 0.3, 0.1, 1), R3.plasticBlack);
       if (slotsOn === 'top') slot.position.set(0, h / 2 - 0.12, s * d * 0.22);
       else slot.position.set(0, 0, s * (d / 2 - 0.12));
       m.add(slot);
-      const cap = new THREE.Mesh(roundedBox(0.6, h + 0.1, d + 0.1, 0.25, 2), R3.plasticBlack);
-      cap.position.set(s * (w / 2 + 0.25), 0, 0);
-      m.add(cap);
     }
   };
 }
@@ -395,5 +396,57 @@ export function moduleDecor(q: QualityLevel): Decor {
     const plinth = new THREE.Mesh(roundedBox(w - 0.4, Math.min(0.3, h * 0.3), d - 0.4, 0.08, 1), R3.plasticCharcoal);
     plinth.position.set(0, -h / 2 + Math.min(0.15, h * 0.15) - 0.02, 0);
     m.add(plinth);
+  };
+}
+
+/** Caja de resonancia de madera de un diapasón: boca abierta oscura en un extremo. */
+export function resonatorDecor(q: QualityLevel, mouth: 1 | -1 = 1): Decor {
+  const R3 = realMaterials(q);
+  return (m, w, h, d) => {
+    const hole = new THREE.Mesh(roundedBox(0.06, Math.max(0.2, h - 1.2), Math.max(0.2, d - 1.2), 0.02, 1), holeMat);
+    hole.position.set(mouth * (w / 2 + 0.01), 0, 0);
+    m.add(hole);
+    for (const sx of [-1, 1]) {
+      const foot = new THREE.Mesh(roundedBox(1.2, 0.4, d - 0.6, 0.15, 1), R3.rubber);
+      foot.position.set(sx * (w / 2 - 1.2), -h / 2 - 0.15, 0);
+      m.add(foot);
+    }
+  };
+}
+
+/** Funda de goma de un multímetro: cantoneras oscuras en las cuatro esquinas verticales y banda trasera. */
+export function bumperDecor(q: QualityLevel): Decor {
+  const R3 = realMaterials(q);
+  return (m, w, h, d) => {
+    const t = Math.min(1.1, w * 0.12);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const c = new THREE.Mesh(roundedBox(t, h + 0.2, t, t * 0.45, 2), R3.rubber);
+      c.position.set(sx * (w / 2 - t / 2 + 0.12), 0, sz * (d / 2 - t / 2 + 0.12));
+      m.add(c);
+    }
+    for (const sy of [-1, 1]) {
+      const band = new THREE.Mesh(roundedBox(w + 0.2, t * 0.7, d + 0.2, t * 0.3, 2), R3.rubber);
+      band.position.set(0, sy * (h / 2 - t * 0.35 + 0.1), 0);
+      m.add(band);
+    }
+  };
+}
+
+/** Bandeja de piezas: reborde perimetral elevado. */
+export function trayDecor(q: QualityLevel, mat?: THREE.Material): Decor {
+  const R3 = realMaterials(q);
+  return (m, w, h, d) => {
+    const mm = mat ?? R3.plasticCharcoal;
+    const t = 0.8;
+    for (const sz of [-1, 1]) {
+      const b = new THREE.Mesh(roundedBox(w, 0.9, t, 0.3, 2), mm);
+      b.position.set(0, h / 2 + 0.4, sz * (d / 2 - t / 2));
+      m.add(b);
+    }
+    for (const sx of [-1, 1]) {
+      const b = new THREE.Mesh(roundedBox(t, 0.9, d - 2 * t, 0.3, 2), mm);
+      b.position.set(sx * (w / 2 - t / 2), h / 2 + 0.4, 0);
+      m.add(b);
+    }
   };
 }

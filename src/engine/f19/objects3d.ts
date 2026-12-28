@@ -15,6 +15,8 @@ import { GEOF19, holeX, solidsF19, tipPlace, type Box, type Solid } from '../../
 import { meterDisplayF19, needleF19, thermoDisplayF19 } from '../../simulation/f19-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { bevelCylinder, realMaterials } from '../renderers/realism';
+import { bumperDecor, buttonRing, dressScreen, kitFit, realizeMaterials, setDecor } from '../renderers/fitKit';
 import type { FrameCtxF } from './F19Lab3D';
 import { homeOf, objRoom } from './layout';
 
@@ -134,6 +136,8 @@ const TIP_COLOR: Record<TipId, 'red' | 'black' | 'jumper'> = {
 
 export function createObjVisualF(o: F19Object, w0: FrameCtxF['world'], q: QualityLevel, _ghost?: () => { id: string; x: number; y: number; z: number } | null): ObjHandleF {
   const mats = materials(q);
+  // Kit de realismo: metal cepillado, anodizado, plástico y pintura con textura en lugar de colores lisos.
+  const R3 = realMaterials(q);
   const seg = q === 'LOW' ? 14 : q === 'MEDIUM' ? 22 : 32;
   const group = new THREE.Group();
   const disposables: Array<THREE.BufferGeometry | THREE.Material | THREE.Texture> = [];
@@ -142,12 +146,12 @@ export function createObjVisualF(o: F19Object, w0: FrameCtxF['world'], q: Qualit
     disposables.push(m);
     return m;
   };
-  const cylGeo = own(new THREE.CylinderGeometry(1, 1, 1, seg));
+  const cylGeo = own(bevelCylinder(seg, 0.06));
   const sphGeo = own(new THREE.SphereGeometry(1, seg, Math.max(8, seg / 2)));
   const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
   const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45 }));
-  const black = mats.blackPlastic;
-  const brass = own(new THREE.MeshStandardMaterial({ color: 0xb8913a, metalness: 0.8, roughness: 0.3 }));
+  const black = R3.plasticBlack;
+  const brass = R3.brass;
   const copper = own(new THREE.MeshStandardMaterial({ color: 0xb06a3b, metalness: 0.7, roughness: 0.35 }));
   const legMat = own(new THREE.MeshStandardMaterial({ color: 0xd8dde2, metalness: 0.9, roughness: 0.25 }));
   const caseGrey = own(new THREE.MeshStandardMaterial({ color: 0x5b6670, roughness: 0.55 }));
@@ -196,6 +200,7 @@ export function createObjVisualF(o: F19Object, w0: FrameCtxF['world'], q: Qualit
     const m = new THREE.Mesh(own(new THREE.PlaneGeometry(x1 - x0, z1 - z0)), own(new THREE.MeshBasicMaterial({ map: s.tex, toneMapped: false })));
     m.position.copy(S3((x0 + x1) / 2, y - 0.05, (z0 + z1) / 2));
     body.add(m);
+    dressScreen(m, q);
     return s;
   };
   /** Rótulo plano sobre una cara superior (z = `z`), entre x0..x1 e y0..y1 (arriba del lienzo = fondo de la mesada). */
@@ -216,6 +221,7 @@ export function createObjVisualF(o: F19Object, w0: FrameCtxF['world'], q: Qualit
     m.scale.set(r, d, r);
     m.position.copy(S3(x, y - d / 2, z));
     body.add(m);
+    buttonRing(m, q);
     return m;
   };
   /** Cable flexible de `n` tramos entre dos puntos de la sala, con arco hacia arriba. */
@@ -337,7 +343,7 @@ export function createObjVisualF(o: F19Object, w0: FrameCtxF['world'], q: Qualit
       const outBtn = fitB('out', red);
       fitC('postP', red, 'cylY');
       fitC('postN', black, 'cylY');
-      fitB('foot', mats.darkMetal);
+      fitB('foot', R3.anodBlack);
       const face = (x0: number, x1: number, z0: number, z1: number) => screen(256, 128, x0 + 0.4, x1 - 0.4, S.y0 - 0.3, z0 + 0.3, z1 - 0.3, () => undefined);
       const fv = face(S.needleV.x0, S.needleV.x1, S.needleV.z0, S.needleV.z1);
       const fa = face(S.needleA.x0, S.needleA.x1, S.needleA.z0, S.needleA.z1);
@@ -471,16 +477,16 @@ export function createObjVisualF(o: F19Object, w0: FrameCtxF['world'], q: Qualit
       const m = id === 'mm1' ? M.m1 : M.m2;
       const mid = id === 'mm1' ? 'm1' : 'm2';
       const yellow = own(new THREE.MeshStandardMaterial({ color: id === 'mm1' ? 0xf2c230 : 0xe8a23a, roughness: 0.55 }));
-      fitB('body', yellow);
+      setDecor(fitB('body', yellow), bumperDecor(q), 0.8);
       const lcdS = screen(256, 112, m.x0 + 1.2, m.x1 - 1.2, M.y0, M.lcd[0], M.lcd[1], () => undefined);
       const dialFace = screen(256, 160, m.x0 + 0.6, m.x1 - 0.6, M.y0 - 0.02, M.dialZ - M.dialR - 1.6, M.dialZ + M.dialR + 1.4, () => undefined);
       const cx = m.x0 + 7;
       const knob = button(black, cx, M.y0, M.dialZ, M.dialR * 0.62, 1.2);
       const pointer = new THREE.Mesh(unitBox, own(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })));
       body.add(pointer);
-      const relB = button(mats.steel, m.x0 + 3, M.y0, M.btnZ, 0.7);
-      const calB = button(mats.steel, m.x0 + 7, M.y0, M.btnZ, 0.7);
-      const rateB = button(mats.steel, m.x0 + 11, M.y0, M.btnZ, 0.7);
+      const relB = button(R3.brushedSteel, m.x0 + 3, M.y0, M.btnZ, 0.7);
+      const calB = button(R3.brushedSteel, m.x0 + 7, M.y0, M.btnZ, 0.7);
+      const rateB = button(R3.brushedSteel, m.x0 + 11, M.y0, M.btnZ, 0.7);
       void relB;
       void calB;
       void rateB;
@@ -617,6 +623,8 @@ export function createObjVisualF(o: F19Object, w0: FrameCtxF['world'], q: Qualit
     if (m.isMesh && m.geometry && m.geometry !== unitBox && m.geometry !== cylGeo && m.geometry !== sphGeo) disposables.push(m.geometry);
   });
 
+  realizeMaterials(disposables, q);
+
   return {
     group,
     update: (ctx, ob) => {
@@ -625,7 +633,7 @@ export function createObjVisualF(o: F19Object, w0: FrameCtxF['world'], q: Qualit
       for (const f of fitted) {
         const b = at(f.obj, f.part);
         f.mesh.visible = !!b;
-        if (b) FIT[f.shape](f.mesh, b);
+        if (b && !kitFit(f, b, q, unitBox)) FIT[f.shape](f.mesh, b);
       }
       let n = 0;
       for (const s of all) {

@@ -15,6 +15,8 @@ import { GEOF20, holeXY, holsterOf, probePos, solidsF20, supplyLeadPos, terminal
 import { meterDisplayF20, sensorDisplayF20, supplyNeedleF20 } from '../../simulation/f20-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { bevelCylinder, realMaterials } from '../renderers/realism';
+import { type KitFitted, bumperDecor, buttonRing, dressScreen, kitFit, realizeMaterials, setDecor, trayDecor } from '../renderers/fitKit';
 import type { FrameCtxF } from './F20Lab3D';
 import type { F20Controller } from './controller';
 import { homeOf, objRoom } from './layout';
@@ -118,6 +120,8 @@ function makeCable(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE
 
 export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: QualityLevel, ctl?: () => F20Controller | null): ObjHandleF {
   const mats = materials(q);
+  // Kit de realismo: metal cepillado, anodizado, plástico y pintura con textura en lugar de colores lisos.
+  const R3 = realMaterials(q);
   const seg = q === 'LOW' ? 10 : q === 'MEDIUM' ? 16 : 24;
   const group = new THREE.Group();
   const disposables: Array<THREE.BufferGeometry | THREE.Material | THREE.Texture> = [];
@@ -126,7 +130,7 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
     disposables.push(m);
     return m;
   };
-  const cylGeo = own(new THREE.CylinderGeometry(1, 1, 1, seg));
+  const cylGeo = own(bevelCylinder(seg, 0.06));
   const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
   const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45 }));
   const blueMat = own(new THREE.MeshStandardMaterial({ color: 0x2457b8, roughness: 0.45 }));
@@ -135,10 +139,10 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
   const body = new THREE.Group();
   group.add(body);
 
-  const fitted: Array<{ mesh: THREE.Object3D; obj: string; part: string }> = [];
+  const fitted: Array<{ mesh: THREE.Object3D; obj: string; part: string; shape?: string; kit?: KitFitted['kit'] }> = [];
   const fitB = (part: string, mat: THREE.Material, obj = id) => {
     const m = shadowed(new THREE.Mesh(unitBox, mat));
-    fitted.push({ mesh: m, obj, part });
+    fitted.push({ mesh: m, obj, part, shape: 'box' });
     body.add(m);
     return m;
   };
@@ -169,6 +173,7 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
     const m = new THREE.Mesh(own(new THREE.PlaneGeometry(x1 - x0, z1 - z0)), own(new THREE.MeshBasicMaterial({ map: s.tex, toneMapped: false })));
     m.position.copy(S3((x0 + x1) / 2, y - 0.05, (z0 + z1) / 2));
     body.add(m);
+    dressScreen(m, q);
     return s;
   };
   /** Pantalla horizontal sobre la cara superior de una caja (mirada desde arriba, texto hacia el frente). */
@@ -188,6 +193,7 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
     m.scale.set(r, d, r);
     m.position.copy(S3(x, y - d / 2, z));
     body.add(m);
+    buttonRing(m, q);
     return m;
   };
   /** Botón sobre la cara superior. */
@@ -244,7 +250,7 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
       break;
     }
     case 'tray': {
-      fitB('body', own(new THREE.MeshStandardMaterial({ color: 0x3d6f95, roughness: 0.6 })));
+      setDecor(fitB('body', own(new THREE.MeshStandardMaterial({ color: 0x3d6f95, roughness: 0.6 }))), trayDecor(q), 0.4);
       ringR = 12;
       break;
     }
@@ -267,18 +273,18 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
       // Dos medidores de aguja (V y A) en el frente, perillas, botón de salida y bornes.
       const mv = screen(320, 220, S.x0 + 2, S.x0 + 14, S.y0, 7, 15);
       const ma = screen(320, 220, S.x0 + 16, S.x0 + 28, S.y0, 7, 15);
-      const kv = button(mats.blackPlastic, S.x0 + 6, S.y0, 3.5, 1.6, 1.2);
-      const ka = button(mats.blackPlastic, S.x0 + 14, S.y0, 3.5, 1.6, 1.2);
+      const kv = button(R3.plasticBlack, S.x0 + 6, S.y0, 3.5, 1.6, 1.2);
+      const ka = button(R3.plasticBlack, S.x0 + 14, S.y0, 3.5, 1.6, 1.2);
       const pw = button(red, S.x0 + 22, S.y0, 3.5, 1.2);
       const ccLamp = button(red, S.x0 + 26, S.y0, 3.5, 0.5, 0.3);
       const postP = button(red, S.posX, S.y0, S.postZ, S.postR, 1.6);
-      const postN = button(mats.blackPlastic, S.negX, S.y0, S.postZ, S.postR, 1.6);
+      const postN = button(R3.plasticBlack, S.negX, S.y0, S.postZ, S.postR, 1.6);
       void postP;
       void postN;
       const leadP = makeCable(body, cableGeo, red, 12);
-      const leadN = makeCable(body, cableGeo, mats.blackPlastic, 12);
+      const leadN = makeCable(body, cableGeo, R3.plasticBlack, 12);
       const tipP = shadowed(new THREE.Mesh(cylGeo, red));
-      const tipN = shadowed(new THREE.Mesh(cylGeo, mats.blackPlastic));
+      const tipN = shadowed(new THREE.Mesh(cylGeo, R3.plasticBlack));
       body.add(tipP, tipN);
       extraHit('meterV', () => [S.x0 + 2, S.x0 + 14, S.y0 - 0.4, S.y0, 7, 15]);
       extraHit('meterA', () => [S.x0 + 16, S.x0 + 28, S.y0 - 0.4, S.y0, 7, 15]);
@@ -317,21 +323,21 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
     }
     case 'meter': {
       const M = G.meter;
-      fitB('body', own(new THREE.MeshStandardMaterial({ color: 0xe8b632, roughness: 0.55 })));
-      fitB('stand', mats.blackPlastic);
+      setDecor(fitB('body', own(new THREE.MeshStandardMaterial({ color: 0xe8b632, roughness: 0.55 }))), bumperDecor(q), 0.8);
+      fitB('stand', R3.plasticBlack);
       const scr = screen(384, 160, M.x0 + 2, M.x1 - 2, M.y0, M.h * 0.62, M.h * 0.84);
-      const dial = button(mats.blackPlastic, (M.x0 + M.x1) / 2, M.y0, M.h * 0.42, 3.2, 1.2);
+      const dial = button(R3.plasticBlack, (M.x0 + M.x1) / 2, M.y0, M.h * 0.42, 3.2, 1.2);
       const pointer = shadowed(new THREE.Mesh(unitBox, own(new THREE.MeshStandardMaterial({ color: 0xffffff }))));
       body.add(pointer);
-      button(mats.steel, M.x0 + 3.5, M.y0, M.h * 0.56, 0.9);
-      button(mats.steel, M.x1 - 3.5, M.y0, M.h * 0.56, 0.9);
-      const fuse = button(mats.darkMetal, (M.x0 + M.x1) / 2, M.y0, M.h * 0.12, 0.8, 0.6);
+      button(R3.brushedSteel, M.x0 + 3.5, M.y0, M.h * 0.56, 0.9);
+      button(R3.brushedSteel, M.x1 - 3.5, M.y0, M.h * 0.56, 0.9);
+      const fuse = button(R3.anodBlack, (M.x0 + M.x1) / 2, M.y0, M.h * 0.12, 0.8, 0.6);
       button(red, M.redX, M.y0, M.jackZ, 0.6, 0.6);
-      button(mats.blackPlastic, M.blackX, M.y0, M.jackZ, 0.6, 0.6);
+      button(R3.plasticBlack, M.blackX, M.y0, M.jackZ, 0.6, 0.6);
       const cR = makeCable(body, cableGeo, red, 14);
-      const cB = makeCable(body, cableGeo, mats.blackPlastic, 14);
+      const cB = makeCable(body, cableGeo, R3.plasticBlack, 14);
       const tR = shadowed(new THREE.Mesh(cylGeo, red));
-      const tB = shadowed(new THREE.Mesh(cylGeo, mats.blackPlastic));
+      const tB = shadowed(new THREE.Mesh(cylGeo, R3.plasticBlack));
       body.add(tR, tB);
       extraHit('display', () => [M.x0 + 2, M.x1 - 2, M.y0 - 0.4, M.y0, M.h * 0.62, M.h * 0.84]);
       extraHit('dial', () => [(M.x0 + M.x1) / 2 - 3.4, (M.x0 + M.x1) / 2 + 3.4, M.y0 - 1.4, M.y0, M.h * 0.42 - 3.4, M.h * 0.42 + 3.4]);
@@ -351,7 +357,7 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
         const cz = M.h * 0.42;
         pointer.position.copy(S3(cx + Math.sin(-ang) * 2, M.y0 - 1.25, cz + Math.cos(ang) * 2));
         pointer.scale.set(0.4, 0.4, 0.1);
-        fuse.material = m.fuseOk ? mats.darkMetal : red;
+        fuse.material = m.fuseOk ? R3.anodBlack : red;
         for (const [which, cable, tip] of [['red', cR, tR], ['black', cB, tB]] as const) {
           const jack = { x: which === 'red' ? M.redX : M.blackX, y: M.y0 - 0.6, z: M.jackZ };
           const end = probePos(w, which);
@@ -377,15 +383,15 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
       const C = G.sensors[sid];
       fitB('body', own(new THREE.MeshStandardMaterial({ color: sid === 'cs1' ? 0x2f7fd1 : 0x7d3fb5, roughness: 0.5 })));
       const scr = topScreen(320, 128, C.x0 + 1, C.x1 - 1, C.y0 + 3.6, C.y1 - 0.6, C.h);
-      const bZero = topButton(mats.steel, C.x0 + 2, C.y0 + 1.6, C.h, 0.7);
-      const bRate = topButton(mats.steel, (C.x0 + C.x1) / 2, C.y0 + 1.6, C.h, 0.7);
-      const bCal = topButton(mats.steel, C.x1 - 2, C.y0 + 1.6, C.h, 0.7);
+      const bZero = topButton(R3.brushedSteel, C.x0 + 2, C.y0 + 1.6, C.h, 0.7);
+      const bRate = topButton(R3.brushedSteel, (C.x0 + C.x1) / 2, C.y0 + 1.6, C.h, 0.7);
+      const bCal = topButton(R3.brushedSteel, C.x1 - 2, C.y0 + 1.6, C.h, 0.7);
       void bZero;
       void bRate;
       const la = makeCable(body, cableGeo, red, 14);
-      const lb = makeCable(body, cableGeo, mats.blackPlastic, 14);
+      const lb = makeCable(body, cableGeo, R3.plasticBlack, 14);
       const ta = shadowed(new THREE.Mesh(cylGeo, red));
-      const tb = shadowed(new THREE.Mesh(cylGeo, mats.blackPlastic));
+      const tb = shadowed(new THREE.Mesh(cylGeo, R3.plasticBlack));
       body.add(ta, tb);
       extraHit('zero', () => [C.x0 + 1, C.x0 + 3, C.y0 + 0.6, C.y0 + 2.6, C.h, C.h + 0.8]);
       extraHit('rate', () => [(C.x0 + C.x1) / 2 - 1, (C.x0 + C.x1) / 2 + 1, C.y0 + 0.6, C.y0 + 2.6, C.h, C.h + 0.8]);
@@ -398,7 +404,7 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
       update = (ctx) => {
         const w = ctx.world;
         const s = w.sensors[sid];
-        bCal.material = s.calibrated ? green : mats.steel;
+        bCal.material = s.calibrated ? green : R3.brushedSteel;
         const p = w.parts[sid];
         for (const [end, cable, tip] of [['a', la, ta], ['b', lb, tb]] as const) {
           const jack = { x: (C.x0 + C.x1) / 2 + (end === 'a' ? -2 : 2), y: C.y1, z: C.h * 0.5 };
@@ -424,7 +430,7 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
       // Cuerpo en la caja del dominio y dos patas del cuerpo al agujero (o a la bandeja).
       const isR = o.kind === 'resistor';
       const bodyMat = isR ? own(new THREE.MeshStandardMaterial({ color: 0xd9c08f, roughness: 0.6 }))
-        : o.kind === 'switch' ? mats.blackPlastic : own(new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffc040, emissiveIntensity: 0, roughness: 0.2, transparent: true, opacity: 0.85 }));
+        : o.kind === 'switch' ? R3.plasticBlack : own(new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffc040, emissiveIntensity: 0, roughness: 0.2, transparent: true, opacity: 0.85 }));
       const core = shadowed(new THREE.Mesh(isR ? cylGeo : unitBox, bodyMat));
       body.add(core);
       fitted.push({ mesh: new THREE.Object3D(), obj: id, part: 'body' });
@@ -436,7 +442,7 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
           bands.push(b);
         }
       }
-      const lever = o.kind === 'switch' ? shadowed(new THREE.Mesh(unitBox, mats.steel)) : null;
+      const lever = o.kind === 'switch' ? shadowed(new THREE.Mesh(unitBox, R3.brushedSteel)) : null;
       if (lever) body.add(lever);
       const legs = [new THREE.Mesh(cylGeo, wireMat), new THREE.Mesh(cylGeo, wireMat)];
       body.add(...legs);
@@ -527,6 +533,8 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
     if (m.isMesh && m.geometry && m.geometry !== unitBox && m.geometry !== cylGeo && m.geometry !== cableGeo) disposables.push(m.geometry);
   });
 
+  realizeMaterials(disposables, q);
+
   return {
     group,
     update: (ctx, ob) => {
@@ -541,7 +549,7 @@ export function createObjVisualF(o: F20Object, w0: FrameCtxF['world'], q: Qualit
       for (const f of fitted) {
         const b = at(f.obj, f.part);
         f.mesh.visible = !!b;
-        if (b && (f.mesh as THREE.Mesh).isMesh) fitBox(f.mesh, b);
+        if (b && (f.mesh as THREE.Mesh).isMesh && !kitFit(f as KitFitted, b, q, unitBox)) fitBox(f.mesh, b);
       }
       let n = 0;
       for (const s of all) {

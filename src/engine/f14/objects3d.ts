@@ -15,6 +15,8 @@ import { GEOF14, anchorXdCm, solidsF14, type Box, type Solid } from '../../simul
 import { cameraDisplayF14, drivingF14, forceDisplayF14, rangeMF14, recordingF14 } from '../../simulation/f14-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { bevelCylinder, realMaterials } from '../renderers/realism';
+import { dressScreen, kitFit, railDecor, realizeMaterials, setDecor } from '../renderers/fitKit';
 import type { FrameCtxF } from './F14Lab3D';
 import { dialFace, homeOf, objRoom } from './layout';
 
@@ -124,6 +126,8 @@ const LOGGER_PLUGS: Array<[string, number]> = [['plugC', 5.4], ['plugF', 3.5], [
 
 export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: QualityLevel, _ghost?: () => { id: string; x: number; y: number; z: number } | null): ObjHandleF {
   const mats = materials(q);
+  // Kit de realismo: metal cepillado, anodizado, plástico y pintura con textura en lugar de colores lisos.
+  const R3 = realMaterials(q);
   const seg = q === 'LOW' ? 14 : q === 'MEDIUM' ? 22 : 32;
   const group = new THREE.Group();
   const disposables: Array<THREE.BufferGeometry | THREE.Material | THREE.Texture> = [];
@@ -132,10 +136,10 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
     disposables.push(m);
     return m;
   };
-  const cylGeo = own(new THREE.CylinderGeometry(1, 1, 1, seg));
+  const cylGeo = own(bevelCylinder(seg, 0.06));
   const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
   const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45 }));
-  const brass = own(new THREE.MeshStandardMaterial({ color: 0xb8913a, metalness: 0.8, roughness: 0.3 }));
+  const brass = R3.brass;
   const springSteel = own(new THREE.MeshStandardMaterial({ color: 0xa9b2ba, metalness: 0.85, roughness: 0.28 }));
   const alu = own(new THREE.MeshStandardMaterial({ color: 0xb9c2ca, metalness: 0.75, roughness: 0.35 }));
   const cable = own(new THREE.MeshStandardMaterial({ color: 0x24282d, roughness: 0.7 }));
@@ -178,14 +182,14 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
 
   switch (o.kind) {
     case 'base': {
-      fitB('plate', mats.darkMetal);
-      fitB('mount', mats.darkMetal);
+      fitB('plate', R3.anodBlack);
+      fitB('mount', R3.anodBlack);
       // Trabas de la base (verde: asegurada; roja: suelta) con su palanca.
       const lockA = fitC('lockA', red);
       const lockB = fitC('lockB', red);
       const handleGeo = new THREE.BoxGeometry(3.2, 0.5, 0.6);
-      const hA = shadowed(new THREE.Mesh(handleGeo, mats.blackPlastic));
-      const hB = shadowed(new THREE.Mesh(handleGeo, mats.blackPlastic));
+      const hA = shadowed(new THREE.Mesh(handleGeo, R3.plasticBlack));
+      const hB = shadowed(new THREE.Mesh(handleGeo, R3.plasticBlack));
       hA.position.copy(S3(G.base.lockAX, G.base.lockY, G.base.h + 1.75));
       hB.position.copy(S3(G.base.lockBX, G.base.lockY, G.base.h + 1.75));
       body.add(hA, hB);
@@ -198,9 +202,9 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'rail': {
-      fitB('beam', alu);
-      fitB('endL', mats.blackPlastic);
-      fitB('endR', mats.blackPlastic);
+      setDecor(fitB('beam', alu), railDecor(q, 'none'), 0.3);
+      fitB('endL', R3.plasticBlack);
+      fitB('endR', R3.plasticBlack);
       // Regla impresa en el frente de la guía (cm desde la marca de equilibrio) y marca roja en x = 200.
       const len = G.rail.x1 - G.rail.x0;
       const k = 16;
@@ -239,8 +243,8 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
       const index = new THREE.Mesh(new THREE.PlaneGeometry(0.3, G.glider.finZ1 - G.glider.finZ0), own(new THREE.MeshBasicMaterial({ color: 0xffffff })));
       body.add(index);
       // Orejas del resorte (izquierda) y del vástago (derecha).
-      const lugL = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.15, 8, 16), mats.steel));
-      const lugR = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.15, 8, 16), mats.steel));
+      const lugL = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.15, 8, 16), R3.brushedSteel));
+      const lugR = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.15, 8, 16), R3.brushedSteel));
       lugL.rotation.y = lugR.rotation.y = Math.PI / 2;
       body.add(lugL, lugR);
       ringR = 7;
@@ -259,7 +263,7 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'accel': {
-      fitB('box', mats.blackPlastic);
+      fitB('box', R3.plasticBlack);
       const led = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), own(new THREE.MeshBasicMaterial({ color: 0x333333 })));
       const ledOn = own(new THREE.MeshBasicMaterial({ color: 0x38e070 }));
       const ledOff = led.material as THREE.MeshBasicMaterial;
@@ -302,7 +306,7 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
       const dial = new THREE.Mesh(new THREE.CircleGeometry(2.3, 48), own(new THREE.MeshBasicMaterial({ map: dialTex.tex })));
       body.add(dial);
       // Horquilla del vástago (articulación con el carro): roja si quedó invertida.
-      const clevis = shadowed(new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 1.4), mats.darkMetal));
+      const clevis = shadowed(new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.BoxGeometry(1.2, 1.4, 1.4), R3.anodBlack));
       body.add(clevis);
       extraHit('dial', (ctx) => {
         const f = dialFace(ctx.world);
@@ -324,14 +328,14 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
         if (r) {
           clevis.visible = w.damper.attached && w.glider.onRail && !w.glider.crashed;
           clevis.position.copy(S3(r[0] + 0.6, (r[2] + r[3]) / 2, (r[4] + r[5]) / 2));
-          clevis.material = w.damper.inverted ? red : mats.darkMetal;
+          clevis.material = w.damper.inverted ? red : R3.anodBlack;
         }
       };
       break;
     }
     case 'motor': {
       fitB('box', own(new THREE.MeshStandardMaterial({ color: 0x35506b, roughness: 0.55, metalness: 0.2 })));
-      fitB('guide', mats.steel);
+      fitB('guide', R3.brushedSteel);
       fitB('pendant', own(new THREE.MeshStandardMaterial({ color: 0x2b2f35, roughness: 0.6 })));
       const Pd = G.pendant;
       const yc = (Pd.y0 + Pd.y1) / 2;
@@ -342,8 +346,8 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
       const lever = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.2, 0.5), mats.chrome));
       lever.position.copy(S3(PENDANT_BTNS[1][1], yc, Pd.h + 1));
       const knobGeo = own(new THREE.CylinderGeometry(1.2, 1.3, 1.2, 20));
-      const knobF = shadowed(new THREE.Mesh(knobGeo, mats.blackPlastic));
-      const knobA = shadowed(new THREE.Mesh(knobGeo, mats.blackPlastic));
+      const knobF = shadowed(new THREE.Mesh(knobGeo, R3.plasticBlack));
+      const knobA = shadowed(new THREE.Mesh(knobGeo, R3.plasticBlack));
       knobF.position.copy(S3(PENDANT_BTNS[2][1], yc, Pd.h + 0.6));
       knobA.position.copy(S3(PENDANT_BTNS[3][1], yc, Pd.h + 0.6));
       const tick = new THREE.BoxGeometry(0.25, 0.1, 1.1);
@@ -360,6 +364,7 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
       own(lcd.tex);
       const screen = new THREE.Mesh(new THREE.PlaneGeometry(10, 3.75), own(new THREE.MeshBasicMaterial({ map: lcd.tex })));
       screen.position.copy(S3(Pd.x0 + 6.5, Pd.y0 - 0.02, Pd.h / 2));
+      dressScreen(screen, q);
       body.add(screen);
       let last = '';
       ringR = 18;
@@ -389,10 +394,10 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
     case 'eccentric': {
       // Disco de la excéntrica (gira con la fase del motor), muñón, biela y anclaje deslizante.
       const disk = fitC('disk', own(new THREE.MeshStandardMaterial({ color: 0x8a96a3, metalness: 0.8, roughness: 0.3 })), 'cylY');
-      fitB('anchor', mats.darkMetal);
+      fitB('anchor', R3.anodBlack);
       const pin = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.4, 12), brass));
       pin.rotation.x = Math.PI / 2;
-      const rod = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.35, 0.35, 1, 8)), mats.steel));
+      const rod = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.35, 0.35, 1, 8)), R3.brushedSteel));
       const spoke = new THREE.Mesh(new THREE.BoxGeometry(G.ecc.r * 1.8, 0.35, 0.08), own(new THREE.MeshBasicMaterial({ color: 0x1f262d })));
       body.add(pin, rod, spoke);
       ringR = 8;
@@ -415,7 +420,7 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'force': {
-      fitB('cell', mats.steel);
+      fitB('cell', R3.brushedSteel);
       const led = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), own(new THREE.MeshBasicMaterial({ color: 0x333333 })));
       const ledOn = own(new THREE.MeshBasicMaterial({ color: 0x38e070 }));
       const ledOff = led.material as THREE.MeshBasicMaterial;
@@ -446,8 +451,8 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
     case 'camera': {
       // Trípode (tres patas y columna dentro de la caja del pie) y cabezal con lente hacia la guía.
       const K = G.camera;
-      const legs = [0, 1, 2].map(() => shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.3, 0.3, 1, 6)), mats.blackPlastic)));
-      const column = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.6, 0.6, 1, 10)), mats.darkMetal));
+      const legs = [0, 1, 2].map(() => shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.3, 0.3, 1, 6)), R3.plasticBlack)));
+      const column = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.6, 0.6, 1, 10)), R3.anodBlack));
       stretch(column, S3(K.x, K.y, 10), S3(K.x, K.y, K.h));
       legs.forEach((l, i) => {
         const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
@@ -455,8 +460,8 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
       });
       body.add(column, ...legs);
       const head = new THREE.Group();
-      const shell = shadowed(new THREE.Mesh(new THREE.BoxGeometry(7, K.head, 7), mats.blackPlastic));
-      const lens = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 1.2, 20), mats.darkMetal));
+      const shell = shadowed(new THREE.Mesh(new THREE.BoxGeometry(7, K.head, 7), R3.plasticBlack));
+      const lens = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 1.2, 20), R3.anodBlack));
       lens.rotation.x = Math.PI / 2;
       lens.position.set(0, 0, 3.5 + 0.6);
       const glassL = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), own(new THREE.MeshStandardMaterial({ color: 0x223355, metalness: 0.9, roughness: 0.1 })));
@@ -508,6 +513,7 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
       own(scr.tex);
       const screen = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 5.3), own(new THREE.MeshBasicMaterial({ map: scr.tex })));
       screen.position.copy(S3(x0 + 6.2, front - 0.03, 3.6));
+      dressScreen(screen, q);
       body.add(screen);
       const btnGeo = own(new THREE.CylinderGeometry(0.75, 0.75, 0.5, 16));
       const keyMat = own(new THREE.MeshStandardMaterial({ color: 0xe6e9ec, roughness: 0.5 }));
@@ -565,6 +571,8 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
     if (m.isMesh && m.geometry && m.geometry !== unitBox) disposables.push(m.geometry);
   });
 
+  realizeMaterials(disposables, q);
+
   return {
     group,
     update: (ctx, ob) => {
@@ -579,7 +587,7 @@ export function createObjVisualF(o: F14Object, _w0: FrameCtxF['world'], q: Quali
       for (const f of fitted) {
         const b = at(f.obj, f.part);
         f.mesh.visible = !!b;
-        if (b) FIT[f.shape](f.mesh, b);
+        if (b && !kitFit(f, b, q, unitBox)) FIT[f.shape](f.mesh, b);
       }
       let n = 0;
       for (const s of all) {
