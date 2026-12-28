@@ -17,6 +17,8 @@ import {
 } from '../../simulation/f24-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { bevelCylinder, realMaterials } from '../renderers/realism';
+import { buttonRing, dressScreen, kitFit, realizeMaterials } from '../renderers/fitKit';
 import type { FrameCtxF } from './F24Lab3D';
 import { homeOf, objRoom, restRoom } from './layout';
 
@@ -122,6 +124,8 @@ function cable(parent: THREE.Object3D, mat: THREE.Material, r: number, pts: Arra
 
 export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): ObjHandleF {
   const mats = materials(q);
+  // Kit de realismo: metal cepillado, anodizado, plástico y pintura con textura en lugar de colores lisos.
+  const R3 = realMaterials(q);
   const seg = q === 'LOW' ? 14 : q === 'MEDIUM' ? 22 : 32;
   const group = new THREE.Group();
   const disposables: Array<THREE.BufferGeometry | THREE.Material | THREE.Texture> = [];
@@ -130,7 +134,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     disposables.push(m);
     return m;
   };
-  const cylGeo = own(new THREE.CylinderGeometry(1, 1, 1, seg));
+  const cylGeo = own(bevelCylinder(seg, 0.06));
   const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
   const blue = own(new THREE.MeshStandardMaterial({ color: 0x2c5fb8, roughness: 0.45 }));
   const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45 }));
@@ -184,6 +188,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     const m = new THREE.Mesh(own(new THREE.PlaneGeometry(x1 - x0, z1 - z0)), own(new THREE.MeshBasicMaterial({ map: s.tex, toneMapped: false })));
     m.position.copy(S3((x0 + x1) / 2, y - 0.05, (z0 + z1) / 2));
     body.add(m);
+    dressScreen(m, q);
     return s;
   };
   /** Pantalla horizontal sobre una cara superior (z = `z`). */
@@ -194,6 +199,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     m.rotation.x = -Math.PI / 2;
     m.position.copy(S3((x0 + x1) / 2, (y0 + y1) / 2, z + 0.03));
     body.add(m);
+    dressScreen(m, q);
     return s;
   };
   /** Botón o perilla sobre el frente: cilindro con el eje a lo largo de y. */
@@ -203,6 +209,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     m.scale.set(r, d, r);
     m.position.copy(S3(x, y - d / 2, z));
     body.add(m);
+    buttonRing(m, q);
     return m;
   };
   const every = (s: number) => {
@@ -220,18 +227,18 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
 
   switch (o.kind) {
     case 'base': {
-      fitB('plate', mats.darkMetal);
+      fitB('plate', R3.anodBlack);
       fitB('bearing0', alu);
       fitB('bearing1', alu);
       ringR = 40;
       break;
     }
     case 'crank': {
-      fitC('shaft', mats.steel, 'cylX');
+      fitC('shaft', R3.brushedSteel, 'cylX');
       fitB('pillar', greyCase);
       fitC('gear', brass, 'cylX');
       // Brazo y empuñadura siguen el ángulo real de la manivela.
-      const arm = shadowed(new THREE.Mesh(unitBox, mats.steel));
+      const arm = shadowed(new THREE.Mesh(unitBox, R3.brushedSteel));
       body.add(arm);
       const handle = fitC('handle', red, 'cylX');
       ringR = 9;
@@ -273,7 +280,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       spin.position.copy(S3(0, G.axisY, G.axisZ));
       body.add(spin);
       const cap = (x0: number, x1: number) => {
-        const m = shadowed(new THREE.Mesh(cylGeo, mats.blackPlastic));
+        const m = shadowed(new THREE.Mesh(cylGeo, R3.plasticBlack));
         m.rotation.z = Math.PI / 2;
         m.scale.set(Cl.r, x1 - x0, Cl.r);
         m.position.set(mid(x0, x1), 0, 0);
@@ -309,7 +316,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
         loop.add(m);
       }
       spin.add(loop);
-      const index = new THREE.Mesh(unitBox, mats.plasticWhite);
+      const index = new THREE.Mesh(unitBox, R3.paintLight);
       index.position.set(Cl.x1 + 0.02, Cl.r * 0.7, 0);
       index.scale.set(0.05, 0.9, 0.5);
       spin.add(index);
@@ -325,7 +332,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     case 'magnets': {
       const front = fitB('front', red);
       const back = fitB('back', blue);
-      fitB('yoke', mats.darkMetal);
+      fitB('yoke', R3.anodBlack);
       ringR = 12;
       update = (ctx) => {
         const f = ctx.world.magnets.flipped;
@@ -345,12 +352,12 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       break;
     }
     case 'brake': {
-      fitC('disc', mats.steel, 'cylX');
+      fitC('disc', R3.brushedSteel, 'cylX');
       fitB('caliper', red);
-      const knob = fitB('knob', mats.blackPlastic);
+      const knob = fitB('knob', R3.plasticBlack);
       ringR = 6;
       update = (ctx) => {
-        knob.material = ctx.world.brake > 0 ? mats.plasticYellow : mats.blackPlastic;
+        knob.material = ctx.world.brake > 0 ? mats.plasticYellow : R3.plasticBlack;
       };
       break;
     }
@@ -388,7 +395,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     }
     case 'tacho': {
       fitB('stand', greyCase);
-      fitB('head', mats.blackPlastic);
+      fitB('head', R3.plasticBlack);
       const T = G.tacho;
       const scr = screen(192, 96, T.x0 + 0.5, T.x1 - 0.5, T.y0, 5, 10);
       const tick = every(0.2);
@@ -402,7 +409,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       break;
     }
     case 'terminals': {
-      fitB('block', mats.blackPlastic);
+      fitB('block', R3.plasticBlack);
       fitC('postRed', wireRed, 'cyl');
       fitC('postBlack', wireBlack, 'cyl');
       // Cables a la carga (pasan por la pinza de corriente) y puntas del voltímetro.
@@ -457,7 +464,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     case 'load': {
       const L = G.load;
       fitB('box', greyCase);
-      const knob = fitC('knob', mats.blackPlastic, 'cyl');
+      const knob = fitC('knob', R3.plasticBlack, 'cyl');
       const sw = fitB('switch', red);
       fitC('lamp', lampMat, 'cyl');
       const cl = fitB('clampL', red);
@@ -490,7 +497,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       fitB('body', mats.plasticYellow);
       const scr = screen(320, 140, V.x0 + 2, V.x1 - 2, V.y0, V.h * 0.55, V.h * 0.9);
       const pw = button(red, V.x0 + 4, V.y0, V.h * 0.3, 1.1);
-      button(mats.blackPlastic, mid(V.x0, V.x1) + 3, V.y0, V.h * 0.3, 2.4, 1.2);
+      button(R3.plasticBlack, mid(V.x0, V.x1) + 3, V.y0, V.h * 0.3, 2.4, 1.2);
       extraHit('power', () => [V.x0 + 2.5, V.x0 + 5.5, V.y0 - 1, V.y0, V.h * 0.3 - 1.5, V.h * 0.3 + 1.5]);
       extraHit('display', () => [V.x0 + 2, V.x1 - 2, V.y0 - 0.4, V.y0, V.h * 0.55, V.h * 0.9]);
       const tick = every(0.2);
@@ -548,6 +555,8 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     if (m.isMesh && m.geometry && m.geometry !== unitBox && m.geometry !== cylGeo) disposables.push(m.geometry);
   });
 
+  realizeMaterials(disposables, q);
+
   return {
     group,
     update: (ctx, ob) => {
@@ -562,7 +571,8 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       for (const f of fitted) {
         const b = at(f.obj, f.part);
         f.mesh.visible = !!b;
-        if (b) FIT[f.shape](f.mesh, b);
+        // Cajas redondeadas a medida, con tornillos o patas según la pieza (ver fitKit).
+        if (b && !kitFit(f, b, q, unitBox)) FIT[f.shape](f.mesh, b);
       }
       let n = 0;
       for (const s of all) {
