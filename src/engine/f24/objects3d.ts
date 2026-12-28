@@ -144,7 +144,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
   const alu = own(new THREE.MeshStandardMaterial({ color: 0xb9c2ca, metalness: 0.75, roughness: 0.35 }));
   const graphite = own(new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.8 }));
   const greyCase = own(new THREE.MeshStandardMaterial({ color: 0x5b6670, roughness: 0.55 }));
-  const acrylic = own(new THREE.MeshStandardMaterial({ color: 0xd8eef8, roughness: 0.1, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+  const acrylic = own(new THREE.MeshStandardMaterial({ color: 0xbcd6e4, roughness: 0.05, transparent: true, opacity: 0.1, envMapIntensity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
   const acrylicEdge = own(new THREE.MeshStandardMaterial({ color: 0x8fb7c9, roughness: 0.3 }));
   const wireRed = own(new THREE.MeshStandardMaterial({ color: 0xd0342c, roughness: 0.5 }));
   const wireBlack = own(new THREE.MeshStandardMaterial({ color: 0x15191d, roughness: 0.5 }));
