@@ -274,7 +274,7 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
       const yaw = new THREE.Group();
       const elev = new THREE.Group();
       yaw.add(elev);
-      const barrel = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(2, 2, Lg.barrel, seg), mats.darkMetal));
+      const barrel = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(2, 2, Lg.barrel, seg), realMaterials(q).anodBlack));
       barrel.rotation.z = Math.PI / 2;
       barrel.position.x = -Lg.barrel / 2;
       const housing = shadowed(new THREE.Mesh(new RoundedBoxGeometry(18, 7, 8, 2, 1), blue));
@@ -321,6 +321,35 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
       const pivot = shadowed(new THREE.Mesh(new THREE.BoxGeometry(6, 10, 10), mats.darkMetal));
       pivot.position.set(0, -6, 0);
       yaw.add(prot, knob, zeroBtn, pivot);
+      // Soporte en U hecho a medida: placa base atornillada y dos mejillas con cabeza redondeada que sostienen el eje
+      // del cañón; tapas del eje a los lados. Reemplaza el bloque del pivote.
+      if (q !== 'LOW') {
+        const R3 = realMaterials(q);
+        pivot.visible = false;
+        const cheek = new THREE.Shape();
+        cheek.moveTo(-4, -10.2);
+        cheek.lineTo(4, -10.2);
+        cheek.lineTo(4, 0);
+        cheek.absarc(0, 0, 4, 0, Math.PI, false);
+        cheek.lineTo(-4, -10.2);
+        const cheekGeo = new THREE.ExtrudeGeometry(cheek, { depth: 0.8, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelSegments: 2, curveSegments: 16 });
+        for (const z of [2.7, -3.5]) {
+          const c = shadowed(new THREE.Mesh(cheekGeo, R3.anodBlack));
+          c.position.z = z;
+          yaw.add(c);
+          const cap = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.5, 24), R3.anodBlack));
+          cap.rotation.x = Math.PI / 2;
+          cap.position.z = z > 0 ? z + 1.1 : z - 0.35;
+          yaw.add(cap);
+        }
+        const plate = shadowed(new THREE.Mesh(roundedBox(14, 1.2, 11, 0.4, 2), R3.anodBlack));
+        plate.position.y = -10.4;
+        yaw.add(plate);
+        for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) screwAt(yaw, q, sx * 5.6, -9.8, sz * 4.3, 0.35);
+        const slot = new THREE.Mesh(roundedBox(Lg.barrel * 0.7, 0.12, 0.7, 0.05, 1), R3.plasticBlack);
+        slot.position.set(-Lg.barrel * 0.55, 2.0, 0);
+        elev.add(slot);
+      }
       body.add(yaw);
       const hPlunger = hit(new THREE.BoxGeometry(6, 4, 4), id, 'plunger');
       elev.add(hPlunger);
