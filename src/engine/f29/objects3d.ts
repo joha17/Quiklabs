@@ -16,6 +16,8 @@ import { GEOF29, carriageX, detectorXY, elementFrame, solidsF29, type Box, type 
 import { benchImageF29, meterDisplayF29, traceF29 } from '../../simulation/f29-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { bevelCylinder, realMaterials } from '../renderers/realism';
+import { buttonRing, carriageDecor, dressScreen, kitFit, railDecor, realizeMaterials, setDecor } from '../renderers/fitKit';
 import type { FrameCtxF } from './F29Lab3D';
 import { RAIL_INDEX_Z, homeOf, objRoom } from './layout';
 
@@ -102,6 +104,8 @@ export const BEAM_COLOR: Record<FilterColor, number> = { none: 0xffffff, red: 0x
 
 export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _ghost?: () => { id: string; x: number; y: number; z: number } | null): ObjHandleF {
   const mats = materials(q);
+  // Kit de realismo: metal cepillado, anodizado, plástico y pintura con textura en lugar de colores lisos.
+  const R3 = realMaterials(q);
   const seg = q === 'LOW' ? 20 : q === 'MEDIUM' ? 32 : 48;
   const group = new THREE.Group();
   const disposables: Array<THREE.BufferGeometry | THREE.Material | THREE.Texture> = [];
@@ -110,7 +114,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
     disposables.push(m);
     return m;
   };
-  const cylGeo = own(new THREE.CylinderGeometry(1, 1, 1, seg));
+  const cylGeo = own(bevelCylinder(seg, 0.06));
   const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
   const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45, emissive: 0x0b3b1c }));
   const brass = own(new THREE.MeshStandardMaterial({ color: 0xb8913a, metalness: 0.8, roughness: 0.3 }));
@@ -158,6 +162,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
     const m = new THREE.Mesh(own(new THREE.PlaneGeometry(x1 - x0, z1 - z0)), own(new THREE.MeshBasicMaterial({ map: s.tex, toneMapped: false })));
     m.position.copy(S3((x0 + x1) / 2, y - 0.05, (z0 + z1) / 2));
     body.add(m);
+    dressScreen(m, q);
     return s;
   };
   /** Botón sobre el frente: cilindro con el eje a lo largo de y. */
@@ -167,6 +172,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
     m.scale.set(r, d, r);
     m.position.copy(S3(x, y - d / 2, z));
     body.add(m);
+    buttonRing(m, q);
     return m;
   };
   /** Botón sobre la tapa: cilindro vertical. */
@@ -216,7 +222,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
     case 'lamp': {
       const L = G.lamp;
       fitB('body', greyCase);
-      fitB('nose', mats.darkMetal);
+      fitB('nose', R3.anodBlack);
       const filter = fitB('filter', own(new THREE.MeshStandardMaterial({ color: 0x39ff6a, transparent: true, opacity: 0.8, roughness: 0.2 })));
       fitC('screw', brass, 'cylX');
       // Rendija en la cara de salida: una ranura simple o tres.
@@ -253,7 +259,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
       break;
     }
     case 'platform': {
-      fitC('base', mats.darkMetal);
+      fitC('base', R3.anodBlack);
       fitC('disc', mats.enamel);
       const lock = fitB('lock', red);
       // Transportador impreso: gira con el disco. 0° (rojo) es la normal de referencia hacia la fuente.
@@ -378,16 +384,16 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
     }
     case 'planeMirror': {
       // Sobre el disco: placa orientada en el marco del elemento (cara plateada hacia la normal). En la bandeja: acostada.
-      const flat = fitB('body', mats.darkMetal);
+      const flat = fitB('body', R3.anodBlack);
       const rig = new THREE.Group();
-      const plate = shadowed(new THREE.Mesh(unitBox, mats.darkMetal));
+      const plate = shadowed(new THREE.Mesh(unitBox, R3.anodBlack));
       const face = new THREE.Mesh(unitBox, silver);
       const t = G.mirrorPlate.t;
       plate.scale.set(t, G.mirrorPlate.h, G.mirrorPlate.len);
       plate.position.set(t / 2 + 0.03, G.mirrorPlate.h / 2, 0);
       face.scale.set(0.04, G.mirrorPlate.h - 0.2, G.mirrorPlate.len - 0.2);
       face.position.set(0.02, G.mirrorPlate.h / 2, 0);
-      const foot = shadowed(new THREE.Mesh(unitBox, mats.blackPlastic));
+      const foot = shadowed(new THREE.Mesh(unitBox, R3.plasticBlack));
       foot.scale.set(2.2, 0.6, 4);
       foot.position.set(1.1, 0.3, 0);
       rig.add(plate, face, foot);
@@ -403,7 +409,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
         rig.position.copy(S3(f.C[0], f.C[1], G.discTop));
         // Eje local +x = −n̂ (hacia el respaldo): giro α alrededor de la vertical.
         rig.rotation.set(0, f.alpha * DEG, 0);
-        (face.material as THREE.MeshStandardMaterial) = w.damaged[id] ? mats.steel : silver;
+        (face.material as THREE.MeshStandardMaterial) = w.damaged[id] ? R3.brushedSteel : silver;
       };
       break;
     }
@@ -441,7 +447,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
     }
     case 'detector': {
       const head = new THREE.Group();
-      const box = shadowed(new THREE.Mesh(unitBox, mats.blackPlastic));
+      const box = shadowed(new THREE.Mesh(unitBox, R3.plasticBlack));
       const D = G.detector;
       box.scale.set(2 * D.half, D.h, 2 * D.half);
       box.position.y = D.h / 2;
@@ -452,7 +458,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
       body.add(head);
       const arm = shadowed(new THREE.Mesh(unitBox, alu));
       body.add(arm);
-      const cable = shadowed(new THREE.Mesh(cylGeo, mats.blackPlastic));
+      const cable = shadowed(new THREE.Mesh(cylGeo, R3.plasticBlack));
       body.add(cable);
       ringR = 4;
       update = (ctx) => {
@@ -475,9 +481,9 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
       fitB('body', greyCase);
       const scr = screen(320, 128, M.x0 + 2, M.x1 - 2, M.y0, 5, 9);
       const bPw = button(red, M.x0 + 3, M.y0, 2.6, 0.9);
-      const bZero = button(mats.steel, M.x0 + 7, M.y0, 2.6, 0.9);
-      const bRange = button(mats.steel, M.x0 + 11, M.y0, 2.6, 0.9);
-      const plug = button(mats.darkMetal, M.x1 - 3, M.y0, 2.6, 1);
+      const bZero = button(R3.brushedSteel, M.x0 + 7, M.y0, 2.6, 0.9);
+      const bRange = button(R3.brushedSteel, M.x0 + 11, M.y0, 2.6, 0.9);
+      const plug = button(R3.anodBlack, M.x1 - 3, M.y0, 2.6, 1);
       extraHit('power', () => [M.x0 + 1.8, M.x0 + 4.2, M.y0 - 1, M.y0, 1.4, 3.8]);
       extraHit('zero', () => [M.x0 + 5.8, M.x0 + 8.2, M.y0 - 1, M.y0, 1.4, 3.8]);
       extraHit('range', () => [M.x0 + 9.8, M.x0 + 12.2, M.y0 - 1, M.y0, 1.4, 3.8]);
@@ -489,9 +495,9 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
         const w = ctx.world;
         const d = w.detector;
         bPw.material = d.on ? green : red;
-        plug.material = d.connected ? green : mats.darkMetal;
-        bZero.material = d.zeroedRange === d.range ? green : mats.steel;
-        bRange.material = d.range === 'low' ? brass : mats.steel;
+        plug.material = d.connected ? green : R3.anodBlack;
+        bZero.material = d.zeroedRange === d.range ? green : R3.brushedSteel;
+        bRange.material = d.range === 'low' ? brass : R3.brushedSteel;
         acc += ctx.dt;
         if (acc < 0.15) return;
         acc = 0;
@@ -510,7 +516,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
       break;
     }
     case 'bench': {
-      fitB('rail', alu);
+      setDecor(fitB('rail', alu), railDecor(q), 0.35);
       // Regla impresa sobre la cara superior del riel, delante del eje: cero en x0.
       const s = canvasTex(4096, 96, (g) => drawScale(g, 4096, 96, B.len, 0, 0, B.len));
       own(s.tex);
@@ -523,9 +529,9 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
       break;
     }
     case 'mirrorHolder': {
-      fitB('carriage', alu);
-      fitC('post', mats.darkMetal);
-      fitB('ring', mats.darkMetal);
+      setDecor(fitB('carriage', alu), carriageDecor(q), 0.4);
+      fitC('post', R3.anodBlack);
+      fitB('ring', R3.anodBlack);
       const car = carriageParts('mirror');
       // Diafragma: anillo delante del espejo (abertura chica o grande).
       const iris = new THREE.Mesh(own(new THREE.RingGeometry(1, 5, 48)), own(new THREE.MeshStandardMaterial({ color: 0x15191d, side: THREE.DoubleSide, roughness: 0.8 })));
@@ -552,7 +558,7 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
     }
     case 'sphericalMirror': {
       const dish = fitC('dish', silver, 'cylX');
-      const back = shadowed(new THREE.Mesh(cylGeo, mats.darkMetal));
+      const back = shadowed(new THREE.Mesh(cylGeo, R3.anodBlack));
       body.add(back);
       ringR = 5;
       update = (_ctx, ob, at) => {
@@ -577,8 +583,8 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
       break;
     }
     case 'screen': {
-      fitB('carriage', alu);
-      fitC('post', mats.darkMetal);
+      setDecor(fitB('carriage', alu), carriageDecor(q), 0.4);
+      fitC('post', R3.anodBlack);
       const plate = fitB('plate', mats.paper);
       // Media pantalla: escala en mm hacia abajo desde el eje y la imagen que calcula el dominio.
       const S = G.screen;
@@ -607,8 +613,8 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
       break;
     }
     case 'objectLamp': {
-      fitB('carriage', alu);
-      fitC('post', mats.darkMetal);
+      setDecor(fitB('carriage', alu), carriageDecor(q), 0.4);
+      fitC('post', R3.anodBlack);
       fitB('housing', greyCase);
       const O = G.objLamp;
       const arrowTex = canvasTex(128, 256, () => undefined);
@@ -653,6 +659,8 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
     if (m.isMesh && m.geometry && m.geometry !== unitBox && m.geometry !== cylGeo) disposables.push(m.geometry);
   });
 
+  realizeMaterials(disposables, q);
+
   return {
     group,
     update: (ctx, ob) => {
@@ -662,7 +670,8 @@ export function createObjVisualF(o: F29Object, _w0: F29World, q: QualityLevel, _
       for (const f of fitted) {
         const b = at(f.obj, f.part);
         f.mesh.visible = !!b;
-        if (b) FIT[f.shape](f.mesh, b);
+        // Cajas redondeadas a medida, con tornillos o patas según la pieza (ver fitKit).
+        if (b && !kitFit(f, b, q, unitBox)) FIT[f.shape](f.mesh, b);
       }
       let n = 0;
       for (const s of all) {

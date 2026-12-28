@@ -15,6 +15,7 @@ import { GEOF05 } from '../../simulation/f05-world/geometry';
 import { loadOnBalanceG } from '../../simulation/f05-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { dressScreen, photogateHeads, realizeGroup } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F05Lab3D';
 import {
@@ -229,6 +230,7 @@ export function createObjVisualF(o: F05Object, _w0: F05World, q: QualityLevel, g
     const lcd = lcdTexture(pw, ph);
     own(lcd.texture);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshBasicMaterial({ map: lcd.texture })));
+    dressScreen(m, q);
     return { lcd, mesh: m };
   };
   const button = (r: number, mat: THREE.Material) => shadowed(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.6, 14), mat));
@@ -653,6 +655,7 @@ export function createObjVisualF(o: F05Object, _w0: F05World, q: QualityLevel, g
       const index = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.4, 0.2), own(new THREE.MeshBasicMaterial({ color: 0xd0021b })));
       index.position.set(0, -1.4, PL.w / 2 + 0.3);
       frame.add(postA, postB, top, beam, led, index);
+      photogateHeads(frame, postA, postB, beam.position.y, q, top);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(2, G.h, PL.w + 5), id, 'mount'), 0, G.h / 2 - 2, 0));
       frame.add(at(hit(new THREE.BoxGeometry(2, 3, 1.6), id, 'index'), 0, -1.4, PL.w / 2 + 0.8));
@@ -732,6 +735,9 @@ export function createObjVisualF(o: F05Object, _w0: F05World, q: QualityLevel, g
 
   // Las piezas que se estiran entre dos puntos y las flechas de los diagramas viven en la sala, no dentro del grupo.
   let detached = false;
+
+  // Kit de realismo: cantos redondeados, metal y plástico con textura, relieve en los materiales propios.
+  realizeGroup(group, q, mats, disposables);
 
   return {
     group,

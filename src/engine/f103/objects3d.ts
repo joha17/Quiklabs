@@ -13,6 +13,8 @@ import { FLOOR_Z, GEOF103 } from '../../simulation/f103-world/geometry';
 import { trayPose } from '../../simulation/f103-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { realMaterials, roundedBox } from '../renderers/realism';
+import { dressScreen, photogateHeads, realizeGroup, screwAt } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F103Lab3D';
 import { DEG, LANE, SCREEN_PARK_Y, ballRoom, deckRoom, muzzleRoom, platformRoom, rulerRoom, screenRoom } from './layout';
@@ -180,6 +182,7 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
     const lcd = lcdTexture(pw, ph);
     own(lcd.texture);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshBasicMaterial({ map: lcd.texture })));
+    dressScreen(m, q);
     return { lcd, mesh: m };
   };
   const button = (r: number, mat: THREE.Material) => shadowed(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.6, 14), mat));
@@ -271,7 +274,7 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
       const yaw = new THREE.Group();
       const elev = new THREE.Group();
       yaw.add(elev);
-      const barrel = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(2, 2, Lg.barrel, seg), mats.darkMetal));
+      const barrel = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(2, 2, Lg.barrel, seg), realMaterials(q).anodBlack));
       barrel.rotation.z = Math.PI / 2;
       barrel.position.x = -Lg.barrel / 2;
       const housing = shadowed(new THREE.Mesh(new RoundedBoxGeometry(18, 7, 8, 2, 1), blue));
@@ -285,6 +288,24 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
       cap.rotation.z = Math.PI / 2;
       cap.position.x = 0.8;
       elev.add(barrel, housing, plunger, knobR, cord, cap);
+      // Cañón con abrazaderas, boca de acero y tornillos en la carcasa.
+      if (q !== 'LOW') {
+        const R3 = realMaterials(q);
+        for (const f of [0.15, 0.5, 0.85]) {
+          const band = shadowed(new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.28, 8, 32), R3.brushedSteel));
+          band.rotation.y = Math.PI / 2;
+          band.position.x = -Lg.barrel * f;
+          elev.add(band);
+        }
+        const crown = shadowed(new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.4, 10, 32), R3.brushedSteel));
+        crown.rotation.y = Math.PI / 2;
+        crown.position.x = -0.25;
+        elev.add(crown);
+        for (const [sx, sy] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) screwAt(elev, q, -Lg.barrel - 6 + sx * 7.5, sy * 2.4, 4.02, 0.32, Math.PI / 2);
+        const slot = new THREE.Mesh(roundedBox(10, 0.8, 0.1, 0.04, 1), R3.plasticBlack);
+        slot.position.set(-Lg.barrel - 8, 0, 4.03);
+        elev.add(slot);
+      }
       // Transportador fijo al soporte (lado del operador) con el puntero solidario al cañón.
       const prot = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), own(new THREE.MeshBasicMaterial({ map: own(protractorTexture()), transparent: true, side: THREE.DoubleSide })));
       prot.position.set(9, 9, 4.6);
@@ -300,6 +321,35 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
       const pivot = shadowed(new THREE.Mesh(new THREE.BoxGeometry(6, 10, 10), mats.darkMetal));
       pivot.position.set(0, -6, 0);
       yaw.add(prot, knob, zeroBtn, pivot);
+      // Soporte en U hecho a medida: placa base atornillada y dos mejillas con cabeza redondeada que sostienen el eje
+      // del cañón; tapas del eje a los lados. Reemplaza el bloque del pivote.
+      if (q !== 'LOW') {
+        const R3 = realMaterials(q);
+        pivot.visible = false;
+        const cheek = new THREE.Shape();
+        cheek.moveTo(-4, -10.2);
+        cheek.lineTo(4, -10.2);
+        cheek.lineTo(4, 0);
+        cheek.absarc(0, 0, 4, 0, Math.PI, false);
+        cheek.lineTo(-4, -10.2);
+        const cheekGeo = new THREE.ExtrudeGeometry(cheek, { depth: 0.8, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelSegments: 2, curveSegments: 16 });
+        for (const z of [2.7, -3.5]) {
+          const c = shadowed(new THREE.Mesh(cheekGeo, R3.anodBlack));
+          c.position.z = z;
+          yaw.add(c);
+          const cap = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.5, 24), R3.anodBlack));
+          cap.rotation.x = Math.PI / 2;
+          cap.position.z = z > 0 ? z + 1.1 : z - 0.35;
+          yaw.add(cap);
+        }
+        const plate = shadowed(new THREE.Mesh(roundedBox(14, 1.2, 11, 0.4, 2), R3.anodBlack));
+        plate.position.y = -10.4;
+        yaw.add(plate);
+        for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) screwAt(yaw, q, sx * 5.6, -9.8, sz * 4.3, 0.35);
+        const slot = new THREE.Mesh(roundedBox(Lg.barrel * 0.7, 0.12, 0.7, 0.05, 1), R3.plasticBlack);
+        slot.position.set(-Lg.barrel * 0.55, 2.0, 0);
+        elev.add(slot);
+      }
       body.add(yaw);
       const hPlunger = hit(new THREE.BoxGeometry(6, 4, 4), id, 'plunger');
       elev.add(hPlunger);
@@ -345,6 +395,7 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
       const offKnob = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1, 12), mats.plasticBlue));
       offKnob.position.set(0, -5, 3.5);
       frame.add(postA, postB, top, beam, led, offKnob);
+      photogateHeads(frame, postA, postB, beam.position.y, q, top);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(2, 10, 9), id, 'mount'), 0, 0, 0));
       frame.add(at(hit(new THREE.BoxGeometry(2, 2, 2), id, 'offset'), 0, -5, 3.5));
@@ -690,6 +741,9 @@ export function createObjVisualF(o: F103Object, w0: F103World, q: QualityLevel):
   });
   void green;
   void paperMat;
+
+  // Kit de realismo: cantos redondeados, metal y plástico con textura, relieve en los materiales propios.
+  realizeGroup(group, q, mats, disposables);
 
   return {
     group,

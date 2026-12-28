@@ -14,6 +14,7 @@ import { massOfG } from '../../simulation/f08-world/world';
 import { massZ } from '../../simulation/f08-world/conservation';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { dressScreen, photogateHeads, realizeGroup, turntableBase, turntableDecor } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F08Lab3D';
 import { DEG, SOLID_H, TABLE_TOP, catchRoom, dropLine, dropRoom, gateRoom, objRoom, panRoom, slideRoom, solidAngle, solidRoom } from './layout';
@@ -172,6 +173,7 @@ export function createObjVisualF(o: F08Object, _w0: F08World, q: QualityLevel, _
     const lcd = lcdTexture(pw, ph);
     own(lcd.texture);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshBasicMaterial({ map: lcd.texture })));
+    dressScreen(m, q);
     return { lcd, mesh: m };
   };
   const button = (r: number, mat: THREE.Material) => shadowed(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.6, 14), mat));
@@ -199,7 +201,8 @@ export function createObjVisualF(o: F08Object, _w0: F08World, q: QualityLevel, _
       index.position.set(0, Bs.h + 0.6, GEOF08.table.r + 1.5);
       const clamp = shadowed(new THREE.Mesh(new THREE.BoxGeometry(4, 2.4, 3), red));
       clamp.position.set(Bs.w / 2 - 3, Bs.h + 1.2, Bs.d / 2 - 3);
-      body.add(plate, face, index, clamp);
+      plate.visible = false;
+      body.add(plate, turntableBase(Bs.w, Bs.d, Bs.h, q, { hubH: 2.4, feetInset: 4.5, skip: [[1, 1]] }), face, index, clamp);
       body.add(at(hit(new THREE.BoxGeometry(Bs.w, Bs.h + 0.4, Bs.d), id, 'body'), 0, Bs.h / 2, 0));
       body.add(at(hit(new THREE.BoxGeometry(5, 3.6, 3.8), id, 'clamp'), Bs.w / 2 - 3, Bs.h + 1.2, Bs.d / 2 - 3));
       body.add(at(hit(new THREE.BoxGeometry(5, 2.4, 3.6), id, 'protractor'), 0, Bs.h + 0.8, GEOF08.table.r + 1.5));
@@ -251,6 +254,7 @@ export function createObjVisualF(o: F08Object, _w0: F08World, q: QualityLevel, _
       });
       const wound = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, DRUM.h * 0.8, seg), cord);
       const table = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(TABLE.r, TABLE.r, TABLE.h, seg), mats.darkMetal));
+      turntableDecor(table, TABLE.r, TABLE.h, q);
       table.position.y = TABLE.z + TABLE.h / 2;
       const mark = new THREE.Mesh(new THREE.BoxGeometry(TABLE.r - 1, 0.06, 0.5), own(new THREE.MeshBasicMaterial({ color: 0xffffff })));
       mark.position.set((TABLE.r - 1) / 2, TABLE.z + TABLE.h + 0.04, 0);
@@ -496,6 +500,7 @@ export function createObjVisualF(o: F08Object, _w0: F08World, q: QualityLevel, _
       plug.rotation.x = Math.PI / 2;
       plug.position.set(-3.6, 2.2, 0.8);
       frame.add(postA, postB, back, beamL, led, plug);
+      photogateHeads(frame, postA, postB, beamL.position.y, q, back);
       body.add(frame);
       frame.add(at(hit(new THREE.BoxGeometry(9, 6, 2), id, 'mount'), 0, 0, -1.4));
       frame.add(at(hit(new THREE.BoxGeometry(1.6, 1.6, 1.6), id, 'plug'), -3.6, 2.2, 0.9));
@@ -708,6 +713,9 @@ export function createObjVisualF(o: F08Object, _w0: F08World, q: QualityLevel, _
 
   // La cuerda vive en la sala, no dentro del grupo de la polea.
   let detached = false;
+
+  // Kit de realismo: cantos redondeados, metal y plástico con textura, relieve en los materiales propios.
+  realizeGroup(group, q, mats, disposables);
 
   return {
     group,

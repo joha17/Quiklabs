@@ -14,6 +14,8 @@ import { GEOF09 } from '../../simulation/f09-world/geometry';
 import { massOfG } from '../../simulation/f09-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { trackProfile } from '../renderers/realism';
+import { dressScreen, realizeGroup, turntableBase, turntableDecor } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F09Lab3D';
 import { DEG, TABLE_TOP, cordRoom, gateRoom, objRoom, orbitRoom, panRoom, rackRoom, slideAngle, slideRoom } from './layout';
@@ -189,6 +191,7 @@ export function createObjVisualF(o: F09Object, _w0: FrameCtxF['world'], q: Quali
     const lcd = lcdTexture(pw, ph);
     own(lcd.texture);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshBasicMaterial({ map: lcd.texture })));
+    dressScreen(m, q);
     return { lcd, mesh: m };
   };
   const button = (r: number, mat: THREE.Material) => shadowed(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.6, 14), mat));
@@ -219,12 +222,9 @@ export function createObjVisualF(o: F09Object, _w0: FrameCtxF['world'], q: Quali
       plate.position.y = Bs.h / 2;
       const bearing = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 2.5, seg), mats.steel));
       bearing.position.y = Bs.h + 1.25;
-      body.add(plate, bearing);
-      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-        const screw = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.2, 12), brass));
-        screw.position.set(sx * (Bs.w / 2 - 3), Bs.h + 0.6, sz * (Bs.d / 2 - 3));
-        body.add(screw);
-      }
+      plate.visible = false;
+      bearing.visible = false;
+      body.add(plate, bearing, turntableBase(Bs.w, Bs.d, Bs.h, q, { hubH: 1.6, feetInset: 5 }));
       const clamp = shadowed(new THREE.Mesh(new THREE.BoxGeometry(5, 2.4, 3), red));
       clamp.position.set(-Bs.w / 2 + 1, Bs.h + 1.2, Bs.d / 2 - 4);
       body.add(clamp);
@@ -292,6 +292,7 @@ export function createObjVisualF(o: F09Object, _w0: FrameCtxF['world'], q: Quali
       const shaft = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, TABLE.z - GEOF09.base.h, 16), mats.steel));
       shaft.position.y = (TABLE.z + GEOF09.base.h) / 2;
       const table = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(TABLE.r, TABLE.r, TABLE.h, seg * 2), mats.darkMetal));
+      turntableDecor(table, TABLE.r, TABLE.h, q);
       table.position.y = TABLE.z + TABLE.h / 2;
       const rimTape = new THREE.Mesh(new THREE.CylinderGeometry(TABLE.r + 0.02, TABLE.r + 0.02, TABLE.h * 0.6, seg * 2, 1, true), own(new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.6, side: THREE.DoubleSide })));
       rimTape.position.y = TABLE.z + TABLE.h / 2;
@@ -300,7 +301,9 @@ export function createObjVisualF(o: F09Object, _w0: FrameCtxF['world'], q: Quali
       const mark = new THREE.Mesh(new THREE.BoxGeometry(4, 0.06, 0.6), own(new THREE.MeshBasicMaterial({ color: 0xffffff })));
       mark.position.set(TABLE.r - 2.5, TABLE_TOP + 0.04, 0);
       const Br = GEOF09.bar;
-      const bar = shadowed(new THREE.Mesh(new THREE.BoxGeometry(Br.w, Br.h, Br.len * 2), alu));
+      const bar = shadowed(new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.BoxGeometry(Br.w, Br.h, Br.len * 2), alu));
+      // Barra de masas radiales: perfil de aluminio con ranuras, a lo largo de z.
+      bar.geometry = trackProfile(Br.len * 2, Br.h, Br.w).rotateY(Math.PI / 2);
       bar.position.y = TABLE_TOP + Br.h / 2;
       const mast = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, GEOF09.mast.h, 12), mats.steel));
       mast.position.y = TABLE_TOP + GEOF09.mast.h / 2;
@@ -849,6 +852,9 @@ export function createObjVisualF(o: F09Object, _w0: FrameCtxF['world'], q: Quali
 
   // Cordones, cables y correa viven en la sala, no dentro del grupo del objeto.
   let detached = false;
+
+  // Kit de realismo: cantos redondeados, metal y plástico con textura, relieve en los materiales propios.
+  realizeGroup(group, q, mats, disposables);
 
   return {
     group,

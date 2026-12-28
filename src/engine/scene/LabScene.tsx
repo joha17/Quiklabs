@@ -8,6 +8,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, Physics, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { StudioComposer, StudioLights } from './StudioRender';
 import { LabContext, useLab3D } from './context';
 import type { Lab3D } from '../Lab3D';
 import { GRAVITY } from '../units';
@@ -54,7 +55,7 @@ function Driver() {
   return null;
 }
 
-export function Environment({ intensity = 0.75 }: { intensity?: number }) {
+export function Environment({ intensity = 0.4 }: { intensity?: number }) {
   const { gl, scene } = useThree();
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
@@ -73,38 +74,15 @@ export function Environment({ intensity = 0.75 }: { intensity?: number }) {
   return null;
 }
 
-/** Luz direccional con sombra que sigue a la estación visible (sombras nítidas en un área acotada). */
-export function Lights({ q, hemi = 0.2, ambient = 0, sun = 1.9, shadowScale = 2, shadowRadius = 4 }: { q: QualityLevel; hemi?: number; ambient?: number; sun?: number; shadowScale?: number; shadowRadius?: number }) {
-  const light = useRef<THREE.DirectionalLight>(null);
-  const { controls } = useThree() as unknown as { controls: { target: THREE.Vector3 } | null };
-  const p = QUALITY[q];
-  useFrame(() => {
-    const l = light.current;
-    const t = controls?.target;
-    if (!l || !t) return;
-    l.position.set(t.x + 50, 160, t.z + 90);
-    l.target.position.set(t.x, 0, t.z);
-    l.target.updateMatrixWorld();
-  });
+/**
+ * Luz de los labs: luz de estudio (principal de costado con sombras, relleno, contorno) más oclusión ambiental en
+ * calidad media/alta. Ver `StudioRender.tsx`. Antes: un sol casi cenital con mucho relleno, que aplanaba los volúmenes.
+ */
+export function Lights({ q }: { q: QualityLevel }) {
   return (
     <>
-      <hemisphereLight args={[0xffffff, 0x8a7e72, hemi]} />
-      <ambientLight intensity={ambient} />
-      <directionalLight
-        ref={light}
-        intensity={sun}
-        castShadow={p.shadows}
-        shadow-mapSize={[Math.min(2048, p.shadowMapSize * shadowScale), Math.min(2048, p.shadowMapSize * shadowScale)]}
-        shadow-radius={shadowRadius}
-        shadow-camera-left={-110}
-        shadow-camera-right={110}
-        shadow-camera-top={90}
-        shadow-camera-bottom={-90}
-        shadow-camera-near={10}
-        shadow-camera-far={400}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.04}
-      />
+      <StudioLights q={q} />
+      <StudioComposer q={q} />
     </>
   );
 }
@@ -207,8 +185,8 @@ export function LabScene({ lab }: { lab: Lab3D }) {
       onCreated={({ gl, scene, camera }) => {
         lab.three = { gl, scene, camera };
         gl.localClippingEnabled = true;
-        gl.toneMapping = THREE.NeutralToneMapping;
-        gl.toneMappingExposure = 0.9;
+        gl.toneMapping = THREE.ACESFilmicToneMapping;
+        gl.toneMappingExposure = 1.05;
       }}
       data-testid="lab-3d"
     >

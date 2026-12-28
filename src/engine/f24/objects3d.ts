@@ -17,6 +17,9 @@ import {
 } from '../../simulation/f24-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { bevelCylinder, realMaterials } from '../renderers/realism';
+import { buttonRing, dressScreen, kitFit, realizeMaterials, setDecor, type Decor } from '../renderers/fitKit';
+import { capScrew, roundedBox, spurGear } from '../renderers/realism';
 import type { FrameCtxF } from './F24Lab3D';
 import { homeOf, objRoom, restRoom } from './layout';
 
@@ -122,6 +125,8 @@ function cable(parent: THREE.Object3D, mat: THREE.Material, r: number, pts: Arra
 
 export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): ObjHandleF {
   const mats = materials(q);
+  // Kit de realismo: metal cepillado, anodizado, plástico y pintura con textura en lugar de colores lisos.
+  const R3 = realMaterials(q);
   const seg = q === 'LOW' ? 14 : q === 'MEDIUM' ? 22 : 32;
   const group = new THREE.Group();
   const disposables: Array<THREE.BufferGeometry | THREE.Material | THREE.Texture> = [];
@@ -130,7 +135,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     disposables.push(m);
     return m;
   };
-  const cylGeo = own(new THREE.CylinderGeometry(1, 1, 1, seg));
+  const cylGeo = own(bevelCylinder(seg, 0.06));
   const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
   const blue = own(new THREE.MeshStandardMaterial({ color: 0x2c5fb8, roughness: 0.45 }));
   const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45 }));
@@ -139,7 +144,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
   const alu = own(new THREE.MeshStandardMaterial({ color: 0xb9c2ca, metalness: 0.75, roughness: 0.35 }));
   const graphite = own(new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.8 }));
   const greyCase = own(new THREE.MeshStandardMaterial({ color: 0x5b6670, roughness: 0.55 }));
-  const acrylic = own(new THREE.MeshStandardMaterial({ color: 0xd8eef8, roughness: 0.1, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+  const acrylic = own(new THREE.MeshStandardMaterial({ color: 0xbcd6e4, roughness: 0.05, transparent: true, opacity: 0.1, envMapIntensity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
   const acrylicEdge = own(new THREE.MeshStandardMaterial({ color: 0x8fb7c9, roughness: 0.3 }));
   const wireRed = own(new THREE.MeshStandardMaterial({ color: 0xd0342c, roughness: 0.5 }));
   const wireBlack = own(new THREE.MeshStandardMaterial({ color: 0x15191d, roughness: 0.5 }));
@@ -156,6 +161,45 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
   };
   const fitB = (part: string, mat: THREE.Material, obj = id) => fit(new THREE.Mesh(unitBox, mat), part, 'box', obj) as THREE.Mesh;
   const fitC = (part: string, mat: THREE.Material, shape: Shape = 'cyl', obj = id) => fit(new THREE.Mesh(cylGeo, mat), part, shape, obj) as THREE.Mesh;
+
+  // ── Rediseño a mano (coordenadas locales de la pieza en cm: x, y arriba, z hacia la cámara) ──
+  const holeM = own(new THREE.MeshBasicMaterial({ color: 0x07090b }));
+  const screwAt = (m: THREE.Object3D, x: number, y: number, z: number, r = 0.32, rotX = 0) => {
+    const sc = capScrew(r, R3.screw, holeM);
+    sc.position.set(x, y, z);
+    sc.rotation.x = rotX;
+    m.add(sc);
+  };
+  /** Marco de perfil de aluminio en los cuatro bordes de un panel delgado (el eje más fino es su espesor). */
+  const panelFrame = (mat: THREE.Material, t = 0.7): Decor => (m, w, h, d) => {
+    const dims = [w, h, d];
+    const thin = dims.indexOf(Math.min(...dims));
+    const ax = [0, 1, 2].filter((i) => i !== thin);
+    for (const [along, across] of [[ax[0], ax[1]], [ax[1], ax[0]]]) {
+      for (const sgn of [-1, 1]) {
+        const size = [0, 0, 0];
+        size[along] = dims[along] + t;
+        size[across] = t;
+        size[thin] = dims[thin] + 0.3;
+        const bar = new THREE.Mesh(roundedBox(size[0], size[1], size[2], 0.15, 2), mat);
+        const pos = [0, 0, 0];
+        pos[across] = (sgn * dims[across]) / 2;
+        bar.position.set(pos[0], pos[1], pos[2]);
+        m.add(bar);
+      }
+    }
+  };
+  const letterTex = (ch: string) => {
+    const c = canvasTex(128, 128, (g) => {
+      g.clearRect(0, 0, 128, 128);
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      g.font = 'bold 96px sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(ch, 64, 70);
+    });
+    return own(c.tex);
+  };
 
   // Colisionadores: uno por caja del dominio de este objeto (más los botones propios).
   const hitMat = mats.hit;
@@ -184,6 +228,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     const m = new THREE.Mesh(own(new THREE.PlaneGeometry(x1 - x0, z1 - z0)), own(new THREE.MeshBasicMaterial({ map: s.tex, toneMapped: false })));
     m.position.copy(S3((x0 + x1) / 2, y - 0.05, (z0 + z1) / 2));
     body.add(m);
+    dressScreen(m, q);
     return s;
   };
   /** Pantalla horizontal sobre una cara superior (z = `z`). */
@@ -194,6 +239,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     m.rotation.x = -Math.PI / 2;
     m.position.copy(S3((x0 + x1) / 2, (y0 + y1) / 2, z + 0.03));
     body.add(m);
+    dressScreen(m, q);
     return s;
   };
   /** Botón o perilla sobre el frente: cilindro con el eje a lo largo de y. */
@@ -203,6 +249,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     m.scale.set(r, d, r);
     m.position.copy(S3(x, y - d / 2, z));
     body.add(m);
+    buttonRing(m, q);
     return m;
   };
   const every = (s: number) => {
@@ -220,18 +267,54 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
 
   switch (o.kind) {
     case 'base': {
-      fitB('plate', mats.darkMetal);
-      fitB('bearing0', alu);
-      fitB('bearing1', alu);
+      // Placa tipo «breadboard»: aluminio anodizado con una grilla de agujeros roscados cada 2,5 cm.
+      setDecor(fitB('plate', R3.anodBlack), (m, w, h, d) => {
+        const step = 2.5;
+        const nx = Math.floor((w - 2) / step);
+        const nz = Math.floor((d - 2) / step);
+        const holes = new THREE.InstancedMesh(own(new THREE.CircleGeometry(0.28, 12).rotateX(-Math.PI / 2)), holeM, nx * nz);
+        const mtx = new THREE.Matrix4();
+        let k = 0;
+        for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+          mtx.makeTranslation(-((nx - 1) * step) / 2 + i * step, h / 2 + 0.012, -((nz - 1) * step) / 2 + j * step);
+          holes.setMatrixAt(k++, mtx);
+        }
+        m.add(holes);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) screwAt(m, sx * (w / 2 - 1), h / 2, sz * (d / 2 - 1), 0.45);
+      }, 0.3);
+      // Soportes de rodamiento: bloque con el anillo del rodamiento alrededor del eje y dos tornillos de fijación.
+      const pillow: Decor = (m, w, h, d) => {
+        const axis = S3(0, G.axisY, G.axisZ);
+        const ly = axis.y - m.position.y;
+        const lz = axis.z - m.position.z;
+        for (const sx of [-1, 1]) {
+          const ring = new THREE.Mesh(own(new THREE.TorusGeometry(0.95, 0.28, 10, 28)), R3.brushedSteel);
+          ring.rotation.y = Math.PI / 2;
+          ring.position.set((sx * w) / 2 + sx * 0.05, ly, lz);
+          m.add(ring);
+          const race = new THREE.Mesh(own(new THREE.CircleGeometry(0.75, 24)), R3.plasticBlack);
+          race.rotation.y = (sx * Math.PI) / 2;
+          race.position.set((sx * w) / 2 + sx * 0.02, ly, lz);
+          m.add(race);
+        }
+        for (const sz of [-1, 1]) screwAt(m, 0, h / 2, sz * (d / 2 - 1.1), 0.4);
+      };
+      setDecor(fitB('bearing0', alu), pillow, 0.6);
+      setDecor(fitB('bearing1', alu), pillow, 0.6);
       ringR = 40;
       break;
     }
     case 'crank': {
-      fitC('shaft', mats.steel, 'cylX');
-      fitB('pillar', greyCase);
-      fitC('gear', brass, 'cylX');
+      fitC('shaft', R3.brushedSteel, 'cylX');
+      setDecor(fitB('pillar', R3.anodBlack), (m, w, h, d) => {
+        screwAt(m, 0, h / 2, 0, 0.35);
+        void w;
+        void d;
+      }, 0.4);
+      // Engranaje y piñón con dientes reales (antes, discos lisos).
+      fit(new THREE.Mesh(own(spurGear(32, 0.12)), brass), 'gear', 'cylX');
       // Brazo y empuñadura siguen el ángulo real de la manivela.
-      const arm = shadowed(new THREE.Mesh(unitBox, mats.steel));
+      const arm = shadowed(new THREE.Mesh(unitBox, R3.brushedSteel));
       body.add(arm);
       const handle = fitC('handle', red, 'cylX');
       ringR = 9;
@@ -265,7 +348,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     }
     case 'rotor': {
       fitC('shaft', mats.chrome, 'cylX');
-      fitC('pinion', brass, 'cylX');
+      fit(new THREE.Mesh(own(spurGear(10, 0.22)), brass), 'pinion', 'cylX');
       fitC('rings', copper, 'cylX');
       // Cartucho: dos tapas y la espira rectangular (5 × 4 cm) que gira con θ alrededor del eje.
       const Cl = G.coil;
@@ -273,7 +356,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       spin.position.copy(S3(0, G.axisY, G.axisZ));
       body.add(spin);
       const cap = (x0: number, x1: number) => {
-        const m = shadowed(new THREE.Mesh(cylGeo, mats.blackPlastic));
+        const m = shadowed(new THREE.Mesh(cylGeo, R3.plasticBlack));
         m.rotation.z = Math.PI / 2;
         m.scale.set(Cl.r, x1 - x0, Cl.r);
         m.position.set(mid(x0, x1), 0, 0);
@@ -309,7 +392,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
         loop.add(m);
       }
       spin.add(loop);
-      const index = new THREE.Mesh(unitBox, mats.plasticWhite);
+      const index = new THREE.Mesh(unitBox, R3.paintLight);
       index.position.set(Cl.x1 + 0.02, Cl.r * 0.7, 0);
       index.scale.set(0.05, 0.9, 0.5);
       spin.add(index);
@@ -323,14 +406,39 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       break;
     }
     case 'magnets': {
-      const front = fitB('front', red);
-      const back = fitB('back', blue);
-      fitB('yoke', mats.darkMetal);
+      // Imanes permanentes pintados (rojo N, azul S) con la letra del polo arriba y una zapata polar de acero
+      // pulido en la cara que mira a la espira; yugo de hierro con tornillos.
+      const texN = letterTex('N');
+      const texS = letterTex('S');
+      const letters: THREE.MeshBasicMaterial[] = [];
+      const magnetDecor = (inner: 1 | -1): Decor => (m, w, h, d) => {
+        const lm = own(new THREE.MeshBasicMaterial({ map: texN, transparent: true, depthWrite: false }));
+        letters.push(lm);
+        const L = new THREE.Mesh(own(new THREE.PlaneGeometry(Math.min(w, d) * 0.8, Math.min(w, d) * 0.8)), lm);
+        L.rotation.x = -Math.PI / 2;
+        L.position.y = h / 2 + 0.02;
+        m.add(L);
+        const shoe = new THREE.Mesh(roundedBox(w - 0.6, h - 0.6, 0.35, 0.12, 2), R3.brushedSteel);
+        shoe.position.z = (inner * d) / 2 + inner * 0.1;
+        m.add(shoe);
+        const band = new THREE.Mesh(roundedBox(w + 0.06, 0.5, d + 0.06, 0.1, 1), R3.plasticCharcoal);
+        band.position.y = -h / 2 + 0.9;
+        m.add(band);
+      };
+      const front = setDecor(fitB('front', red), magnetDecor(-1), 0.6);
+      const back = setDecor(fitB('back', blue), magnetDecor(1), 0.6);
+      setDecor(fitB('yoke', R3.anodBlack), (m, w, h, d) => {
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) screwAt(m, sx * (w / 2 - 1.2), h / 2, sz * (d / 2 - 1.2), 0.42);
+      }, 0.5);
       ringR = 12;
       update = (ctx) => {
         const f = ctx.world.magnets.flipped;
         front.material = f ? blue : red;
         back.material = f ? red : blue;
+        if (letters.length >= 2) {
+          letters[letters.length - 2].map = f ? texS : texN;
+          letters[letters.length - 1].map = f ? texN : texS;
+        }
       };
       break;
     }
@@ -345,12 +453,15 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       break;
     }
     case 'brake': {
-      fitC('disc', mats.steel, 'cylX');
-      fitB('caliper', red);
-      const knob = fitB('knob', mats.blackPlastic);
+      fitC('disc', R3.brushedSteel, 'cylX');
+      setDecor(fitB('caliper', red), (m, w, h, d) => {
+        for (const sz of [-1, 1]) screwAt(m, 0, h / 2, sz * (d / 2 - 0.7), 0.3);
+        void w;
+      }, 0.4);
+      const knob = fitB('knob', R3.plasticBlack);
       ringR = 6;
       update = (ctx) => {
-        knob.material = ctx.world.brake > 0 ? mats.plasticYellow : mats.blackPlastic;
+        knob.material = ctx.world.brake > 0 ? mats.plasticYellow : R3.plasticBlack;
       };
       break;
     }
@@ -368,8 +479,9 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       break;
     }
     case 'guard': {
-      for (const p of ['front', 'back', 'left', 'right']) fitB(p, acrylic);
-      const lid = fitB('lid', acrylic);
+      // Cárter de acrílico con perfil de aluminio en los bordes de cada panel (como un cárter de máquina real).
+      for (const p of ['front', 'back', 'left', 'right']) setDecor(fitB(p, acrylic), panelFrame(alu), 0.05);
+      const lid = setDecor(fitB('lid', acrylic), panelFrame(alu), 0.05);
       fitB('pinHolder', acrylicEdge);
       // Traba del cárter: pestillo sobre el frente.
       const latch = shadowed(new THREE.Mesh(unitBox, red));
@@ -388,7 +500,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     }
     case 'tacho': {
       fitB('stand', greyCase);
-      fitB('head', mats.blackPlastic);
+      fitB('head', R3.plasticBlack);
       const T = G.tacho;
       const scr = screen(192, 96, T.x0 + 0.5, T.x1 - 0.5, T.y0, 5, 10);
       const tick = every(0.2);
@@ -402,7 +514,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       break;
     }
     case 'terminals': {
-      fitB('block', mats.blackPlastic);
+      fitB('block', R3.plasticBlack);
       fitC('postRed', wireRed, 'cyl');
       fitC('postBlack', wireBlack, 'cyl');
       // Cables a la carga (pasan por la pinza de corriente) y puntas del voltímetro.
@@ -457,7 +569,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     case 'load': {
       const L = G.load;
       fitB('box', greyCase);
-      const knob = fitC('knob', mats.blackPlastic, 'cyl');
+      const knob = fitC('knob', R3.plasticBlack, 'cyl');
       const sw = fitB('switch', red);
       fitC('lamp', lampMat, 'cyl');
       const cl = fitB('clampL', red);
@@ -490,7 +602,7 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       fitB('body', mats.plasticYellow);
       const scr = screen(320, 140, V.x0 + 2, V.x1 - 2, V.y0, V.h * 0.55, V.h * 0.9);
       const pw = button(red, V.x0 + 4, V.y0, V.h * 0.3, 1.1);
-      button(mats.blackPlastic, mid(V.x0, V.x1) + 3, V.y0, V.h * 0.3, 2.4, 1.2);
+      button(R3.plasticBlack, mid(V.x0, V.x1) + 3, V.y0, V.h * 0.3, 2.4, 1.2);
       extraHit('power', () => [V.x0 + 2.5, V.x0 + 5.5, V.y0 - 1, V.y0, V.h * 0.3 - 1.5, V.h * 0.3 + 1.5]);
       extraHit('display', () => [V.x0 + 2, V.x1 - 2, V.y0 - 0.4, V.y0, V.h * 0.55, V.h * 0.9]);
       const tick = every(0.2);
@@ -548,6 +660,8 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
     if (m.isMesh && m.geometry && m.geometry !== unitBox && m.geometry !== cylGeo) disposables.push(m.geometry);
   });
 
+  realizeMaterials(disposables, q);
+
   return {
     group,
     update: (ctx, ob) => {
@@ -562,7 +676,8 @@ export function createObjVisualF(o: F24Object, _w0: F24World, q: QualityLevel): 
       for (const f of fitted) {
         const b = at(f.obj, f.part);
         f.mesh.visible = !!b;
-        if (b) FIT[f.shape](f.mesh, b);
+        // Cajas redondeadas a medida, con tornillos o patas según la pieza (ver fitKit).
+        if (b && !kitFit(f, b, q, unitBox)) FIT[f.shape](f.mesh, b);
       }
       let n = 0;
       for (const s of all) {

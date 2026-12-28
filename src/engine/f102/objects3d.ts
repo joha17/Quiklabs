@@ -13,6 +13,8 @@ import { GEOF102, trackX } from '../../simulation/f102-world/geometry';
 import { bodyProps, filterStack, hanging } from '../../simulation/f102-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { cartShell } from '../renderers/realism';
+import { dressCart, dressScreen, photogateHeads, profileTrack, realizeGroup, wheelHub } from '../renderers/fitKit';
 import { labelTexture, lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F102Lab3D';
 import { PULLEY_AXIS, RAIL_TOP, TR, TW, cartPos, filterPose, gatePos, hangerHook, hungPose, magnetPoleZ, plungerX, railZAt, towerBodyPose } from './layout';
@@ -154,6 +156,7 @@ export function createObjVisualF(o: F102Object, w0: F102World, q: QualityLevel):
     const lcd = lcdTexture(pw, ph);
     own(lcd.texture);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshBasicMaterial({ map: lcd.texture })));
+    dressScreen(m, q);
     return { lcd, mesh: m };
   };
   const button = (r: number, mat: THREE.Material) => shadowed(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.4, 14), mat));
@@ -166,6 +169,7 @@ export function createObjVisualF(o: F102Object, w0: F102World, q: QualityLevel):
       // El grupo se ubica en el pie lejano (pivote); el carril se dibuja desde allí.
       const off = (TR.xLauncher - L / 2) - TR.footFarX;
       const rail = shadowed(new THREE.Mesh(new THREE.BoxGeometry(L, 2.2, TR.w), alu));
+      profileTrack(rail, q);
       rail.position.set(off, RAIL_TOP - 1.1, 0);
       const groove = new THREE.Mesh(new THREE.BoxGeometry(L, 0.3, 1), mats.darkMetal);
       groove.position.set(off, RAIL_TOP + 0.02, 0);
@@ -223,13 +227,16 @@ export function createObjVisualF(o: F102Object, w0: F102World, q: QualityLevel):
     }
     case 'cart': {
       const C = GEOF102.cart;
-      const chassis = shadowed(new THREE.Mesh(new RoundedBoxGeometry(C.len, C.h - 1.2, C.w, 2, 0.4), blue));
-      chassis.position.y = 1.2 + (C.h - 1.2) / 2;
+      const chs = C.h - 1.2;
+      const chassis = shadowed(new THREE.Mesh(cartShell(C.len, chs, C.w, [-3.4, 3.4], C.wheelR - 1.2, C.wheelR + 0.3), blue));
+      chassis.position.y = 1.2;
+      dressCart(chassis, C.len, chs, C.w, q);
       const wheels: THREE.Mesh[] = [];
       for (const dx of [-3.4, 3.4]) {
         for (const dz of [-C.w / 2 + 0.3, C.w / 2 - 0.3]) {
           const wh = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(C.wheelR, C.wheelR, 0.6, 16), mats.blackPlastic));
           wh.rotation.x = Math.PI / 2;
+          wheelHub(wh, q);
           wh.position.set(dx, C.wheelR, dz);
           wheels.push(wh);
           body.add(wh);
@@ -284,6 +291,7 @@ export function createObjVisualF(o: F102Object, w0: F102World, q: QualityLevel):
       cable.rotation.x = Math.PI / 2;
       cable.position.set(0, G.h, -G.w / 2 - 5);
       frame.add(base, postA, postB, top, beam, led, cable);
+      photogateHeads(frame, postA, postB, beam.position.y, q, top);
       body.add(frame, index);
       frame.add(at(hit(new THREE.BoxGeometry(1.8, G.h, 1.8), id, 'head'), 0, G.h / 2, G.w / 2 - 0.8));
       frame.add(at(hit(new THREE.BoxGeometry(2, 2, 2), id, 'plug'), 0, G.h, -G.w / 2 + 0.8));
@@ -701,6 +709,9 @@ export function createObjVisualF(o: F102Object, w0: F102World, q: QualityLevel):
     if ((m.isMesh || (c as THREE.Line).isLine) && m.geometry) disposables.push(m.geometry);
     if ((c as THREE.Line).isLine) disposables.push((c as THREE.Line).material as THREE.Material);
   });
+
+  // Kit de realismo: cantos redondeados, metal y plástico con textura, relieve en los materiales propios.
+  realizeGroup(group, q, mats, disposables);
 
   return {
     group,

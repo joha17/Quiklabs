@@ -16,6 +16,8 @@ import { GEOF13, solidsF13, type Box, type Solid } from '../../simulation/f13-wo
 import { rangeMF13, recordingF13, sensorDisplayF13 } from '../../simulation/f13-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
+import { bevelCylinder, realMaterials } from '../renderers/realism';
+import { dressScreen, kitFit, realizeMaterials } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F13Lab3D';
 import { homeOf, objRoom } from './layout';
@@ -107,6 +109,8 @@ function helixGeometry(turns: number, r: number, wire: number, seg: number): THR
 
 export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: QualityLevel, _ghost?: () => { id: string; x: number; y: number; z: number } | null): ObjHandleF {
   const mats = materials(q);
+  // Kit de realismo: metal cepillado, anodizado, plástico y pintura con textura en lugar de colores lisos.
+  const R3 = realMaterials(q);
   const seg = q === 'LOW' ? 14 : q === 'MEDIUM' ? 22 : 32;
   const group = new THREE.Group();
   const disposables: Array<THREE.BufferGeometry | THREE.Material | THREE.Texture> = [];
@@ -115,10 +119,10 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
     disposables.push(m);
     return m;
   };
-  const cylGeo = own(new THREE.CylinderGeometry(1, 1, 1, seg));
+  const cylGeo = own(bevelCylinder(seg, 0.06));
   const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
   const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45 }));
-  const brass = own(new THREE.MeshStandardMaterial({ color: 0xb8913a, metalness: 0.8, roughness: 0.3 }));
+  const brass = R3.brass;
   const gold = own(new THREE.MeshStandardMaterial({ color: 0xd8b64a, metalness: 0.9, roughness: 0.35 }));
   const springSteel = own(new THREE.MeshStandardMaterial({ color: 0xa9b2ba, metalness: 0.85, roughness: 0.28 }));
   const diskMat = own(new THREE.MeshStandardMaterial({ color: 0x8c96a0, metalness: 0.7, roughness: 0.35 }));
@@ -165,10 +169,10 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
 
   switch (o.kind) {
     case 'stand': {
-      fitB('base', mats.darkMetal);
-      fitC('rod', mats.steel);
-      fitB('boss', mats.darkMetal);
-      fitB('arm', mats.steel);
+      fitB('base', R3.anodBlack);
+      fitC('rod', R3.brushedSteel);
+      fitB('boss', R3.anodBlack);
+      fitB('arm', R3.brushedSteel);
       fitC('hook', brass);
       // Pestillo del gancho: lengüeta que cierra la boca (abierta, gira 70°).
       const latch = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.4, 0.25), brass));
@@ -177,7 +181,7 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
       // Traba de la base (verde: asegurada; roja: suelta).
       const lock = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1.2, 16), red));
       lock.position.copy(S3(161, 36, G.stand.h + 0.6));
-      const handle = shadowed(new THREE.Mesh(new THREE.BoxGeometry(3, 0.5, 0.5), mats.blackPlastic));
+      const handle = shadowed(new THREE.Mesh(new THREE.BoxGeometry(3, 0.5, 0.5), R3.plasticBlack));
       handle.position.copy(S3(161, 36, G.stand.h + 1.45));
       body.add(lock, handle);
       extraHit('base', () => [159.5, 162.5, 34.5, 37.5, G.stand.h, G.stand.h + 2]);
@@ -229,9 +233,9 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'hanger': {
-      fitC('base', mats.steel);
-      fitC('rod', mats.steel);
-      const loop = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.12, 8, 16), mats.steel));
+      fitC('base', R3.brushedSteel);
+      fitC('rod', R3.brushedSteel);
+      const loop = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.12, 8, 16), R3.brushedSteel));
       body.add(loop);
       ringR = 4;
       update = (_ctx, _ob, at) => {
@@ -242,17 +246,17 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
     }
     case 'rack': {
       fitB('base', mats.wood);
-      fitC('peg', mats.steel);
-      fitC('post', mats.steel);
-      fitB('hook', mats.steel);
-      fitB('slot', mats.blackPlastic);
+      fitC('peg', R3.brushedSteel);
+      fitC('post', R3.brushedSteel);
+      fitB('hook', R3.brushedSteel);
+      fitB('slot', R3.plasticBlack);
       // Todos los discos se dibujan aquí, donde estén (portamasas, soporte o plato), con su ranura.
       const diskGeo = own(new THREE.CylinderGeometry(1, 1, 1, seg));
       const slotGeo = own(new THREE.BoxGeometry(1, 1.02, 0.18));
       const disks = Array.from({ length: 4 }, () => {
         const g = new THREE.Group();
         const d = shadowed(new THREE.Mesh(diskGeo, diskMat));
-        const s = new THREE.Mesh(slotGeo, mats.darkMetal);
+        const s = new THREE.Mesh(slotGeo, R3.anodBlack);
         s.position.x = 0.5;
         g.add(d, s);
         body.add(g);
@@ -295,12 +299,12 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
     }
     case 'jack': {
       // Gato de tijera: placas de base y plataforma, cuatro brazos cruzados y el tornillo con su manivela.
-      const basePl = shadowed(new THREE.Mesh(unitBox, mats.darkMetal));
-      const topPl = shadowed(new THREE.Mesh(unitBox, mats.darkMetal));
+      const basePl = shadowed(new THREE.Mesh(unitBox, R3.anodBlack));
+      const topPl = shadowed(new THREE.Mesh(unitBox, R3.anodBlack));
       const armGeo = own(new THREE.BoxGeometry(0.5, 1, 0.5));
       const arms = Array.from({ length: 4 }, () => shadowed(new THREE.Mesh(armGeo, mats.plasticYellow)));
-      const screw = shadowed(new THREE.Mesh(cylGeo, mats.steel));
-      const crank = shadowed(new THREE.Mesh(unitBox, mats.blackPlastic));
+      const screw = shadowed(new THREE.Mesh(cylGeo, R3.brushedSteel));
+      const crank = shadowed(new THREE.Mesh(unitBox, R3.plasticBlack));
       body.add(basePl, topPl, screw, crank, ...arms);
       ringR = 7;
       update = (_ctx, _ob, at) => {
@@ -329,7 +333,7 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
     case 'sensor': {
       // Detector ultrasónico: cuerpo negro, cara dorada en malla y su cable al registrador.
       const pivot = new THREE.Group();
-      const can = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(G.sensor.r, G.sensor.r, G.sensor.h, seg), mats.blackPlastic));
+      const can = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(G.sensor.r, G.sensor.r, G.sensor.h, seg), R3.plasticBlack));
       can.position.y = G.sensor.h / 2;
       const face = new THREE.Mesh(new THREE.CircleGeometry(G.sensor.r * 0.82, seg), gold);
       face.rotation.x = -Math.PI / 2;
@@ -364,12 +368,12 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
       const hole = new THREE.Path();
       hole.absarc(0, 0, G.guard.rIn, 0, Math.PI * 2, true);
       shape.holes.push(hole);
-      const ring = shadowed(new THREE.Mesh(own(new THREE.ExtrudeGeometry(shape, { depth: G.guard.ring, bevelEnabled: false, curveSegments: seg })), mats.steel));
+      const ring = shadowed(new THREE.Mesh(own(new THREE.ExtrudeGeometry(shape, { depth: G.guard.ring, bevelEnabled: false, curveSegments: seg })), R3.brushedSteel));
       ring.rotation.x = -Math.PI / 2;
       const grid = new THREE.Mesh(own(new THREE.CircleGeometry(G.guard.rIn, seg)), own(new THREE.MeshStandardMaterial({ color: 0x55606a, metalness: 0.6, roughness: 0.5, transparent: true, opacity: 0.8, side: THREE.DoubleSide })));
       grid.rotation.x = -Math.PI / 2;
       body.add(ring, grid);
-      const posts = [90, 210, 330].map((a) => fitC(`post${a}`, mats.steel));
+      const posts = [90, 210, 330].map((a) => fitC(`post${a}`, R3.brushedSteel));
       ringR = 5;
       update = (ctx, ob, at) => {
         const w = ctx.world;
@@ -386,11 +390,11 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'reference': {
-      fitC('foot', mats.darkMetal);
-      fitC('rod', mats.steel);
-      fitB('slider', mats.darkMetal);
-      fitB('arm', mats.steel);
-      fitC('plate', mats.plasticWhite);
+      fitC('foot', R3.anodBlack);
+      fitC('rod', R3.brushedSteel);
+      fitB('slider', R3.anodBlack);
+      fitB('arm', R3.brushedSteel);
+      fitC('plate', R3.paintLight);
       ringR = 4;
       break;
     }
@@ -402,6 +406,7 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
       own(scr.tex);
       const screen = new THREE.Mesh(new THREE.PlaneGeometry(11, 5.5), own(new THREE.MeshBasicMaterial({ map: scr.tex })));
       screen.position.copy(S3(Lg.x - Lg.w / 2 + 6.2, Lg.y - Lg.d / 2 - 0.03, 3.7));
+      dressScreen(screen, q);
       body.add(screen);
       const btnGeo = own(new THREE.CylinderGeometry(0.75, 0.75, 0.5, 16));
       const keyMat = own(new THREE.MeshStandardMaterial({ color: 0xe6e9ec, roughness: 0.5 }));
@@ -452,13 +457,14 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
     }
     case 'balance': {
       const B = G.balance;
-      fitB('body', mats.plasticWhite);
-      fitC('pan', mats.steel);
+      fitB('body', R3.paintLight);
+      fitC('pan', R3.brushedSteel);
       const lcd = lcdTexture(256, 96);
       own(lcd.texture);
       const disp = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.6), own(new THREE.MeshBasicMaterial({ map: lcd.texture })));
       disp.position.copy(S3(B.x - 2, B.y - B.d / 2 - 0.03, B.h * 0.55));
-      const tare = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.5, 16), mats.blackPlastic));
+      dressScreen(disp, q);
+      const tare = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.5, 16), R3.plasticBlack));
       tare.rotation.x = Math.PI / 2;
       tare.position.copy(S3(B.x + 5, B.y - B.d / 2 - 0.25, B.h * 0.55));
       body.add(disp, tare);
@@ -475,13 +481,13 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'pstand': {
-      fitB('base', mats.darkMetal);
-      fitC('rod', mats.steel);
-      fitB('boss', mats.darkMetal);
-      fitB('arm', mats.steel);
+      fitB('base', R3.anodBlack);
+      fitC('rod', R3.brushedSteel);
+      fitB('boss', R3.anodBlack);
+      fitB('arm', R3.brushedSteel);
       const lock = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1.2, 16), red));
       lock.position.copy(S3(290, 42, G.pstand.h + 0.6));
-      const handle = shadowed(new THREE.Mesh(new THREE.BoxGeometry(3, 0.5, 0.5), mats.blackPlastic));
+      const handle = shadowed(new THREE.Mesh(new THREE.BoxGeometry(3, 0.5, 0.5), R3.plasticBlack));
       handle.position.copy(S3(290, 42, G.pstand.h + 1.45));
       body.add(lock, handle);
       extraHit('base', () => [288.5, 291.5, 40.5, 43.5, G.pstand.h, G.pstand.h + 2]);
@@ -494,7 +500,7 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'pivot': {
-      fitB('block', mats.darkMetal);
+      fitB('block', R3.anodBlack);
       // Clavija de enrollar el hilo (largo del péndulo).
       const peg = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2, 12), brass));
       peg.rotation.z = Math.PI / 2;
@@ -560,8 +566,8 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
       fitB('bar', dark);
       fitB('armF', dark);
       fitB('armB', dark);
-      fitB('holder', mats.steel);
-      fitB('clamp', mats.darkMetal);
+      fitB('holder', R3.brushedSteel);
+      fitB('clamp', R3.anodBlack);
       const led = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), own(new THREE.MeshBasicMaterial({ color: 0x333333 })));
       const ledRed = own(new THREE.MeshBasicMaterial({ color: 0xff3a2a }));
       const ledGreen = own(new THREE.MeshBasicMaterial({ color: 0x38e070 }));
@@ -593,6 +599,8 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
     if (m.isMesh && m.geometry && m.geometry !== unitBox) disposables.push(m.geometry);
   });
 
+  realizeMaterials(disposables, q);
+
   return {
     group,
     update: (ctx, ob) => {
@@ -602,8 +610,9 @@ export function createObjVisualF(o: F13Object, _w0: FrameCtxF['world'], q: Quali
         const b = at(f.obj, f.part);
         f.mesh.visible = !!b;
         if (!b) continue;
-        if (f.shape === 'box') fitBox(f.mesh, b);
-        else fitCyl(f.mesh, b);
+        if (f.shape === 'box') {
+          if (!kitFit(f, b, q, unitBox)) fitBox(f.mesh, b);
+        } else fitCyl(f.mesh, b);
       }
       // Colisionadores con las cajas del dominio (la protección en la mano, corrida a su pose).
       const shift = id === 'guard01' && ob.support === 'hand' ? { x: ob.pose.x - G.guard.offX, y: ob.pose.y - G.guard.offY, z: ob.pose.z } : null;
