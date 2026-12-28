@@ -17,7 +17,7 @@ import { coilSegments, gridTop, magnetPose, probePoint } from '../../simulation/
 import { supplyVoltageF21, teslaDisplayF21 } from '../../simulation/f21-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { bevelCylinder, realMaterials } from '../renderers/realism';
+import { bevelCylinder, realMaterials, roundedBox } from '../renderers/realism';
 import { buttonRing, dressScreen, kitFit, realizeMaterials } from '../renderers/fitKit';
 import type { FrameCtxF } from './F21Lab3D';
 import { DEG, homeOf, objRoom } from './layout';
@@ -244,7 +244,11 @@ export function createObjVisualF(o: F21Object, _w0: FrameCtxF['world'], q: Quali
   switch (o.kind) {
     case 'compass': {
       // Caja cilíndrica, limbo graduado (0° hacia el fondo de la mesada, crece hacia la derecha) y aguja.
-      fitC('body', mats.enamel);
+      // Caja con aro de latón alrededor del vidrio.
+      const cbody = fitC('body', mats.enamel);
+      const crim = new THREE.Mesh(own(new THREE.TorusGeometry(1, 0.06, 8, 48).rotateX(Math.PI / 2)), brass);
+      crim.position.y = 0.5;
+      cbody.add(crim);
       const C = G.compass;
       const dial = canvasTex(512, 512, (g) => drawDial(g, 512, 'compass'));
       own(dial.tex);
@@ -293,12 +297,14 @@ export function createObjVisualF(o: F21Object, _w0: FrameCtxF['world'], q: Quali
       // Barra de dos colores: N rojo, S gris. Sigue la pose de la mano o la del dominio (tablero o bandeja).
       const M = G.magnet;
       const bar = new THREE.Group();
-      const n = new THREE.Mesh(unitBox, red);
-      n.scale.set(M.len / 2, M.h, M.w);
-      n.position.set(M.len / 4, 0, 0);
-      const s = new THREE.Mesh(unitBox, R3.brushedSteel);
-      s.scale.copy(n.scale);
-      s.position.set(-M.len / 4, 0, 0);
+      // Mitades con cantos redondeados (a medida, sin estirar un cubo) y una junta oscura entre ambas.
+      const half = roundedBox(M.len / 2 - 0.05, M.h, M.w, 0.25);
+      const n = new THREE.Mesh(half, red);
+      n.position.set(M.len / 4 + 0.025, 0, 0);
+      const s = new THREE.Mesh(half, R3.brushedSteel);
+      s.position.set(-M.len / 4 - 0.025, 0, 0);
+      const joint = new THREE.Mesh(roundedBox(0.1, M.h - 0.05, M.w - 0.05, 0.03, 1), R3.plasticCharcoal);
+      bar.add(joint);
       const label = canvasTex(128, 64, (g) => {
         g.fillStyle = '#ffffff';
         g.font = 'bold 48px sans-serif';

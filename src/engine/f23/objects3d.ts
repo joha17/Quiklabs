@@ -15,8 +15,8 @@ import { GEOF23, coilCenter, solidsF23, terminalPoint, type Box, type Solid } fr
 import { channelsF23, recordingF23, voltDisplayF23 } from '../../simulation/f23-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { bevelCylinder, realMaterials } from '../renderers/realism';
-import { buttonRing, dressScreen, kitFit, realizeMaterials } from '../renderers/fitKit';
+import { bevelCylinder, realMaterials, roundedBox } from '../renderers/realism';
+import { buttonRing, dressScreen, kitFit, realizeMaterials, screwAt, setDecor, windingMaterial } from '../renderers/fitKit';
 import type { FrameCtxF } from './F23Lab3D';
 import { homeOf, objRoom } from './layout';
 
@@ -125,7 +125,6 @@ export function createObjVisualF(o: F23Object, _w0: FrameCtxF['world'], q: Quali
   const red = own(new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 }));
   const green = own(new THREE.MeshStandardMaterial({ color: 0x2e9d57, roughness: 0.45 }));
   const wood = mats.wood;
-  const copper = own(new THREE.MeshStandardMaterial({ color: 0xb06a3b, metalness: 0.7, roughness: 0.35 }));
   const alu = own(new THREE.MeshStandardMaterial({ color: 0xb9c2ca, metalness: 0.75, roughness: 0.35 }));
   const greyCase = own(new THREE.MeshStandardMaterial({ color: 0x5b6670, roughness: 0.55 }));
   const blue = own(new THREE.MeshStandardMaterial({ color: 0x2f5fd1, roughness: 0.4, metalness: 0.3 }));
@@ -189,7 +188,19 @@ export function createObjVisualF(o: F23Object, _w0: FrameCtxF['world'], q: Quali
 
   switch (o.kind) {
     case 'rail': {
-      fitB('beam', alu);
+      // Perfil de aluminio con dos ranuras en T arriba y tapas en los extremos.
+      setDecor(fitB('beam', alu), (m, w, h, d) => {
+        for (const z of [-d * 0.22, d * 0.22]) {
+          const slot = new THREE.Mesh(roundedBox(w - 1.2, 0.3, Math.min(0.7, d * 0.12), 0.1, 1), R3.plasticBlack);
+          slot.position.set(0, h / 2 - 0.12, z);
+          m.add(slot);
+        }
+        for (const sx of [-1, 1]) {
+          const cap = new THREE.Mesh(roundedBox(0.6, h + 0.1, d + 0.1, 0.25, 2), R3.plasticBlack);
+          cap.position.set(sx * (w / 2 + 0.25), 0, 0);
+          m.add(cap);
+        }
+      }, 0.35);
       for (const px of G.rail.posts) fitB(`post${px}`, R3.anodBlack);
       fitB('blockL', R3.anodBlack);
       fitB('blockR', R3.anodBlack);
@@ -222,7 +233,9 @@ export function createObjVisualF(o: F23Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'cart': {
-      fitB('sled', mats.plasticBlue);
+      setDecor(fitB('sled', mats.plasticBlue), (m, w, h, d) => {
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) screwAt(m, q, sx * (w / 2 - 0.8), h / 2, sz * (d / 2 - 0.8), 0.28);
+      }, 0.5);
       fitB('head', R3.plasticBlack);
       const clip = fitB('clip', red);
       // Ruedas (decorativas) bajo el trineo y cuna a los lados del imán.
@@ -295,7 +308,8 @@ export function createObjVisualF(o: F23Object, _w0: FrameCtxF['world'], q: Quali
       const C = G.coil;
       // Devanado: tubo hueco (perfil r1–r2 girado) con el eje a lo largo de x; la maciza lleva núcleo de hierro.
       const prof = [new THREE.Vector2(C.r1, -C.len / 2), new THREE.Vector2(C.r2, -C.len / 2), new THREE.Vector2(C.r2, C.len / 2), new THREE.Vector2(C.r1, C.len / 2), new THREE.Vector2(C.r1, -C.len / 2)];
-      const wind = shadowed(new THREE.Mesh(own(new THREE.LatheGeometry(prof, seg * 2)), copper));
+      // Cobre esmaltado con las vueltas marcadas.
+      const wind = shadowed(new THREE.Mesh(own(new THREE.LatheGeometry(prof, seg * 2)), windingMaterial(q)));
       wind.rotation.z = Math.PI / 2;
       const flange = own(new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.5 }));
       const fl: THREE.Mesh[] = [];
