@@ -649,3 +649,105 @@ export function dressCart(shell: THREE.Object3D, len: number, h: number, w: numb
     for (const sx of [-1, 1]) screwAt(shell, q, sx * (len / 2 - len * 0.1), h * 0.3, sz * (w / 2 + 0.02), 0.22, sz * Math.PI / 2);
   }
 }
+
+/**
+ * Base fundida de una mesa giratoria (w × d, alto h, apoyada en y = 0): placa de esquinas redondeadas con canto
+ * biselado y pintura grafito, filete de acero en el borde, cojinete central torneado de alto `hubH`, tornillos de
+ * nivel moleteados con contratuerca en las esquinas (`feetInset` desde el borde, sin las de `skip`) y placa de
+ * identificación al frente (+z). Devuelve el grupo; quien llama oculta su placa vieja.
+ */
+export function turntableBase(w: number, d: number, h: number, q: QualityLevel, opts: { hubH?: number; feetInset?: number; skip?: Array<[number, number]> } = {}): THREE.Group {
+  const R3 = realMaterials(q);
+  const g = new THREE.Group();
+  const bev = Math.min(0.45, h * 0.3);
+  const cr = Math.min(w, d) * 0.07;
+  const shape = new THREE.Shape();
+  const hw = w / 2 - bev;
+  const hd = d / 2 - bev;
+  shape.moveTo(-hw + cr, -hd);
+  shape.lineTo(hw - cr, -hd);
+  shape.quadraticCurveTo(hw, -hd, hw, -hd + cr);
+  shape.lineTo(hw, hd - cr);
+  shape.quadraticCurveTo(hw, hd, hw - cr, hd);
+  shape.lineTo(-hw + cr, hd);
+  shape.quadraticCurveTo(-hw, hd, -hw, hd - cr);
+  shape.lineTo(-hw, -hd + cr);
+  shape.quadraticCurveTo(-hw, -hd, -hw + cr, -hd);
+  const plateGeo = new THREE.ExtrudeGeometry(shape, { depth: h - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: q === 'LOW' ? 1 : 3, curveSegments: q === 'LOW' ? 4 : 10 });
+  plateGeo.rotateX(-Math.PI / 2);
+  plateGeo.translate(0, bev, 0);
+  const plate = new THREE.Mesh(plateGeo, R3.paintDark);
+  plate.castShadow = true;
+  plate.receiveShadow = true;
+  g.add(plate);
+  if (q === 'LOW') return g;
+  // Filete de acero a 1,5 cm del borde, como el mecanizado de la cara superior.
+  const inset = 1.5;
+  const outline = new THREE.Shape();
+  const ow = w / 2 - inset;
+  const od = d / 2 - inset;
+  const ocr = Math.max(0.5, cr - inset);
+  outline.moveTo(-ow + ocr, -od);
+  outline.lineTo(ow - ocr, -od);
+  outline.quadraticCurveTo(ow, -od, ow, -od + ocr);
+  outline.lineTo(ow, od - ocr);
+  outline.quadraticCurveTo(ow, od, ow - ocr, od);
+  outline.lineTo(-ow + ocr, od);
+  outline.quadraticCurveTo(-ow, od, -ow, od - ocr);
+  outline.lineTo(-ow, -od + ocr);
+  outline.quadraticCurveTo(-ow, -od, -ow + ocr, -od);
+  const pts = outline.getSpacedPoints(160).map((p) => new THREE.Vector3(p.x, h + 0.03, -p.y));
+  const fillet = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 320, 0.12, 4, true), R3.brushedSteel);
+  g.add(fillet);
+  // Cojinete central torneado.
+  const hubH = opts.hubH ?? 2;
+  const lathe = new THREE.LatheGeometry(
+    [
+      [0.01, 0],
+      [6, 0],
+      [6, 0.35],
+      [5.4, 0.55],
+      [3.6, 0.75],
+      [3.2, hubH * 0.85],
+      [2.6, hubH],
+      [1.1, hubH],
+    ].map(([r, y]) => new THREE.Vector2(r, y)),
+    48,
+  );
+  const hub = new THREE.Mesh(lathe, R3.brushedSteel);
+  hub.position.y = h;
+  hub.castShadow = true;
+  g.add(hub);
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2;
+    screwAt(g, q, Math.cos(a) * 4.6, h + 0.45, Math.sin(a) * 4.6, 0.32);
+  }
+  // Tornillos de nivel: perilla moleteada de latón, contratuerca y espárrago que asoma bajo el canto.
+  const fi = opts.feetInset ?? 5;
+  const knob = knurledKnob(24);
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as Array<[number, number]>) {
+    if (opts.skip?.some(([a, b]) => a === sx && b === sz)) continue;
+    const x = sx * (w / 2 - fi);
+    const z = sz * (d / 2 - fi);
+    const nut = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.45, 6), R3.brushedSteel);
+    nut.position.set(x, h + 0.22, z);
+    const k = new THREE.Mesh(knob, R3.brass);
+    k.scale.set(1.5, 1.1, 1.5);
+    k.position.set(x, h + 0.45 + 0.55, z);
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.6, 12), R3.brushedSteel);
+    stud.position.set(x, h + 1.8, z);
+    for (const m of [nut, k, stud]) {
+      m.castShadow = true;
+      g.add(m);
+    }
+  }
+  // Placa de identificación al frente.
+  const tag = new THREE.Mesh(roundedBox(9, 0.08, 2.4, 0.3, 2), R3.brushedSteel);
+  tag.position.set(0, h + 0.04, d / 2 - 3.2);
+  g.add(tag);
+  const tagInk = new THREE.Mesh(roundedBox(7.4, 0.04, 1.2, 0.2, 1), labelMat());
+  tagInk.position.set(0, h + 0.1, d / 2 - 3.2);
+  g.add(tagInk);
+  for (const sx of [-1, 1]) screwAt(g, q, sx * 3.9, h + 0.08, d / 2 - 3.2, 0.2);
+  return g;
+}

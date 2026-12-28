@@ -15,7 +15,7 @@ import { massOfG } from '../../simulation/f09-world/world';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
 import { trackProfile } from '../renderers/realism';
-import { dressScreen, realizeGroup, turntableDecor } from '../renderers/fitKit';
+import { dressScreen, realizeGroup, turntableBase, turntableDecor } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F09Lab3D';
 import { DEG, TABLE_TOP, cordRoom, gateRoom, objRoom, orbitRoom, panRoom, rackRoom, slideAngle, slideRoom } from './layout';
@@ -222,12 +222,9 @@ export function createObjVisualF(o: F09Object, _w0: FrameCtxF['world'], q: Quali
       plate.position.y = Bs.h / 2;
       const bearing = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 2.5, seg), mats.steel));
       bearing.position.y = Bs.h + 1.25;
-      body.add(plate, bearing);
-      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-        const screw = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.2, 12), brass));
-        screw.position.set(sx * (Bs.w / 2 - 3), Bs.h + 0.6, sz * (Bs.d / 2 - 3));
-        body.add(screw);
-      }
+      plate.visible = false;
+      bearing.visible = false;
+      body.add(plate, bearing, turntableBase(Bs.w, Bs.d, Bs.h, q, { hubH: 1.6, feetInset: 5 }));
       const clamp = shadowed(new THREE.Mesh(new THREE.BoxGeometry(5, 2.4, 3), red));
       clamp.position.set(-Bs.w / 2 + 1, Bs.h + 1.2, Bs.d / 2 - 4);
       body.add(clamp);

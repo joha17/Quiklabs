@@ -14,7 +14,7 @@ import { massOfG } from '../../simulation/f08-world/world';
 import { massZ } from '../../simulation/f08-world/conservation';
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
-import { dressScreen, photogateHeads, realizeGroup, turntableDecor } from '../renderers/fitKit';
+import { dressScreen, photogateHeads, realizeGroup, turntableBase, turntableDecor } from '../renderers/fitKit';
 import { lcdTexture } from '../renderers/textures';
 import type { FrameCtxF } from './F08Lab3D';
 import { DEG, SOLID_H, TABLE_TOP, catchRoom, dropLine, dropRoom, gateRoom, objRoom, panRoom, slideRoom, solidAngle, solidRoom } from './layout';
@@ -201,7 +201,8 @@ export function createObjVisualF(o: F08Object, _w0: F08World, q: QualityLevel, _
       index.position.set(0, Bs.h + 0.6, GEOF08.table.r + 1.5);
       const clamp = shadowed(new THREE.Mesh(new THREE.BoxGeometry(4, 2.4, 3), red));
       clamp.position.set(Bs.w / 2 - 3, Bs.h + 1.2, Bs.d / 2 - 3);
-      body.add(plate, face, index, clamp);
+      plate.visible = false;
+      body.add(plate, turntableBase(Bs.w, Bs.d, Bs.h, q, { hubH: 2.4, feetInset: 4.5, skip: [[1, 1]] }), face, index, clamp);
       body.add(at(hit(new THREE.BoxGeometry(Bs.w, Bs.h + 0.4, Bs.d), id, 'body'), 0, Bs.h / 2, 0));
       body.add(at(hit(new THREE.BoxGeometry(5, 3.6, 3.8), id, 'clamp'), Bs.w / 2 - 3, Bs.h + 1.2, Bs.d / 2 - 3));
       body.add(at(hit(new THREE.BoxGeometry(5, 2.4, 3.6), id, 'protractor'), 0, Bs.h + 0.8, GEOF08.table.r + 1.5));
