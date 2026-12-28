@@ -219,3 +219,106 @@ function glassMat(q: QualityLevel) {
   }
   return m;
 }
+
+// ───────────────────────────── Piezas para el rediseño a mano ─────────────────────────────
+
+/** Tornillo Allen en (x, y, z) local, con la cabeza hacia +y (o girado con `rotX`). */
+export function screwAt(m: THREE.Object3D, q: QualityLevel, x: number, y: number, z: number, r = 0.32, rotX = 0) {
+  const sc = capScrew(r, realMaterials(q).screw, holeMat);
+  sc.position.set(x, y, z);
+  sc.rotation.x = rotX;
+  m.add(sc);
+}
+
+/** Marco de perfil en los cuatro bordes de un panel delgado (el eje más fino es su espesor). */
+export function panelFrame(mat: THREE.Material, t = 0.7): Decor {
+  return (m, w, h, d) => {
+    const dims = [w, h, d];
+    const thin = dims.indexOf(Math.min(...dims));
+    const ax = [0, 1, 2].filter((i) => i !== thin);
+    for (const [along, across] of [[ax[0], ax[1]], [ax[1], ax[0]]]) {
+      for (const sgn of [-1, 1]) {
+        const size = [0, 0, 0];
+        size[along] = dims[along] + t;
+        size[across] = t;
+        size[thin] = dims[thin] + 0.3;
+        const bar = new THREE.Mesh(roundedBox(size[0], size[1], size[2], 0.15, 2), mat);
+        const pos = [0, 0, 0];
+        pos[across] = (sgn * dims[across]) / 2;
+        bar.position.set(pos[0], pos[1], pos[2]);
+        m.add(bar);
+      }
+    }
+  };
+}
+
+const letterCache = new Map<string, THREE.CanvasTexture>();
+/** Letra blanca sobre fondo transparente (N, S, +, −…), cacheada. */
+export function letterTexture(ch: string): THREE.CanvasTexture {
+  let t = letterCache.get(ch);
+  if (!t) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d')!;
+    g.fillStyle = 'rgba(255,255,255,0.92)';
+    g.font = 'bold 96px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(ch, 64, 70);
+    t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    letterCache.set(ch, t);
+  }
+  return t;
+}
+
+/**
+ * Polo de imán pintado: letra arriba (su material se devuelve para cambiarla si se invierte la polaridad), zapata de
+ * acero pulido en la cara interior (`inner` = eje local ±x/±z hacia el entrehierro) y banda oscura abajo.
+ */
+export function magnetPole(q: QualityLevel, inner: 'x+' | 'x-' | 'z+' | 'z-', letter: { mat?: THREE.MeshBasicMaterial }): Decor {
+  const R3 = realMaterials(q);
+  return (m, w, h, d) => {
+    const lm = new THREE.MeshBasicMaterial({ map: letterTexture('N'), transparent: true, depthWrite: false });
+    letter.mat = lm;
+    const s = Math.min(w, d) * 0.8;
+    const L = new THREE.Mesh(new THREE.PlaneGeometry(s, s), lm);
+    L.rotation.x = -Math.PI / 2;
+    L.position.y = h / 2 + 0.02;
+    m.add(L);
+    const alongX = inner[0] === 'x';
+    const sign = inner[1] === '+' ? 1 : -1;
+    const shoe = new THREE.Mesh(roundedBox(alongX ? 0.35 : w - 0.6, h - 0.6, alongX ? d - 0.6 : 0.35, 0.12, 2), R3.brushedSteel);
+    if (alongX) shoe.position.x = sign * (w / 2 + 0.1);
+    else shoe.position.z = sign * (d / 2 + 0.1);
+    m.add(shoe);
+    const band = new THREE.Mesh(roundedBox(w + 0.06, Math.min(0.5, h * 0.15), d + 0.06, 0.1, 1), R3.plasticCharcoal);
+    band.position.y = -h / 2 + Math.min(0.9, h * 0.25);
+    m.add(band);
+  };
+}
+
+const windCache = new Map<QualityLevel, THREE.MeshStandardMaterial>();
+/** Cobre esmaltado con las vueltas del bobinado marcadas (para cilindros con UV de torno: v a lo largo del eje). */
+export function windingMaterial(q: QualityLevel, color = 0xb5652e): THREE.MeshStandardMaterial {
+  const key = q;
+  let m = windCache.get(key);
+  if (!m) {
+    const c = document.createElement('canvas');
+    c.width = 16;
+    c.height = 256;
+    const g = c.getContext('2d')!;
+    for (let y = 0; y < 256; y += 4) {
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, y, 16, 3);
+      g.fillStyle = '#505050';
+      g.fillRect(0, y + 3, 16, 1);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(1, 3);
+    m = new THREE.MeshStandardMaterial({ color, metalness: 0.75, roughness: 0.3, bumpMap: t, bumpScale: 0.6, roughnessMap: t });
+    windCache.set(key, m);
+  }
+  return m;
+}

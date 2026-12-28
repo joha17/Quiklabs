@@ -17,7 +17,8 @@ import { ammeterDisplayF22, balanceDisplayF22, sensorDisplayF22, sourceDisplayF2
 import type { QualityLevel } from '../quality';
 import { materials } from '../renderers/materials';
 import { bevelCylinder, realMaterials } from '../renderers/realism';
-import { buttonRing, dressScreen, kitFit, realizeMaterials } from '../renderers/fitKit';
+import { buttonRing, caseDetails, dressScreen, kitFit, letterTexture, magnetPole, realizeMaterials, screwAt, setDecor, windingMaterial } from '../renderers/fitKit';
+
 import type { FrameCtxF } from './F22Lab3D';
 import { homeOf, objRoom } from './layout';
 
@@ -324,8 +325,23 @@ export function createObjVisualF(o: F22Object, _w0: FrameCtxF['world'], q: Quali
     }
     case 'balance': {
       const B = G.balance;
-      fitB('body', mats.enamel);
-      fitC('pan', R3.brushedSteel);
+      // Balanza de laboratorio: carcasa esmaltada con patas, nivel de burbuja y aro del platillo.
+      const feet = caseDetails(q);
+      setDecor(fitB('body', mats.enamel), (m, w, h, d) => {
+        feet(m, w, h, d);
+        const lvl = new THREE.Mesh(cylGeo, R3.brushedSteel);
+        lvl.scale.set(0.9, 0.3, 0.9);
+        lvl.position.set(w / 2 - 2, h / 2 + 0.15, -d / 2 + 2);
+        m.add(lvl);
+        const bub = new THREE.Mesh(cylGeo, R3.lensGlass);
+        bub.scale.set(0.65, 0.32, 0.65);
+        bub.position.copy(lvl.position);
+        m.add(bub);
+      }, 1.2);
+      const pan = fitC('pan', R3.brushedSteel);
+      const rim = new THREE.Mesh(own(new THREE.TorusGeometry(1, 0.035, 8, 48).rotateX(Math.PI / 2)), R3.brushedSteel);
+      rim.position.y = 0.5;
+      pan.add(rim);
       const scr = screen(256, 96, B.x0 + 3, B.x1 - 9, B.y0, 1.6, B.h - 1.6);
       const tare = button(R3.plasticBlack, B.x1 - 5, B.y0, B.h / 2, 1.4);
       extraHit('tare', () => [B.x1 - 6.8, B.x1 - 3.2, B.y0 - 1.2, B.y0, B.h / 2 - 1.8, B.h / 2 + 1.8]);
@@ -340,9 +356,14 @@ export function createObjVisualF(o: F22Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'magnets': {
-      fitB('base', R3.anodBlack);
-      const pf = fitB('poleF', magN);
-      const pb = fitB('poleB', magS);
+      setDecor(fitB('base', R3.anodBlack), (m, w, h, d) => {
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) screwAt(m, q, sx * (w / 2 - 1), h / 2, sz * (d / 2 - 1), 0.35);
+      }, 0.4);
+      // Polos pintados con su letra y zapata de acero hacia el entrehierro; la letra sigue la polaridad.
+      const lf: { mat?: THREE.MeshBasicMaterial } = {};
+      const lb: { mat?: THREE.MeshBasicMaterial } = {};
+      const pf = setDecor(fitB('poleF', magN), magnetPole(q, 'z-', lf), 0.5);
+      const pb = setDecor(fitB('poleB', magS), magnetPole(q, 'z+', lb), 0.5);
       // Pares de imanes pegados a las caras exteriores de los polos (uno por par).
       const tiles: THREE.Mesh[] = [];
       for (let k = 0; k < 6; k++) {
@@ -356,6 +377,8 @@ export function createObjVisualF(o: F22Object, _w0: FrameCtxF['world'], q: Quali
         const w = ctx.world;
         pf.material = w.magnets.flipped ? magS : magN;
         pb.material = w.magnets.flipped ? magN : magS;
+        if (lf.mat) lf.mat.map = letterTexture(w.magnets.flipped ? 'S' : 'N');
+        if (lb.mat) lb.mat.map = letterTexture(w.magnets.flipped ? 'N' : 'S');
         const Y = G.yoke;
         const step = (Y.poleX1 - Y.poleX0) / 6;
         tiles.forEach((m, k) => {
@@ -503,9 +526,20 @@ export function createObjVisualF(o: F22Object, _w0: FrameCtxF['world'], q: Quali
       break;
     }
     case 'electromagnet': {
-      fitB('base', R3.anodBlack);
-      fitC('coilL', coilMat, 'cylX');
-      fitC('coilR', coilMat, 'cylX');
+      setDecor(fitB('base', R3.anodBlack), (m, w, h, d) => {
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) screwAt(m, q, sx * (w / 2 - 1.5), h / 2, sz * (d / 2 - 1.5), 0.45);
+      }, 0.5);
+      // Bobinas: cobre esmaltado con las vueltas marcadas y carretes negros en los extremos.
+      const wind = windingMaterial(q);
+      for (const part of ['coilL', 'coilR']) {
+        const c = fitC(part, wind, 'cylX');
+        for (const y of [-0.5, 0.5]) {
+          const flange = new THREE.Mesh(cylGeo, R3.plasticBlack);
+          flange.scale.set(1.12, 0.06, 1.12);
+          flange.position.y = y;
+          c.add(flange);
+        }
+      }
       const pl = fitB('poleL', R3.anodBlack);
       const pr = fitB('poleR', R3.anodBlack);
       ringR = 40;
